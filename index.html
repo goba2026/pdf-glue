@@ -40,7 +40,15 @@
       display: flex;
       justify-content: space-between;
     }
+    li { align-items: center; gap: 8px; }
+    li .name { flex: 1; overflow-wrap: anywhere; }
     li .size { color: #6b7280; font-size: 0.9em; }
+    button.small {
+      background: #e0edff;
+      color: #2563eb;
+      padding: 4px 10px;
+    }
+    button.small:disabled { opacity: 0.35; cursor: default; }
     button {
       background: #2563eb;
       color: #fff;
@@ -99,16 +107,49 @@
     // Redraw the visible list from selectedFiles
     function showList() {
       fileList.innerHTML = "";
-      for (const file of selectedFiles) {
+      // "index" is each file's position in the list: 0, 1, 2, ...
+      selectedFiles.forEach((file, index) => {
         const item = document.createElement("li");
         const name = document.createElement("span");
+        name.className = "name";
         name.textContent = file.name;
         const size = document.createElement("span");
         size.className = "size";
         size.textContent = (file.size / 1024 / 1024).toFixed(2) + " MB";
-        item.append(name, size);
+
+        const up = makeButton("↑", "Move up", () => moveFile(index, -1));
+        const down = makeButton("↓", "Move down", () => moveFile(index, 1));
+        const remove = makeButton("✕", "Remove", () => removeFile(index));
+        // Can't move the first file up or the last file down
+        up.disabled = index === 0;
+        down.disabled = index === selectedFiles.length - 1;
+
+        item.append(name, size, up, down, remove);
         fileList.append(item);
-      }
+      });
+    }
+
+    // Make a small button with a label and an action to run when clicked
+    function makeButton(symbol, tooltip, onClick) {
+      const button = document.createElement("button");
+      button.className = "small";
+      button.textContent = symbol;
+      button.title = tooltip;
+      button.addEventListener("click", onClick);
+      return button;
+    }
+
+    // Take the file out of the list
+    function removeFile(index) {
+      selectedFiles.splice(index, 1); // splice(where, how many) deletes items
+      showList();
+    }
+
+    // Swap a file with its neighbor: direction is -1 (up) or 1 (down)
+    function moveFile(index, direction) {
+      const other = index + direction;
+      [selectedFiles[index], selectedFiles[other]] = [selectedFiles[other], selectedFiles[index]];
+      showList();
     }
 
     // Clicking the drop area opens the file picker
