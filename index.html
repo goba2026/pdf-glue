@@ -40,7 +40,16 @@
       display: flex;
       justify-content: space-between;
     }
-    li { align-items: center; gap: 8px; }
+    li { align-items: center; gap: 8px; flex-wrap: wrap; }
+    li .unlock { flex-basis: 100%; display: flex; align-items: center; gap: 8px; }
+    li .unlock .note { color: #6b7280; }
+    li .unlock .note.wrong { color: #b91c1c; }
+    li .unlock input {
+      padding: 4px 8px;
+      border: 1px solid #93b4ea;
+      border-radius: 6px;
+      font-size: 1em;
+    }
     li .name { flex: 1; overflow-wrap: anywhere; }
     li .size { color: #6b7280; font-size: 0.9em; }
     .filename { display: flex; align-items: center; gap: 6px; }
@@ -81,7 +90,8 @@
   <h1>PDF Combiner</h1>
   <p class="privacy">
     🔒 Your files never leave your computer. Everything happens right here
-    in your browser, and nothing is uploaded anywhere.
+    in your browser, and nothing is uploaded anywhere. Passwords you type are only
+    used to open your files. They are never stored or sent.
   </p>
 
   <!-- The drop area. Clicking it opens the normal file picker too. -->
@@ -102,8 +112,9 @@
   <button id="combineButton">Combine into one PDF</button>
   <p id="status"></p>
 
-  <!-- The library: pdf-lib, downloaded from the internet when the page opens -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <!-- The library: @cantoo/pdf-lib (pdf-lib plus the ability to open password-protected PDFs),
+       downloaded from the internet when the page opens -->
+  <script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js"></script>
 
   <!-- JavaScript: the behavior of the page -->
   <script>
@@ -118,8 +129,10 @@
     // Our own list of chosen files. The page's list is drawn from this.
     let selectedFiles = [];
 
-    // Remembers each file's page count once we've worked it out
-    const pageCounts = new Map();
+    // What we know about each file: { state, pages, password, typed }
+    //   state is "checking", "ok", "locked", "wrongPassword" or "unreadable"
+    //   password is the one we actually used; typed is what's in the password box right now
+    const fileInfo = new Map();
 
     // Show a message under the button; isError makes it red
     function setStatus(text, isError = false) {
@@ -132,23 +145,43 @@
       for (const file of newFiles) {
         if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
           selectedFiles.push(file);
-          countPages(file);
+          fileInfo.set(file, { state: "checking", pages: null, password: "", typed: "" });
+          inspectFile(file);
         }
       }
       setStatus("");
       showList();
     }
 
-    // Quietly look inside a file to count its pages, then redraw the list.
-    // If the file can't be read, we just skip the count; combining reports the problem.
-    async function countPages(file) {
+    // Turn a library error into one of our states
+    function whyFailed(error, hadPassword) {
+      const message = String(error.message);
+      if (message.includes("Password incorrect")) return "wrongPassword";
+      if (message.includes("encrypted")) return hadPassword ? "wrongPassword" : "locked";
+      return "unreadable";
+    }
+
+    // Look inside a file: can we open it, and how many pages does it have?
+    async function inspectFile(file) {
+      const info = fileInfo.get(file);
       try {
-        const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
-        pageCounts.set(file, pdf.getPageCount());
-        showList();
+        const bytes = await file.arrayBuffer();
+        const pdf = await PDFLib.PDFDocument.load(bytes, { password: info.password || undefined });
+        info.pages = pdf.getPageCount();
+        info.state = "ok";
       } catch (error) {
-        // ignore
+        info.state = whyFailed(error, info.password !== "");
       }
+      showList();
+    }
+
+    // Called when you click Unlock (or press Enter) in a locked row
+    function unlockFile(file) {
+      const info = fileInfo.get(file);
+      info.password = info.typed;
+      info.state = "checking";
+      showList();
+      inspectFile(file);
     }
 
     // Which row is being dragged right now (null when none)
@@ -163,6 +196,11 @@
 
     // Redraw the visible list from selectedFiles
     function showList() {
+      // Redrawing wipes the page, so remember if you were typing in a password box
+      const active = document.activeElement;
+      const refocusFile = active && active.classList && active.classList.contains("pw") ? active._file : null;
+      let refocusBox = null;
+
       fileList.innerHTML = "";
       combineButton.disabled = selectedFiles.length === 0;
       sortButton.disabled = selectedFiles.length < 2; // nothing to sort with 0 or 1 files
@@ -181,7 +219,8 @@
         name.textContent = file.name;
         const size = document.createElement("span");
         size.className = "size";
-        const pages = pageCounts.get(file);
+        const info = fileInfo.get(file);
+        const pages = info.pages;
         const pageText = pages ? pages + (pages === 1 ? " page" : " pages") + " · " : "";
         size.textContent = pageText + (file.size / 1024 / 1024).toFixed(2) + " MB";
 
@@ -225,8 +264,55 @@
         handle.title = "Drag to reorder";
 
         item.append(handle, name, size, up, down, remove);
+
+        // Locked files get a password box on their own line
+        if (info.state === "locked" || info.state === "wrongPassword") {
+          const unlock = document.createElement("div");
+          unlock.className = "unlock";
+
+          const note = document.createElement("span");
+          note.className = info.state === "wrongPassword" ? "note wrong" : "note";
+          note.textContent = info.state === "wrongPassword"
+            ? "Wrong password, try again:" : "🔒 Password-protected:";
+
+          const box = document.createElement("input");
+          box.type = "password";
+          box.className = "pw";
+          box.placeholder = "Password";
+          box.autocomplete = "off"; // don't let the browser save it
+          box.value = info.typed;
+          box._file = file;
+          box.addEventListener("input", () => { info.typed = box.value; });
+          // A draggable row would stop you selecting text inside the box
+          box.addEventListener("focus", () => { item.draggable = false; });
+          box.addEventListener("blur", () => { item.draggable = true; });
+          box.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") unlockFile(file);
+          });
+          if (file === refocusFile) refocusBox = box;
+
+          const unlockButton = document.createElement("button");
+          unlockButton.className = "small";
+          unlockButton.textContent = "Unlock";
+          unlockButton.addEventListener("click", () => unlockFile(file));
+
+          unlock.append(note, box, unlockButton);
+          item.append(unlock);
+        } else if (info.state === "checking" && info.password !== "") {
+          const working = document.createElement("div");
+          working.className = "unlock";
+          working.textContent = "Unlocking...";
+          item.append(working);
+        }
+
         fileList.append(item);
       });
+
+      // Put the cursor back where it was
+      if (refocusBox) {
+        refocusBox.focus();
+        refocusBox.setSelectionRange(refocusBox.value.length, refocusBox.value.length);
+      }
     }
 
     // Make a small button with a label and an action to run when clicked
@@ -241,7 +327,8 @@
 
     // Take the file out of the list
     function removeFile(index) {
-      selectedFiles.splice(index, 1); // splice(where, how many) deletes items
+      const [removed] = selectedFiles.splice(index, 1); // splice(where, how many) deletes items
+      fileInfo.delete(removed);
       showList();
     }
 
@@ -331,13 +418,16 @@
         // "try" means: attempt this, and if something goes wrong, jump to "catch"
         try {
           const bytes = await file.arrayBuffer();           // read the file's contents
-          const pdf = await PDFLib.PDFDocument.load(bytes); // let the library understand it
+          const password = fileInfo.get(file).password || undefined; // undefined = no password
+          const pdf = await PDFLib.PDFDocument.load(bytes, { password }); // let the library understand it
           const pages = await combined.copyPages(pdf, pdf.getPageIndices());
           pages.forEach((page) => combined.addPage(page));  // add its pages to our new PDF
         } catch (error) {
-          // The library's error message mentions "encrypted" for protected PDFs
-          if (String(error.message).includes("encrypted")) {
-            problems.push(file.name + " is password-protected, so it can't be read.");
+          const why = whyFailed(error, fileInfo.get(file).password !== "");
+          if (why === "locked") {
+            problems.push(file.name + " is password-protected. Type its password in the list and click Unlock.");
+          } else if (why === "wrongPassword") {
+            problems.push("The password for " + file.name + " is wrong.");
           } else {
             problems.push(file.name + " couldn't be read. It may be damaged or not a real PDF.");
           }
@@ -346,8 +436,7 @@
 
       // If anything went wrong, explain and stop, so you never get a PDF with missing files
       if (problems.length > 0) {
-        setStatus("Nothing was combined. Remove these files and try again: " +
-          problems.join(" "), true);
+        setStatus("Nothing was combined. " + problems.join(" "), true);
         combineButton.disabled = false;
         return;
       }
