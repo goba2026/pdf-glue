@@ -43,6 +43,18 @@
     li { align-items: center; gap: 8px; }
     li .name { flex: 1; overflow-wrap: anywhere; }
     li .size { color: #6b7280; font-size: 0.9em; }
+    .filename { display: flex; align-items: center; gap: 6px; }
+    .filename input {
+      padding: 6px 10px;
+      border: 1px solid #93b4ea;
+      border-radius: 6px;
+      font-size: 1em;
+      width: 200px;
+    }
+    li.draggable { cursor: grab; }
+    li .handle { color: #9ca3af; user-select: none; }
+    li.dragging { opacity: 0.4; }
+    li.drop-target { outline: 2px solid #2563eb; }
     button.secondary { background: #e0edff; color: #2563eb; margin-right: 8px; }
     button.small {
       background: #e0edff;
@@ -81,6 +93,11 @@
 
   <ul id="fileList"></ul>
 
+  <p class="filename">
+    <label for="outputName">Save as:</label>
+    <input type="text" id="outputName" value="combined" maxlength="100">.pdf
+  </p>
+
   <button id="sortButton" class="secondary">Sort A–Z</button>
   <button id="combineButton">Combine into one PDF</button>
   <p id="status"></p>
@@ -94,6 +111,7 @@
     const combineButton = document.getElementById("combineButton");
     const status = document.getElementById("status");
     const sortButton = document.getElementById("sortButton");
+    const outputName = document.getElementById("outputName");
     const dropzone = document.getElementById("dropzone");
     const fileList = document.getElementById("fileList");
 
@@ -133,6 +151,16 @@
       }
     }
 
+    // Which row is being dragged right now (null when none)
+    let draggedIndex = null;
+
+    // Move a file from one position to another (used by drag and drop)
+    function moveFileTo(from, to) {
+      const [file] = selectedFiles.splice(from, 1); // take it out...
+      selectedFiles.splice(to, 0, file);            // ...and put it in the new spot
+      showList();
+    }
+
     // Redraw the visible list from selectedFiles
     function showList() {
       fileList.innerHTML = "";
@@ -164,7 +192,39 @@
         up.disabled = index === 0;
         down.disabled = index === selectedFiles.length - 1;
 
-        item.append(name, size, up, down, remove);
+        // Make the whole row draggable so you can reorder by dragging
+        item.className = "draggable";
+        item.draggable = true;
+        item.addEventListener("dragstart", (event) => {
+          draggedIndex = index;
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", ""); // Firefox needs some data to start a drag
+          item.classList.add("dragging");
+        });
+        item.addEventListener("dragend", () => {
+          draggedIndex = null;
+          showList();
+        });
+        item.addEventListener("dragover", (event) => {
+          if (draggedIndex === null) return; // ignore anything that isn't one of our rows
+          event.preventDefault();
+          item.classList.add("drop-target");
+        });
+        item.addEventListener("dragleave", () => item.classList.remove("drop-target"));
+        item.addEventListener("drop", (event) => {
+          if (draggedIndex === null) return;
+          event.preventDefault();
+          const from = draggedIndex;
+          draggedIndex = null; // the list is about to be redrawn, so forget the drag
+          moveFileTo(from, index);
+        });
+
+        const handle = document.createElement("span");
+        handle.className = "handle";
+        handle.textContent = "⠿";
+        handle.title = "Drag to reorder";
+
+        item.append(handle, name, size, up, down, remove);
         fileList.append(item);
       });
     }
@@ -220,6 +280,14 @@
       addFiles(event.dataTransfer.files);
     });
 
+    // Turn what you typed into a safe file name ending in .pdf
+    function cleanFileName(text) {
+      // Remove characters that aren't allowed in file names, and any .pdf you typed yourself
+      let name = text.replace(/[\\/:*?"<>|]/g, "").replace(/\.pdf$/i, "").trim();
+      if (name === "") name = "combined";
+      return name + ".pdf";
+    }
+
     // This runs every time you click the button.
     combineButton.addEventListener("click", async () => {
       const files = selectedFiles;
@@ -268,7 +336,7 @@
       const blob = new Blob([resultBytes], { type: "application/pdf" });
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = "combined.pdf";
+      link.download = cleanFileName(outputName.value);
       link.click();
 
       setStatus("Done! Your download should start.");
