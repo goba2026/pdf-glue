@@ -184,12 +184,32 @@
       // Start with a new, empty PDF
       const combined = await PDFLib.PDFDocument.create();
 
+      // Files we couldn't read, collected as messages
+      const problems = [];
+
       // Go through each chosen file, in order
       for (const file of files) {
-        const bytes = await file.arrayBuffer();           // read the file's contents
-        const pdf = await PDFLib.PDFDocument.load(bytes); // let the library understand it
-        const pages = await combined.copyPages(pdf, pdf.getPageIndices());
-        pages.forEach((page) => combined.addPage(page));  // add its pages to our new PDF
+        // "try" means: attempt this, and if something goes wrong, jump to "catch"
+        try {
+          const bytes = await file.arrayBuffer();           // read the file's contents
+          const pdf = await PDFLib.PDFDocument.load(bytes); // let the library understand it
+          const pages = await combined.copyPages(pdf, pdf.getPageIndices());
+          pages.forEach((page) => combined.addPage(page));  // add its pages to our new PDF
+        } catch (error) {
+          // The library's error message mentions "encrypted" for protected PDFs
+          if (String(error.message).includes("encrypted")) {
+            problems.push(file.name + " is password-protected, so it can't be read.");
+          } else {
+            problems.push(file.name + " couldn't be read. It may be damaged or not a real PDF.");
+          }
+        }
+      }
+
+      // If anything went wrong, explain and stop, so you never get a PDF with missing files
+      if (problems.length > 0) {
+        status.textContent = "Nothing was combined. Remove these files and try again: " +
+          problems.join(" ");
+        return;
       }
 
       // Turn the result into a file and trigger a download
