@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PDF Combiner</title>
+  <title>PDF Glue</title>
 
   <style>
     /* CSS: the look of the page */
@@ -53,6 +53,13 @@
     li .name { flex: 1; overflow-wrap: anywhere; }
     li .size { color: #6b7280; font-size: 0.9em; }
     .filename { display: flex; align-items: center; gap: 6px; }
+    .filename select {
+      padding: 6px 10px;
+      border: 1px solid #93b4ea;
+      border-radius: 6px;
+      font-size: 1em;
+      background: #fff;
+    }
     .filename input {
       padding: 6px 10px;
       border: 1px solid #93b4ea;
@@ -87,7 +94,7 @@
 </head>
 <body>
   <!-- HTML: the structure of the page -->
-  <h1>PDF Combiner</h1>
+  <h1>PDF Glue</h1>
   <p class="privacy">
     🔒 Your files never leave your computer. Everything happens right here
     in your browser, and nothing is uploaded anywhere. Passwords you type are only
@@ -96,16 +103,25 @@
 
   <!-- The drop area. Clicking it opens the normal file picker too. -->
   <div class="dropzone" id="dropzone">
-    Drag PDF files here, or click to choose them
+    Drag PDFs or images (JPG, PNG) here, or click to choose them
   </div>
-  <!-- hidden; multiple = allow several files; accept = only show PDFs -->
-  <input type="file" id="fileInput" accept="application/pdf" multiple hidden>
+  <!-- hidden; multiple = allow several files; accept = only show PDFs, JPGs and PNGs -->
+  <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple hidden>
 
   <ul id="fileList"></ul>
 
   <p class="filename">
     <label for="outputName">Save as:</label>
     <input type="text" id="outputName" value="combined" maxlength="100">.pdf
+  </p>
+
+  <p class="filename">
+    <label for="pageSizeSelect">Page size for images:</label>
+    <select id="pageSizeSelect">
+      <option value="letter">US Letter</option>
+      <option value="a4">A4</option>
+      <option value="image">Same size as the image</option>
+    </select>
   </p>
 
   <button id="sortButton" class="secondary">Sort A–Z</button>
@@ -152,13 +168,15 @@ SOFTWARE.
     const sortButton = document.getElementById("sortButton");
     const clearButton = document.getElementById("clearButton");
     const outputName = document.getElementById("outputName");
+    const pageSizeSelect = document.getElementById("pageSizeSelect");
     const dropzone = document.getElementById("dropzone");
     const fileList = document.getElementById("fileList");
 
     // Our own list of chosen files. The page's list is drawn from this.
     let selectedFiles = [];
 
-    // What we know about each file: { state, pages, password, typed }
+    // What we know about each file: { kind, state, pages, width, height, password, typed }
+    //   kind is "pdf" or "image"
     //   state is "checking", "ok", "locked", "wrongPassword" or "unreadable"
     //   password is the one we actually used; typed is what's in the password box right now
     const fileInfo = new Map();
@@ -169,16 +187,32 @@ SOFTWARE.
       status.className = isError ? "error" : "";
     }
 
-    // Add files to our list (ignoring anything that isn't a PDF)
+    // Is this file a PDF, an image we support, or something else (null)?
+    function fileKind(file) {
+      const name = file.name.toLowerCase();
+      if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+      if (file.type === "image/jpeg" || file.type === "image/png" || /\.(jpe?g|png)$/.test(name)) return "image";
+      return null;
+    }
+
+    // Add files to our list (skipping anything that isn't a PDF, JPG or PNG)
     function addFiles(newFiles) {
+      const skipped = [];
       for (const file of newFiles) {
-        if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
-          selectedFiles.push(file);
-          fileInfo.set(file, { state: "checking", pages: null, password: "", typed: "" });
-          inspectFile(file);
+        const kind = fileKind(file);
+        if (kind === null) {
+          skipped.push(file.name);
+          continue;
         }
+        selectedFiles.push(file);
+        fileInfo.set(file, { kind, state: "checking", pages: null, width: null, height: null, password: "", typed: "" });
+        inspectFile(file);
       }
-      setStatus("");
+      if (skipped.length > 0) {
+        setStatus("Skipped (only PDF, JPG and PNG files work): " + skipped.join(", "), true);
+      } else {
+        setStatus("");
+      }
       showList();
     }
 
@@ -190,14 +224,23 @@ SOFTWARE.
       return "unreadable";
     }
 
-    // Look inside a file: can we open it, and how many pages does it have?
+    // Look inside a file: can we open it, and how big is it?
     async function inspectFile(file) {
       const info = fileInfo.get(file);
       try {
-        const bytes = await file.arrayBuffer();
-        const pdf = await PDFLib.PDFDocument.load(bytes, { password: info.password || undefined });
-        info.pages = pdf.getPageCount();
-        info.state = "ok";
+        if (info.kind === "image") {
+          // Asking the browser to decode the image proves it's a real picture and gives its size
+          const picture = await createImageBitmap(file);
+          info.width = picture.width;
+          info.height = picture.height;
+          picture.close();
+          info.state = "ok";
+        } else {
+          const bytes = await file.arrayBuffer();
+          const pdf = await PDFLib.PDFDocument.load(bytes, { password: info.password || undefined });
+          info.pages = pdf.getPageCount();
+          info.state = "ok";
+        }
       } catch (error) {
         info.state = whyFailed(error, info.password !== "");
       }
@@ -238,7 +281,7 @@ SOFTWARE.
       if (selectedFiles.length === 0) {
         const hint = document.createElement("li");
         hint.className = "empty";
-        hint.textContent = "No files yet. Add at least two PDFs to combine them.";
+        hint.textContent = "No files yet. Add PDFs or images (JPG, PNG) to glue them together.";
         fileList.append(hint);
       }
       // "index" is each file's position in the list: 0, 1, 2, ...
@@ -251,7 +294,8 @@ SOFTWARE.
         size.className = "size";
         const info = fileInfo.get(file);
         const pages = info.pages;
-        const pageText = pages ? pages + (pages === 1 ? " page" : " pages") + " · " : "";
+        let pageText = pages ? pages + (pages === 1 ? " page" : " pages") + " · " : "";
+        if (info.width) pageText = info.width + "×" + info.height + " px · ";
         size.textContent = pageText + (file.size / 1024 / 1024).toFixed(2) + " MB";
 
         const up = makeButton("↑", "Move up", () => moveFile(index, -1));
@@ -426,6 +470,47 @@ SOFTWARE.
       addFiles(event.dataTransfer.files);
     });
 
+    // Is this file's data a PNG? (Every PNG starts with the same 4 bytes.) Otherwise we treat it as a JPG.
+    function looksLikePng(bytes) {
+      return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+    }
+
+    // Put one image on its own new page in the combined PDF.
+    // PDF sizes are in "points": 72 points = 1 inch.
+    function addImagePage(doc, image) {
+      const choice = pageSizeSelect.value;
+
+      if (choice === "image") {
+        // The page is exactly the size of the picture
+        const page = doc.addPage([image.width, image.height]);
+        page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
+        return;
+      }
+
+      // Standard page, turned sideways for wide pictures so they fill more of it
+      const [short, long] = choice === "a4" ? [595.28, 841.89] : [612, 792];
+      const wide = image.width > image.height;
+      const pageWidth = wide ? long : short;
+      const pageHeight = wide ? short : long;
+
+      // Shrink or grow the picture to fit inside the margins, keeping its proportions
+      const margin = 36; // half an inch
+      const scale = Math.min(
+        (pageWidth - 2 * margin) / image.width,
+        (pageHeight - 2 * margin) / image.height
+      );
+      const width = image.width * scale;
+      const height = image.height * scale;
+
+      const page = doc.addPage([pageWidth, pageHeight]);
+      page.drawImage(image, {
+        x: (pageWidth - width) / 2,   // centered
+        y: (pageHeight - height) / 2,
+        width,
+        height,
+      });
+    }
+
     // Turn what you typed into a safe file name ending in .pdf
     function cleanFileName(text) {
       // Remove characters that aren't allowed in file names, and any .pdf you typed yourself
@@ -456,10 +541,17 @@ SOFTWARE.
         // "try" means: attempt this, and if something goes wrong, jump to "catch"
         try {
           const bytes = await file.arrayBuffer();           // read the file's contents
-          const password = fileInfo.get(file).password || undefined; // undefined = no password
-          const pdf = await PDFLib.PDFDocument.load(bytes, { password }); // let the library understand it
-          const pages = await combined.copyPages(pdf, pdf.getPageIndices());
-          pages.forEach((page) => combined.addPage(page));  // add its pages to our new PDF
+          if (fileInfo.get(file).kind === "image") {
+            // Images: embed the picture in the PDF, then put it on a new page
+            const data = new Uint8Array(bytes);
+            const image = looksLikePng(data) ? await combined.embedPng(data) : await combined.embedJpg(data);
+            addImagePage(combined, image);
+          } else {
+            const password = fileInfo.get(file).password || undefined; // undefined = no password
+            const pdf = await PDFLib.PDFDocument.load(bytes, { password }); // let the library understand it
+            const pages = await combined.copyPages(pdf, pdf.getPageIndices());
+            pages.forEach((page) => combined.addPage(page));  // add its pages to our new PDF
+          }
         } catch (error) {
           const why = whyFailed(error, fileInfo.get(file).password !== "");
           if (why === "locked") {
@@ -467,7 +559,8 @@ SOFTWARE.
           } else if (why === "wrongPassword") {
             problems.push("The password for " + file.name + " is wrong.");
           } else {
-            problems.push(file.name + " couldn't be read. It may be damaged or not a real PDF.");
+            const type = fileInfo.get(file).kind === "image" ? "image" : "PDF";
+            problems.push(file.name + " couldn't be read. It may be damaged or not a real " + type + ".");
           }
         }
       }
