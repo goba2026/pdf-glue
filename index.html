@@ -109,12 +109,14 @@
   </p>
 
   <button id="sortButton" class="secondary">Sort A–Z</button>
+  <button id="clearButton" class="secondary">Clear all</button>
   <button id="combineButton">Combine into one PDF</button>
   <p id="status"></p>
 
-  <!-- The library: @cantoo/pdf-lib (pdf-lib plus the ability to open password-protected PDFs),
-       downloaded from the internet when the page opens -->
-  <script src="https://cdn.jsdelivr.net/npm/@cantoo/pdf-lib@2.11.1/dist/pdf-lib.min.js"></script>
+  <!-- The library: @cantoo/pdf-lib (pdf-lib plus the ability to open password-protected PDFs).
+       A copy lives in the "lib" folder next to this file, so no internet is needed.
+       Keep the "lib" folder beside index.html if you move the page. -->
+  <script src="lib/pdf-lib.min.js"></script>
 
   <!-- JavaScript: the behavior of the page -->
   <script>
@@ -122,6 +124,7 @@
     const combineButton = document.getElementById("combineButton");
     const status = document.getElementById("status");
     const sortButton = document.getElementById("sortButton");
+    const clearButton = document.getElementById("clearButton");
     const outputName = document.getElementById("outputName");
     const dropzone = document.getElementById("dropzone");
     const fileList = document.getElementById("fileList");
@@ -204,6 +207,7 @@
       fileList.innerHTML = "";
       combineButton.disabled = selectedFiles.length === 0;
       sortButton.disabled = selectedFiles.length < 2; // nothing to sort with 0 or 1 files
+      clearButton.disabled = selectedFiles.length === 0;
 
       if (selectedFiles.length === 0) {
         const hint = document.createElement("li");
@@ -341,6 +345,14 @@
 
     // Draw the list once at the start so the "No files yet" hint shows
     showList();
+
+    // Empty the list (this only clears the page's list; your files on disk are untouched)
+    clearButton.addEventListener("click", () => {
+      selectedFiles = [];
+      fileInfo.clear(); // forget the page counts and any passwords too
+      setStatus("");
+      showList();
+    });
 
     // Sort by file name. numeric: true puts "file2" before "file10", the way people expect.
     sortButton.addEventListener("click", () => {
