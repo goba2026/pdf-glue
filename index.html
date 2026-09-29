@@ -48,6 +48,9 @@
       color: #2563eb;
       padding: 4px 10px;
     }
+    li.empty { justify-content: center; color: #6b7280; background: transparent; }
+    #status.error { color: #b91c1c; background: #fee2e2; border-radius: 8px; padding: 10px 14px; }
+    button:disabled { opacity: 0.5; cursor: default; }
     button.small:disabled { opacity: 0.35; cursor: default; }
     button {
       background: #2563eb;
@@ -94,19 +97,50 @@
     // Our own list of chosen files. The page's list is drawn from this.
     let selectedFiles = [];
 
+    // Remembers each file's page count once we've worked it out
+    const pageCounts = new Map();
+
+    // Show a message under the button; isError makes it red
+    function setStatus(text, isError = false) {
+      status.textContent = text;
+      status.className = isError ? "error" : "";
+    }
+
     // Add files to our list (ignoring anything that isn't a PDF)
     function addFiles(newFiles) {
       for (const file of newFiles) {
         if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
           selectedFiles.push(file);
+          countPages(file);
         }
       }
+      setStatus("");
       showList();
+    }
+
+    // Quietly look inside a file to count its pages, then redraw the list.
+    // If the file can't be read, we just skip the count; combining reports the problem.
+    async function countPages(file) {
+      try {
+        const pdf = await PDFLib.PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
+        pageCounts.set(file, pdf.getPageCount());
+        showList();
+      } catch (error) {
+        // ignore
+      }
     }
 
     // Redraw the visible list from selectedFiles
     function showList() {
       fileList.innerHTML = "";
+      combineButton.disabled = selectedFiles.length === 0;
+
+      if (selectedFiles.length === 0) {
+        const hint = document.createElement("li");
+        hint.className = "empty";
+        hint.textContent = "No files yet. Add at least two PDFs to combine them.";
+        fileList.append(hint);
+      }
       // "index" is each file's position in the list: 0, 1, 2, ...
       selectedFiles.forEach((file, index) => {
         const item = document.createElement("li");
@@ -115,7 +149,9 @@
         name.textContent = file.name;
         const size = document.createElement("span");
         size.className = "size";
-        size.textContent = (file.size / 1024 / 1024).toFixed(2) + " MB";
+        const pages = pageCounts.get(file);
+        const pageText = pages ? pages + (pages === 1 ? " page" : " pages") + " · " : "";
+        size.textContent = pageText + (file.size / 1024 / 1024).toFixed(2) + " MB";
 
         const up = makeButton("↑", "Move up", () => moveFile(index, -1));
         const down = makeButton("↓", "Move down", () => moveFile(index, 1));
@@ -152,6 +188,9 @@
       showList();
     }
 
+    // Draw the list once at the start so the "No files yet" hint shows
+    showList();
+
     // Clicking the drop area opens the file picker
     dropzone.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", () => {
@@ -175,11 +214,12 @@
     combineButton.addEventListener("click", async () => {
       const files = selectedFiles;
       if (files.length === 0) {
-        status.textContent = "Please choose at least one PDF first.";
+        setStatus("Please choose at least one PDF first.", true);
         return;
       }
 
-      status.textContent = "Combining...";
+      setStatus("Combining...");
+      combineButton.disabled = true; // stop double-clicks while working
 
       // Start with a new, empty PDF
       const combined = await PDFLib.PDFDocument.create();
@@ -207,8 +247,9 @@
 
       // If anything went wrong, explain and stop, so you never get a PDF with missing files
       if (problems.length > 0) {
-        status.textContent = "Nothing was combined. Remove these files and try again: " +
-          problems.join(" ");
+        setStatus("Nothing was combined. Remove these files and try again: " +
+          problems.join(" "), true);
+        combineButton.disabled = false;
         return;
       }
 
@@ -220,7 +261,8 @@
       link.download = "combined.pdf";
       link.click();
 
-      status.textContent = "Done! Your download should start.";
+      setStatus("Done! Your download should start.");
+      combineButton.disabled = false;
     });
   </script>
 </body>
