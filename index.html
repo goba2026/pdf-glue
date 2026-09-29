@@ -43,6 +43,7 @@
     li { align-items: center; gap: 8px; }
     li .name { flex: 1; overflow-wrap: anywhere; }
     li .size { color: #6b7280; font-size: 0.9em; }
+    button.secondary { background: #e0edff; color: #2563eb; margin-right: 8px; }
     button.small {
       background: #e0edff;
       color: #2563eb;
@@ -80,6 +81,7 @@
 
   <ul id="fileList"></ul>
 
+  <button id="sortButton" class="secondary">Sort A–Z</button>
   <button id="combineButton">Combine into one PDF</button>
   <p id="status"></p>
 
@@ -91,6 +93,7 @@
     const fileInput = document.getElementById("fileInput");
     const combineButton = document.getElementById("combineButton");
     const status = document.getElementById("status");
+    const sortButton = document.getElementById("sortButton");
     const dropzone = document.getElementById("dropzone");
     const fileList = document.getElementById("fileList");
 
@@ -134,6 +137,7 @@
     function showList() {
       fileList.innerHTML = "";
       combineButton.disabled = selectedFiles.length === 0;
+      sortButton.disabled = selectedFiles.length < 2; // nothing to sort with 0 or 1 files
 
       if (selectedFiles.length === 0) {
         const hint = document.createElement("li");
@@ -190,6 +194,12 @@
 
     // Draw the list once at the start so the "No files yet" hint shows
     showList();
+
+    // Sort by file name. numeric: true puts "file2" before "file10", the way people expect.
+    sortButton.addEventListener("click", () => {
+      selectedFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+      showList();
+    });
 
     // Clicking the drop area opens the file picker
     dropzone.addEventListener("click", () => fileInput.click());
