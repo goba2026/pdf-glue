@@ -30,5 +30,52 @@
     🔒 Your files never leave your computer. Everything happens right here
     in your browser, and nothing is uploaded anywhere.
   </p>
+
+  <!-- multiple = allow choosing several files; accept = only show PDFs -->
+  <input type="file" id="fileInput" accept="application/pdf" multiple>
+  <button id="combineButton">Combine into one PDF</button>
+  <p id="status"></p>
+
+  <!-- The library: pdf-lib, downloaded from the internet when the page opens -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+
+  <!-- JavaScript: the behavior of the page -->
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const combineButton = document.getElementById("combineButton");
+    const status = document.getElementById("status");
+
+    // This runs every time you click the button.
+    combineButton.addEventListener("click", async () => {
+      const files = fileInput.files;
+      if (files.length === 0) {
+        status.textContent = "Please choose at least one PDF first.";
+        return;
+      }
+
+      status.textContent = "Combining...";
+
+      // Start with a new, empty PDF
+      const combined = await PDFLib.PDFDocument.create();
+
+      // Go through each chosen file, in order
+      for (const file of files) {
+        const bytes = await file.arrayBuffer();           // read the file's contents
+        const pdf = await PDFLib.PDFDocument.load(bytes); // let the library understand it
+        const pages = await combined.copyPages(pdf, pdf.getPageIndices());
+        pages.forEach((page) => combined.addPage(page));  // add its pages to our new PDF
+      }
+
+      // Turn the result into a file and trigger a download
+      const resultBytes = await combined.save();
+      const blob = new Blob([resultBytes], { type: "application/pdf" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "combined.pdf";
+      link.click();
+
+      status.textContent = "Done! Your download should start.";
+    });
+  </script>
 </body>
 </html>
