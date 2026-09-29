@@ -21,6 +21,35 @@
       border-radius: 8px;
       padding: 12px 16px;
     }
+    .dropzone {
+      border: 2px dashed #93b4ea;
+      border-radius: 12px;
+      background: #fff;
+      padding: 32px 16px;
+      margin: 20px 0;
+      text-align: center;
+      cursor: pointer;
+    }
+    .dropzone.dragging { background: #e0edff; border-color: #2563eb; }
+    ul { list-style: none; padding: 0; }
+    li {
+      background: #fff;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    li .size { color: #6b7280; font-size: 0.9em; }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 1em;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -31,8 +60,15 @@
     in your browser, and nothing is uploaded anywhere.
   </p>
 
-  <!-- multiple = allow choosing several files; accept = only show PDFs -->
-  <input type="file" id="fileInput" accept="application/pdf" multiple>
+  <!-- The drop area. Clicking it opens the normal file picker too. -->
+  <div class="dropzone" id="dropzone">
+    Drag PDF files here, or click to choose them
+  </div>
+  <!-- hidden; multiple = allow several files; accept = only show PDFs -->
+  <input type="file" id="fileInput" accept="application/pdf" multiple hidden>
+
+  <ul id="fileList"></ul>
+
   <button id="combineButton">Combine into one PDF</button>
   <p id="status"></p>
 
@@ -44,10 +80,59 @@
     const fileInput = document.getElementById("fileInput");
     const combineButton = document.getElementById("combineButton");
     const status = document.getElementById("status");
+    const dropzone = document.getElementById("dropzone");
+    const fileList = document.getElementById("fileList");
+
+    // Our own list of chosen files. The page's list is drawn from this.
+    let selectedFiles = [];
+
+    // Add files to our list (ignoring anything that isn't a PDF)
+    function addFiles(newFiles) {
+      for (const file of newFiles) {
+        if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+          selectedFiles.push(file);
+        }
+      }
+      showList();
+    }
+
+    // Redraw the visible list from selectedFiles
+    function showList() {
+      fileList.innerHTML = "";
+      for (const file of selectedFiles) {
+        const item = document.createElement("li");
+        const name = document.createElement("span");
+        name.textContent = file.name;
+        const size = document.createElement("span");
+        size.className = "size";
+        size.textContent = (file.size / 1024 / 1024).toFixed(2) + " MB";
+        item.append(name, size);
+        fileList.append(item);
+      }
+    }
+
+    // Clicking the drop area opens the file picker
+    dropzone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", () => {
+      addFiles(fileInput.files);
+      fileInput.value = ""; // reset so choosing the same file again still works
+    });
+
+    // Drag and drop. preventDefault stops the browser from opening the file itself.
+    dropzone.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      dropzone.classList.add("dragging");
+    });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragging"));
+    dropzone.addEventListener("drop", (event) => {
+      event.preventDefault();
+      dropzone.classList.remove("dragging");
+      addFiles(event.dataTransfer.files);
+    });
 
     // This runs every time you click the button.
     combineButton.addEventListener("click", async () => {
-      const files = fileInput.files;
+      const files = selectedFiles;
       if (files.length === 0) {
         status.textContent = "Please choose at least one PDF first.";
         return;
