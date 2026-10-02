@@ -50,6 +50,18 @@
       border-radius: 6px;
       font-size: 1em;
     }
+    li .thumb {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      background: #f4f7fb;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7em;
+      color: #6b7280;
+    }
     li .name { flex: 1; overflow-wrap: anywhere; }
     li .size { color: #6b7280; font-size: 0.9em; }
     .filename { display: flex; align-items: center; gap: 6px; }
@@ -149,7 +161,7 @@
     // Our own list of chosen files. The page's list is drawn from this.
     let selectedFiles = [];
 
-    // What we know about each file: { kind, state, pages, width, height, password, typed }
+    // What we know about each file: { kind, state, pages, width, height, thumb, password, typed }
     //   kind is "pdf" or "image"
     //   state is "checking", "ok", "locked", "wrongPassword" or "unreadable"
     //   password is the one we actually used; typed is what's in the password box right now
@@ -179,7 +191,7 @@
           continue;
         }
         selectedFiles.push(file);
-        fileInfo.set(file, { kind, state: "checking", pages: null, width: null, height: null, password: "", typed: "" });
+        fileInfo.set(file, { kind, state: "checking", pages: null, width: null, height: null, thumb: null, password: "", typed: "" });
         inspectFile(file);
       }
       if (skipped.length > 0) {
@@ -198,6 +210,16 @@
       return "unreadable";
     }
 
+    // Draw a tiny copy of a picture (at most 44 pixels across) and return it as text the page can show
+    function makeThumbnail(picture) {
+      const scale = 44 / Math.max(picture.width, picture.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(picture.width * scale));
+      canvas.height = Math.max(1, Math.round(picture.height * scale));
+      canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/png");
+    }
+
     // Look inside a file: can we open it, and how big is it?
     async function inspectFile(file) {
       const info = fileInfo.get(file);
@@ -207,6 +229,7 @@
           const picture = await createImageBitmap(file);
           info.width = picture.width;
           info.height = picture.height;
+          info.thumb = makeThumbnail(picture);
           picture.close();
           info.state = "ok";
         } else {
@@ -311,7 +334,20 @@
         handle.textContent = "⠿";
         handle.title = "Drag to reorder";
 
-        item.append(handle, name, size, up, down, remove);
+        // A tiny picture for images, and a "PDF" tag for PDFs
+        let thumb;
+        if (info.thumb) {
+          thumb = document.createElement("img");
+          thumb.src = info.thumb;
+          thumb.alt = "";
+        } else {
+          thumb = document.createElement("span");
+          thumb.textContent = info.kind === "pdf" ? "PDF" : "";
+        }
+        thumb.className = "thumb";
+        thumb.draggable = false; // drag the whole row, not the little picture
+
+        item.append(handle, thumb, name, size, up, down, remove);
 
         // Locked files get a password box on their own line
         if (info.state === "locked" || info.state === "wrongPassword") {
@@ -449,6 +485,49 @@
       return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
     }
 
+    // Phone photos are often stored sideways, with a hidden note ("EXIF orientation") saying how to turn them.
+    // This reads that note from a JPG. It returns 1 to 8, where 1 means "already upright".
+    function jpegOrientation(bytes) {
+      try {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        if (view.getUint16(0) !== 0xffd8) return 1;               // not a JPG
+        let position = 2;
+        while (position + 4 <= view.byteLength) {
+          const marker = view.getUint16(position);
+          const length = view.getUint16(position + 2);
+          if (marker === 0xffe1 && view.getUint32(position + 4) === 0x45786966) { // "Exif" section
+            const tiff = position + 10;
+            const little = view.getUint16(tiff) === 0x4949;       // "II" means little-endian numbers
+            const directory = tiff + view.getUint32(tiff + 4, little);
+            const count = view.getUint16(directory, little);
+            for (let i = 0; i < count; i++) {
+              const entry = directory + 2 + i * 12;
+              if (view.getUint16(entry, little) === 0x0112) return view.getUint16(entry + 8, little);
+            }
+            return 1;
+          }
+          if ((marker & 0xff00) !== 0xff00 || marker === 0xffda) return 1; // reached the picture itself
+          position += 2 + length;
+        }
+      } catch (error) {
+        // a damaged note: just treat the photo as upright
+      }
+      return 1;
+    }
+
+    // Redraw a JPG the right way up and save it as a fresh JPG.
+    // The browser already knows how to apply the "turn me" note when it draws a picture.
+    async function uprightJpeg(file) {
+      const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
+      const canvas = document.createElement("canvas");
+      canvas.width = picture.width;
+      canvas.height = picture.height;
+      canvas.getContext("2d").drawImage(picture, 0, 0);
+      picture.close();
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+
     // Put one image on its own new page in the combined PDF.
     // PDF sizes are in "points": 72 points = 1 inch.
     function addImagePage(doc, image) {
@@ -518,7 +597,14 @@
           if (fileInfo.get(file).kind === "image") {
             // Images: embed the picture in the PDF, then put it on a new page
             const data = new Uint8Array(bytes);
-            const image = looksLikePng(data) ? await combined.embedPng(data) : await combined.embedJpg(data);
+            let image;
+            if (looksLikePng(data)) {
+              image = await combined.embedPng(data);
+            } else if (jpegOrientation(data) > 1) {
+              image = await combined.embedJpg(await uprightJpeg(file)); // sideways photo: straighten first
+            } else {
+              image = await combined.embedJpg(data);                   // normal JPG: use it untouched
+            }
             addImagePage(combined, image);
           } else {
             const password = fileInfo.get(file).password || undefined; // undefined = no password
