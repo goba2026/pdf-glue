@@ -65,6 +65,9 @@
     li .name { flex: 1; overflow-wrap: anywhere; }
     li .size { color: #6b7280; font-size: 0.9em; }
     .filename { display: flex; align-items: center; gap: 6px; }
+    [hidden] { display: none !important; }
+    .filename { flex-wrap: wrap; }
+    .filename .hint { color: #6b7280; font-size: 0.85em; flex-basis: 100%; }
     .filename select {
       padding: 6px 10px;
       border: 1px solid #93b4ea;
@@ -123,11 +126,21 @@
   <ul id="fileList"></ul>
 
   <p class="filename">
-    <label for="outputName">Save as:</label>
-    <input type="text" id="outputName" value="combined" maxlength="100">.pdf
+    <label for="outputFormat">Output:</label>
+    <select id="outputFormat">
+      <option value="pdf">One PDF (glue everything together)</option>
+      <option value="png">PNG images (convert each image)</option>
+      <option value="jpg">JPG images (convert each image)</option>
+    </select>
   </p>
 
   <p class="filename">
+    <label for="outputName">Save as:</label>
+    <input type="text" id="outputName" value="combined" maxlength="100"><span id="outputExtension">.pdf</span>
+    <span class="hint" id="outputHint"></span>
+  </p>
+
+  <p class="filename" id="pageSizeRow">
     <label for="pageSizeSelect">Page size for images:</label>
     <select id="pageSizeSelect">
       <option value="letter">US Letter</option>
@@ -142,9 +155,11 @@
   <p id="status"></p>
 
   <!-- The library: @cantoo/pdf-lib (pdf-lib plus the ability to open password-protected PDFs).
-       A copy lives in the "lib" folder next to this file, so no internet is needed.
+       Copies live in the "lib" folder next to this file, so no internet is needed.
        Keep the "lib" folder beside index.html if you move the page. -->
   <script src="lib/pdf-lib.min.js"></script>
+  <!-- fflate: a small library for making .zip files (used when converting several images) -->
+  <script src="lib/fflate.min.js"></script>
 
   <!-- JavaScript: the behavior of the page -->
   <script>
@@ -155,6 +170,10 @@
     const clearButton = document.getElementById("clearButton");
     const outputName = document.getElementById("outputName");
     const pageSizeSelect = document.getElementById("pageSizeSelect");
+    const outputFormat = document.getElementById("outputFormat");
+    const outputExtension = document.getElementById("outputExtension");
+    const outputHint = document.getElementById("outputHint");
+    const pageSizeRow = document.getElementById("pageSizeRow");
     const dropzone = document.getElementById("dropzone");
     const fileList = document.getElementById("fileList");
 
@@ -349,8 +368,17 @@
 
         item.append(handle, thumb, name, size, up, down, remove);
 
-        // Locked files get a password box on their own line
-        if (info.state === "locked" || info.state === "wrongPassword") {
+        if (outputFormat.value !== "pdf" && info.kind === "pdf") {
+          // We only convert pictures, so a PDF can't be part of an image output
+          const warning = document.createElement("div");
+          warning.className = "unlock";
+          const text = document.createElement("span");
+          text.className = "note wrong";
+          text.textContent = "PDFs can't be converted to images. Remove it, or switch Output back to PDF.";
+          warning.append(text);
+          item.append(warning);
+        } else if (info.state === "locked" || info.state === "wrongPassword") {
+          // Locked files get a password box on their own line
           const unlock = document.createElement("div");
           unlock.className = "unlock";
 
@@ -564,25 +592,24 @@
       });
     }
 
-    // Turn what you typed into a safe file name ending in .pdf
-    function cleanFileName(text) {
-      // Remove characters that aren't allowed in file names, and any .pdf you typed yourself
-      let name = text.replace(/[\\/:*?"<>|]/g, "").replace(/\.pdf$/i, "").trim();
+    // Turn what you typed into a safe file name ending in the extension you give (".pdf" or ".zip")
+    function cleanFileName(text, extension) {
+      // Remove characters that aren't allowed in file names, and any .pdf/.zip you typed yourself
+      let name = text.replace(/[\\/:*?"<>|]/g, "").replace(/\.(pdf|zip)$/i, "").trim();
       if (name === "") name = "combined";
-      return name + ".pdf";
+      return name + extension;
     }
 
-    // This runs every time you click the button.
-    combineButton.addEventListener("click", async () => {
-      const files = selectedFiles;
-      if (files.length === 0) {
-        setStatus("Please choose at least one PDF first.", true);
-        return;
-      }
+    // Save a blob of data to the computer as a downloaded file
+    function download(blob, fileName) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = fileName;
+      link.click();
+    }
 
-      setStatus("Combining...");
-      combineButton.disabled = true; // stop double-clicks while working
-
+    // Glue all the PDFs and images into one PDF
+    async function combineToPdf() {
       // Start with a new, empty PDF
       const combined = await PDFLib.PDFDocument.create();
 
@@ -590,7 +617,7 @@
       const problems = [];
 
       // Go through each chosen file, in order
-      for (const file of files) {
+      for (const file of selectedFiles) {
         // "try" means: attempt this, and if something goes wrong, jump to "catch"
         try {
           const bytes = await file.arrayBuffer();           // read the file's contents
@@ -628,20 +655,129 @@
       // If anything went wrong, explain and stop, so you never get a PDF with missing files
       if (problems.length > 0) {
         setStatus("Nothing was combined. " + problems.join(" "), true);
-        combineButton.disabled = false;
         return;
       }
 
       // Turn the result into a file and trigger a download
       const resultBytes = await combined.save();
-      const blob = new Blob([resultBytes], { type: "application/pdf" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = cleanFileName(outputName.value);
-      link.click();
-
+      download(new Blob([resultBytes], { type: "application/pdf" }), cleanFileName(outputName.value, ".pdf"));
       setStatus("Done! Your download should start.");
-      combineButton.disabled = false;
+    }
+
+    // Convert one image to PNG or JPG using the browser's own drawing tools.
+    // Draw the picture on an invisible canvas, then ask the canvas to save itself in the format we want.
+    async function convertImage(file, format) {
+      // "from-image" turns sideways phone photos the right way up as it draws
+      const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
+      const canvas = document.createElement("canvas");
+      canvas.width = picture.width;
+      canvas.height = picture.height;
+      const context = canvas.getContext("2d");
+      if (format === "jpg") {
+        // JPG can't be see-through, so paint white behind the picture first
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      context.drawImage(picture, 0, 0);
+      picture.close();
+      const type = format === "jpg" ? "image/jpeg" : "image/png";
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, 0.92)); // 0.92 = JPG quality
+      if (blob === null) throw new Error("The browser could not save this image.");
+      return blob;
+    }
+
+    // If two files would end up with the same name, add (2), (3)... so none overwrites another
+    function uniqueName(name, usedNames) {
+      let candidate = name;
+      let counter = 2;
+      const dot = name.lastIndexOf(".");
+      while (usedNames.has(candidate.toLowerCase())) {
+        candidate = name.slice(0, dot) + " (" + counter + ")" + name.slice(dot);
+        counter++;
+      }
+      usedNames.add(candidate.toLowerCase());
+      return candidate;
+    }
+
+    // Convert every image to PNG or JPG. One image downloads by itself; several are put in a .zip
+    async function convertImages() {
+      const format = outputFormat.value; // "png" or "jpg"
+      const problems = [];
+
+      // We can't turn PDFs into pictures, so refuse before doing any work
+      for (const file of selectedFiles) {
+        if (fileInfo.get(file).kind === "pdf") {
+          problems.push(file.name + " is a PDF, and PDFs can't be converted to images.");
+        }
+      }
+      if (problems.length > 0) {
+        setStatus("Nothing was converted. " + problems.join(" ") + " Remove them, or switch Output back to PDF.", true);
+        return;
+      }
+
+      const results = []; // each one is { name, blob }
+      const usedNames = new Set();
+      for (const file of selectedFiles) {
+        try {
+          const blob = await convertImage(file, format);
+          const baseName = file.name.replace(/\.[^.]+$/, "") || "image"; // "photo.jpg" -> "photo"
+          results.push({ name: uniqueName(baseName + "." + format, usedNames), blob });
+        } catch (error) {
+          problems.push(file.name + " couldn't be converted. It may be damaged or too large.");
+        }
+      }
+      if (problems.length > 0) {
+        setStatus("Nothing was converted. " + problems.join(" "), true);
+        return;
+      }
+
+      if (results.length === 1) {
+        download(results[0].blob, results[0].name);
+      } else {
+        // fflate wants { "file name": bytes }. level: 0 means "just store them"; pictures are already compressed.
+        const entries = {};
+        for (const result of results) {
+          entries[result.name] = new Uint8Array(await result.blob.arrayBuffer());
+        }
+        const zipBytes = fflate.zipSync(entries, { level: 0 });
+        download(new Blob([zipBytes], { type: "application/zip" }), cleanFileName(outputName.value, ".zip"));
+      }
+      setStatus("Done! Your download should start.");
+    }
+
+    // Change the labels and hide the options that don't apply when you pick a different output
+    function updateOutputOptions() {
+      const format = outputFormat.value;
+      const isPdf = format === "pdf";
+      pageSizeRow.hidden = !isPdf;
+      outputExtension.textContent = isPdf ? ".pdf" : ".zip";
+      outputHint.textContent = isPdf ? "" : "(used for 2 or more images; one image keeps its own name)";
+      combineButton.textContent = isPdf ? "Combine into one PDF" : "Convert to " + format.toUpperCase();
+      setStatus("");
+      showList();
+    }
+    outputFormat.addEventListener("change", updateOutputOptions);
+
+    // This runs every time you click the main button.
+    combineButton.addEventListener("click", async () => {
+      if (selectedFiles.length === 0) {
+        setStatus("Please add at least one file first.", true);
+        return;
+      }
+
+      setStatus("Working...");
+      combineButton.disabled = true; // stop double-clicks while working
+      try {
+        if (outputFormat.value === "pdf") {
+          await combineToPdf();
+        } else {
+          await convertImages();
+        }
+      } catch (error) {
+        setStatus("Something went wrong: " + error.message, true);
+      } finally {
+        showList(); // turns the button back on
+      }
     });
   </script>
 </body>
