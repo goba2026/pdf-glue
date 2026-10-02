@@ -1,0 +1,4 @@
+# Settings Netlify reads when it publishes this project.
+# There is nothing to build: index.html and the lib/ folder are served exactly as they are.
+[build]
+  publish = "."
