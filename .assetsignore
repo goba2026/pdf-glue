@@ -1,0 +1,6 @@
+# Files that should not be published to Cloudflare Pages (used by deploy.sh).
+.git
+.gitignore
+tests
+node_modules
+.*
