@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PDF Glue</title>
-  <meta name="description" content="Combine PDFs and images into one PDF, split PDFs, or convert JPG and PNG. Everything happens in your browser. Nothing is uploaded.">
+  <meta name="description" content="Combine PDFs and images into one PDF, split PDFs, turn PDF pages into PNG or JPG pictures (using PDF.js), make files smaller, or convert JPG and PNG. Everything happens in your browser. Nothing is uploaded.">
   <meta name="theme-color" content="#2563eb">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📎%3C/text%3E%3C/svg%3E">
 
@@ -198,8 +198,9 @@
     <select id="outputFormat">
       <option value="pdf">One PDF (glue everything together)</option>
       <option value="split">Separate PDFs (one per page or image, in a .zip)</option>
-      <option value="png">PNG images (convert each image)</option>
-      <option value="jpg">JPG images (convert each image)</option>
+      <option value="png">PNG images (one per PDF page or image)</option>
+      <option value="jpg">JPG images (one per PDF page or image)</option>
+      <option value="compress">Smaller file (compress PDF or image)</option>
     </select>
   </p>
 
@@ -225,6 +226,27 @@
     <span class="hint">Higher looks better but makes bigger files.</span>
   </p>
 
+  <p class="setting" id="dpiRow" hidden>
+    <label for="dpiSelect">Image resolution:</label>
+    <select id="dpiSelect">
+      <option value="72">72 DPI (small, screen size)</option>
+      <option value="150" selected>150 DPI (good for most uses)</option>
+      <option value="300">300 DPI (sharp, big files)</option>
+    </select>
+    <span class="hint">Used for PDF pages. Higher is sharper but makes bigger pictures.</span>
+  </p>
+
+  <p class="setting" id="compressRow" hidden>
+    <label for="compressLevel">Compression level:</label>
+    <select id="compressLevel">
+      <option value="small">Small file (72 DPI, JPEG quality 60%)</option>
+      <option value="balanced" selected>Balanced (115 DPI, JPEG quality 70%)</option>
+      <option value="high">High quality (150 DPI, JPEG quality 80%)</option>
+    </select>
+    <span class="hint">Compressing may turn PDF pages into pictures, so the text might not be selectable or searchable
+      afterwards. Files that are already small are kept as they are.</span>
+  </p>
+
   <div class="buttons">
     <button id="sortButton" class="secondary">Sort A–Z</button>
     <button id="clearButton" class="secondary">Clear all</button>
@@ -235,7 +257,8 @@
   <footer>
     Everything runs in your browser. Built with the open-source libraries
     <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> and
-    <a href="https://github.com/101arrowz/fflate">fflate</a> (MIT license).
+    <a href="https://github.com/101arrowz/fflate">fflate</a> (MIT license), and
+    <a href="https://mozilla.github.io/pdf.js/">PDF.js</a> by Mozilla (Apache-2.0 license).
   </footer>
 
   <!-- The library: @cantoo/pdf-lib (pdf-lib plus the ability to open password-protected PDFs).
@@ -244,6 +267,9 @@
   <script src="lib/pdf-lib.min.js"></script>
   <!-- fflate: a small library for making .zip files (used when there are several results) -->
   <script src="lib/fflate.min.js"></script>
+  <!-- PDF.js (by Mozilla, Apache-2.0 license, see lib/pdfjs-LICENSE.txt) draws PDF pages as pictures.
+       It's big, so it is NOT loaded here. The page loads lib/pdfjs.min.js and lib/pdfjs.worker.min.js only the first time
+       you convert or compress a PDF (see loadPdfJs below). -->
 
   <!-- JavaScript: the behavior of the page -->
   <script>
@@ -263,6 +289,10 @@
     const qualityValue = document.getElementById("qualityValue");
     const dropzone = document.getElementById("dropzone");
     const fileList = document.getElementById("fileList");
+    const dpiRow = document.getElementById("dpiRow");
+    const dpiSelect = document.getElementById("dpiSelect");
+    const compressRow = document.getElementById("compressRow");
+    const compressLevel = document.getElementById("compressLevel");
 
     // Our own list of chosen files. The page's list is drawn from this.
     let selectedFiles = [];
@@ -289,11 +319,6 @@
       if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
       if (file.type === "image/jpeg" || file.type === "image/png" || /\.(jpe?g|png)$/.test(name)) return "image";
       return null;
-    }
-
-    // Are we converting pictures (PNG or JPG output)? In that case PDFs can't take part.
-    function convertsToImages() {
-      return outputFormat.value === "png" || outputFormat.value === "jpg";
     }
 
     // Add files to our list (skipping anything that isn't a PDF, JPG or PNG)
@@ -323,6 +348,8 @@
     // Turn a library error into one of our states
     function whyFailed(error, hadPassword) {
       const message = String(error.message);
+      // PDF.js reports passwords with its own kind of error (code 1 = needed, 2 = wrong)
+      if (error.name === "PasswordException") return error.code === 2 || hadPassword ? "wrongPassword" : "locked";
       if (message.includes("Password incorrect")) return "wrongPassword";
       if (message.includes("encrypted")) return hadPassword ? "wrongPassword" : "locked";
       return "unreadable";
@@ -433,15 +460,6 @@
     function buildExtraLine(file, info, item) {
       const line = document.createElement("div");
       line.className = "extra";
-
-      if (convertsToImages() && info.kind === "pdf") {
-        // We only convert pictures, so a PDF can't be part of an image output
-        const text = document.createElement("span");
-        text.className = "note wrong";
-        text.textContent = "PDFs can't be converted to images. Remove it, or switch Output back to a PDF option.";
-        line.append(text);
-        return line;
-      }
 
       if (info.state === "locked" || info.state === "wrongPassword") {
         const note = document.createElement("span");
@@ -919,7 +937,8 @@
 
     // Hand over a list of results: one file downloads by itself, several are put in a .zip.
     // If anything went wrong earlier, explain and stop, so you never get a result with files missing.
-    async function deliverResults(results, problems, doneWord) {
+    // doneMessage (optional) replaces the usual "Done!" sentence, e.g. to show before and after sizes.
+    async function deliverResults(results, problems, doneWord, doneMessage) {
       if (problems.length > 0) {
         setStatus("Nothing was " + doneWord + ". " + problems.join(" "), true);
         return;
@@ -935,10 +954,10 @@
         const zipBytes = fflate.zipSync(entries, { level: 0 });
         download(new Blob([zipBytes], { type: "application/zip" }), cleanFileName(outputName.value, ".zip"));
       }
-      setStatus("Done! Your download should start.");
+      setStatus(doneMessage || "Done! Your download should start.");
     }
 
-    // ---------- The four things the main button can do ----------
+    // ---------- The five things the main button can do ----------
 
     // 1. Glue all the PDFs and images into one PDF
     async function combineToPdf() {
@@ -994,36 +1013,360 @@
       await deliverResults(results, problems, "split");
     }
 
-    // 3 and 4. Convert every image to PNG or JPG
+    // ---------- Drawing PDF pages as pictures (PDF.js) ----------
+
+    // PDF.js is big, so we only load it the first time a PDF has to be drawn.
+    // It comes in two parts that must be loaded in this order:
+    //   1. lib/pdfjs.min.js         the main library
+    //   2. lib/pdfjs.worker.min.js  the "worker" code that does the heavy reading. PDF.js can't work
+    //                               without it. Once it is loaded, PDF.js uses it right on the page.
+    // In the normal page we add <script src="..."> tags. In the single-file version
+    // (dist/pdf-combiner.html) both texts are already inside the page, in boxes called
+    // "pdfjsSource" and "pdfjsWorkerSource".
+    let pdfjsPromise = null;
+
+    // Run one script: from its box in the page (if there is one) or from a file in the lib folder
+    function runScript(boxId, path) {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        const box = document.getElementById(boxId);
+        if (box) {
+          script.textContent = box.textContent; // runs right away when added
+          document.head.append(script);
+          resolve();
+        } else {
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error("Could not load " + path + ". Keep the lib folder next to index.html."));
+          script.src = path;
+          document.head.append(script);
+        }
+      });
+    }
+
+    function loadPdfJs() {
+      if (window.pdfjsLib && globalThis.pdfjsWorker) return Promise.resolve(window.pdfjsLib);
+      if (pdfjsPromise === null) {
+        pdfjsPromise = (async () => {
+          await runScript("pdfjsSource", "lib/pdfjs.min.js");
+          await runScript("pdfjsWorkerSource", "lib/pdfjs.worker.min.js");
+          if (!window.pdfjsLib || !globalThis.pdfjsWorker) throw new Error("PDF.js did not start.");
+          return window.pdfjsLib;
+        })();
+        pdfjsPromise.catch(() => { pdfjsPromise = null; }); // allow trying again later
+      }
+      return pdfjsPromise;
+    }
+
+    // Open a PDF with PDF.js (using the password if there is one). Remember to call .destroy() when done.
+    async function openPdfForDrawing(file) {
+      const pdfjsLib = await loadPdfJs();
+      const data = new Uint8Array(await file.arrayBuffer());
+      const password = fileInfo.get(file).password || undefined;
+      // isEvalSupported: false switches off a PDF.js feature that runs code from inside the PDF.
+      // A specially crafted PDF could abuse it (security bug CVE-2024-4367), so we never allow it.
+      return pdfjsLib.getDocument({ data, password, isEvalSupported: false }).promise;
+    }
+
+    // How far to turn a page when drawing it. PDF.js's `rotation` REPLACES the page's own turn
+    // (page.rotate, from /Rotate in the PDF), so we add the two together. That way the picture looks
+    // the same as in a PDF viewer, plus the extra turn from the user's rotate button.
+    function viewRotation(page, userRotation) {
+      return (page.rotate + userRotation) % 360;
+    }
+
+    // Draw one PDF page on a new canvas, turned clockwise by `rotation` on top of the page's own turn.
+    // dpi = dots per inch (PDF pages are measured in points, 72 per inch, so scale = dpi / 72).
+    // The canvas is always painted white first, like paper. The caller must free it with freeCanvas.
+    async function drawPdfPage(page, dpi, rotation) {
+      const limitSide = 4096;     // longest side in pixels (iPhone Safari can't draw bigger canvases)
+      const limitPixels = 16e6;   // total pixels (about 16 megapixels), so phones don't run out of memory
+      const turn = viewRotation(page, rotation);
+      let viewport = page.getViewport({ scale: dpi / 72, rotation: turn });
+      const shrink = Math.min(1, limitSide / Math.max(viewport.width, viewport.height),
+        Math.sqrt(limitPixels / (viewport.width * viewport.height)));
+      if (shrink < 1) viewport = page.getViewport({ scale: (dpi / 72) * shrink, rotation: turn });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      const context = canvas.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: context, viewport }).promise;
+      page.cleanup();
+      return canvas;
+    }
+
+    // Save a canvas as PNG or JPG data
+    async function canvasToBlob(canvas, type, quality) {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+      if (blob === null) throw new Error("The browser could not save this image.");
+      return blob;
+    }
+
+    // Give the canvas's memory back (a canvas of size 0 uses almost nothing)
+    function freeCanvas(canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    // 3 and 4. Convert PDF pages and images to PNG or JPG files (one picture per page or image)
     async function convertImages() {
       const format = outputFormat.value; // "png" or "jpg"
+      const type = format === "jpg" ? "image/jpeg" : "image/png";
+      const quality = Number(qualityRange.value) / 100; // only matters for JPG
+      const dpi = Number(dpiSelect.value);
       const problems = [];
-
-      // We can't turn PDFs into pictures, so refuse before doing any work
-      for (const file of selectedFiles) {
-        if (fileInfo.get(file).kind === "pdf") {
-          problems.push(file.name + " is a PDF, and PDFs can't be converted to images.");
-        }
-      }
-      if (problems.length > 0) {
-        setStatus("Nothing was converted. " + problems.join(" ") + " Remove them, or switch Output to a PDF option.", true);
-        return;
-      }
-
       const results = [];
       const usedNames = new Set();
+
       for (const file of selectedFiles) {
+        const info = fileInfo.get(file);
+        const baseName = baseNameOf(file);
+        let pdf = null;
         try {
-          const rotation = fileInfo.get(file).rotation;
-          const blob = format === "jpg"
-            ? await renderImage(file, rotation, "image/jpeg", Number(qualityRange.value) / 100, true)
-            : await renderImage(file, rotation, "image/png", 1, false);
-          results.push({ name: uniqueName(baseNameOf(file) + "." + format, usedNames), blob });
+          if (info.kind === "image") {
+            const blob = format === "jpg"
+              ? await renderImage(file, info.rotation, type, quality, true)
+              : await renderImage(file, info.rotation, type, 1, false);
+            results.push({ name: uniqueName(baseName + "." + format, usedNames), blob });
+          } else {
+            setStatus("Working on " + file.name + "...");
+            pdf = await openPdfForDrawing(file);
+            const total = pdf.numPages;
+            const indexes = parsePageRange(info.pageRange, total);
+            const digits = String(total).length; // so page 2 of 12 is called "02"
+            for (const index of indexes) {
+              const canvas = await drawPdfPage(await pdf.getPage(index + 1), dpi, info.rotation);
+              let blob;
+              try {
+                blob = await canvasToBlob(canvas, type, quality);
+              } finally {
+                freeCanvas(canvas);
+              }
+              const name = indexes.length === 1
+                ? baseName + "." + format
+                : baseName + "-page-" + String(index + 1).padStart(digits, "0") + "." + format;
+              results.push({ name: uniqueName(name, usedNames), blob });
+            }
+          }
         } catch (error) {
-          problems.push(file.name + " couldn't be converted. It may be damaged or too large.");
+          if (error instanceof PageRangeError || info.kind === "pdf") {
+            problems.push(describeProblem(file, error));
+          } else {
+            problems.push(file.name + " couldn't be converted. It may be damaged or too large.");
+          }
+        } finally {
+          if (pdf) await pdf.destroy();
         }
       }
       await deliverResults(results, problems, "converted");
+    }
+
+    // ---------- Making files smaller ----------
+
+    // The three compression levels: how sharp the pictures are (dpi), how much JPEG detail is kept
+    // (quality, 0 to 1), and the longest side an image may have (maxSide, in pixels; 0 = no limit)
+    const compressLevels = {
+      small:    { dpi: 72,  quality: 0.6, maxSide: 1600 },
+      balanced: { dpi: 115, quality: 0.7, maxSide: 0 },
+      high:     { dpi: 150, quality: 0.8, maxSide: 0 },
+    };
+
+    // 1500 bytes -> "1.5 KB", 2500000 bytes -> "2.4 MB"
+    function formatSize(bytes) {
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / 1024 / 1024).toFixed(1) + " MB";
+    }
+
+    // Make a PDF smaller. Returns { bytes, note }. We try three versions and keep the smallest:
+    //   1. the original file (only allowed when nothing was changed: all pages, not turned)
+    //   2. the same pages saved again by pdf-lib, which packs the PDF's insides tighter (text stays text)
+    //   3. every page drawn as a JPEG picture and put in a new PDF (the big saver for scans and photos)
+    // Each version is tried on its own: if one fails, we carry on with the others.
+    // Only if no version at all could be made do we give up on the file.
+    // Returns { bytes, kind, unlocked }; unlocked = a password-protected PDF came out without its password.
+    // Does this PDF's trailer say it is encrypted? (The trailer is near the end of the file.)
+    function hasEncryptEntry(bytes) {
+      const tail = bytes.subarray(Math.max(0, bytes.length - 4096));
+      const text = new TextDecoder("latin1").decode(tail);
+      return /\/Encrypt\s+\d+\s+\d+\s+R/.test(text);
+    }
+
+    async function compressPdf(file, info, level) {
+      const originalBytes = new Uint8Array(await file.arrayBuffer());
+
+      // Which pages, and is everything kept exactly as it was?
+      const pdfLibDoc = await openPdf(file);
+      // Was this PDF password-protected? After opening it with its password, pdf-lib reports
+      // isEncrypted = false, so look for the "/Encrypt" entry in the file's trailer instead.
+      const encrypted = Boolean(pdfLibDoc.isEncrypted) || hasEncryptEntry(originalBytes);
+      const total = pdfLibDoc.getPageCount();
+      const indexes = parsePageRange(info.pageRange, total);
+      const unchanged = info.rotation === 0 && indexes.length === total && indexes.every((page, i) => page === i);
+
+      const candidates = [];
+      let lastError = null;
+      if (unchanged) candidates.push({ bytes: originalBytes, kind: "original" });
+
+      // Version 2: same pages, saved again.
+      // Not for a password-protected file we keep whole: saving it again leaves a dangling "encrypted"
+      // marker without the real lock, which gives a broken file. (The original is still a candidate above.)
+      if (!(unchanged && encrypted)) {
+        try {
+          const resaved = unchanged ? pdfLibDoc : await PDFLib.PDFDocument.create();
+          if (!unchanged) await addPdfPages(resaved, pdfLibDoc, indexes, info.rotation);
+          candidates.push({ bytes: await resaved.save({ useObjectStreams: true }), kind: "resaved" });
+        } catch (error) {
+          lastError = error;
+        }
+      }
+
+      // Version 3: pages as pictures
+      let pdf = null;
+      try {
+        pdf = await openPdfForDrawing(file);
+        const rasterDoc = await PDFLib.PDFDocument.create();
+        for (const index of indexes) {
+          const page = await pdf.getPage(index + 1);
+          const size = page.getViewport({ scale: 1, rotation: viewRotation(page, info.rotation) }); // page size in points, as it looks
+          const canvas = await drawPdfPage(page, level.dpi, info.rotation);
+          let jpeg;
+          try {
+            jpeg = new Uint8Array(await (await canvasToBlob(canvas, "image/jpeg", level.quality)).arrayBuffer());
+          } finally {
+            freeCanvas(canvas);
+          }
+          const picture = await rasterDoc.embedJpg(jpeg);
+          // The new page has the same size as the old one, and the picture fills it
+          const newPage = rasterDoc.addPage([size.width, size.height]);
+          newPage.drawImage(picture, { x: 0, y: 0, width: size.width, height: size.height });
+        }
+        candidates.push({ bytes: await rasterDoc.save({ useObjectStreams: true }), kind: "raster" });
+      } catch (error) {
+        lastError = error;
+      } finally {
+        if (pdf) await pdf.destroy();
+      }
+
+      if (candidates.length === 0) throw lastError || new Error("No smaller version could be made.");
+      candidates.sort((a, b) => a.bytes.length - b.bytes.length);
+      const best = candidates[0];
+      // Anything except the untouched original has lost its password
+      return { bytes: best.bytes, kind: best.kind, unlocked: encrypted && best.kind !== "original" };
+    }
+
+    // Make a JPG or PNG smaller. Returns { blob, kind, extension }.
+    // The JPG version, the PNG version and the original are separate candidates:
+    // if one fails, the others still count. We only give up if there are none at all.
+    async function compressImage(file, info, level) {
+      const originalBytes = new Uint8Array(await file.arrayBuffer());
+      const isPng = looksLikePng(originalBytes);
+      const candidates = [];
+      let lastError = null;
+
+      // The original may only win when we weren't asked to turn it
+      if (info.rotation === 0) {
+        candidates.push({ blob: new Blob([originalBytes], { type: file.type }), kind: "original", extension: isPng ? "png" : "jpg" });
+      }
+
+      // Redraw the picture (turned if asked) and save it as `format` ("image/jpeg" or "image/png")
+      async function redraw(format) {
+        const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
+        const canvas = document.createElement("canvas");
+        try {
+          // Shrink if this level has a size limit, and always stay within what phones can draw
+          const limitSide = 4096;   // longest side in pixels
+          const limitPixels = 16e6; // about 16 megapixels
+          let shrink = Math.min(1, limitSide / Math.max(picture.width, picture.height),
+            Math.sqrt(limitPixels / (picture.width * picture.height)));
+          if (level.maxSide > 0) shrink = Math.min(shrink, level.maxSide / Math.max(picture.width, picture.height));
+          const sideways = info.rotation === 90 || info.rotation === 270;
+          const drawnWidth = Math.max(1, Math.floor(picture.width * shrink));
+          const drawnHeight = Math.max(1, Math.floor(picture.height * shrink));
+          canvas.width = sideways ? drawnHeight : drawnWidth;
+          canvas.height = sideways ? drawnWidth : drawnHeight;
+          const context = canvas.getContext("2d");
+          if (format === "image/jpeg") {
+            context.fillStyle = "#ffffff"; // JPEG can't be see-through, so paint white behind the picture
+            context.fillRect(0, 0, canvas.width, canvas.height);
+          } // a PNG keeps its see-through areas, so no white there
+          context.translate(canvas.width / 2, canvas.height / 2);
+          context.rotate((info.rotation * Math.PI) / 180);
+          context.drawImage(picture, -drawnWidth / 2, -drawnHeight / 2, drawnWidth, drawnHeight);
+          return await canvasToBlob(canvas, format, format === "image/jpeg" ? level.quality : 1);
+        } finally {
+          picture.close();
+          freeCanvas(canvas);
+        }
+      }
+
+      try {
+        candidates.push({ blob: await redraw("image/jpeg"), kind: "smaller", extension: "jpg" });
+      } catch (error) {
+        lastError = error;
+      }
+      if (isPng) {
+        // A PNG stays a PNG only if that's really smaller
+        try {
+          candidates.push({ blob: await redraw("image/png"), kind: "smaller", extension: "png" });
+        } catch (error) {
+          lastError = error;
+        }
+      }
+
+      if (candidates.length === 0) throw lastError || new Error("No smaller version could be made.");
+      candidates.sort((a, b) => a.blob.size - b.blob.size);
+      return candidates[0];
+    }
+
+    // 5. Make every file smaller, one by one, and report the sizes before and after
+    async function compressFiles() {
+      const level = compressLevels[compressLevel.value];
+      const results = [];
+      const problems = [];
+      const lines = []; // one sentence per file
+      const usedNames = new Set();
+
+      for (const file of selectedFiles) {
+        const info = fileInfo.get(file);
+        setStatus("Working on " + file.name + "...");
+        try {
+          let blob, extension, kept, unlocked = false;
+          if (info.kind === "pdf") {
+            const best = await compressPdf(file, info, level);
+            blob = new Blob([best.bytes], { type: "application/pdf" });
+            extension = "pdf";
+            kept = best.kind === "original";
+            unlocked = best.unlocked;
+          } else {
+            const best = await compressImage(file, info, level);
+            blob = best.blob;
+            extension = best.extension;
+            kept = best.kind === "original";
+          }
+          // Keep the original name (with the right extension); uniqueName adds a number if two files clash
+          const outName = uniqueName(baseNameOf(file) + "." + extension, usedNames);
+          results.push({ name: outName, blob });
+          // A PNG that became a JPG gets a new file name, so say so
+          const renamed = info.kind === "image" && extension === "jpg" && /\.png$/i.test(file.name);
+          const savedAs = renamed ? ", saved as " + outName : "";
+          const unlockNote = unlocked ? " The password protection was removed." : "";
+
+          if (kept) {
+            lines.push(file.name + ": already small, kept the original (" + formatSize(file.size) + ").");
+          } else if (blob.size < file.size) {
+            const percent = Math.round((1 - blob.size / file.size) * 100);
+            lines.push(file.name + ": " + formatSize(file.size) + " -> " + formatSize(blob.size) + " (" + percent + "% smaller)" + savedAs + "." + unlockNote);
+          } else {
+            // Only possible when pages were removed or turned, so the original wouldn't have done
+            lines.push(file.name + ": " + formatSize(file.size) + " -> " + formatSize(blob.size) + " (not smaller, but your page choices were applied)" + savedAs + "." + unlockNote);
+          }
+        } catch (error) {
+          problems.push(describeProblem(file, error));
+        }
+      }
+      await deliverResults(results, problems, "compressed", "Done! " + lines.join(" ") + " Your download should start.");
     }
 
     // ---------- The output choice and the main button ----------
@@ -1034,18 +1377,22 @@
       const makesPdf = mode === "pdf" || mode === "split";
       pageSizeRow.hidden = !makesPdf;
       qualityRow.hidden = mode !== "jpg";
+      dpiRow.hidden = mode !== "png" && mode !== "jpg";
+      compressRow.hidden = mode !== "compress";
       outputExtension.textContent = mode === "pdf" ? ".pdf" : ".zip";
       outputHint.textContent = {
         pdf: "",
         split: "(used for 2 or more results; a single result keeps its own name)",
         png: "(used for 2 or more images; one image keeps its own name)",
         jpg: "(used for 2 or more images; one image keeps its own name)",
+        compress: "(used for 2 or more files; one file keeps its own name)",
       }[mode];
       combineButton.textContent = {
         pdf: "Combine into one PDF",
         split: "Split into separate PDFs",
         png: "Convert to PNG",
         jpg: "Convert to JPG",
+        compress: "Make smaller",
       }[mode];
       setStatus("");
       showList();
@@ -1070,6 +1417,8 @@
           await combineToPdf();
         } else if (outputFormat.value === "split") {
           await splitToPdfs();
+        } else if (outputFormat.value === "compress") {
+          await compressFiles();
         } else {
           await convertImages();
         }

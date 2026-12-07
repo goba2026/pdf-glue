@@ -31,7 +31,7 @@ for tag, *_ in libraries:
     if tag not in old_section:
         raise SystemExit(f"Could not find {tag} in the library section of index.html.")
 
-inline = "<!-- The libraries (pdf-lib and fflate) are included below, so this file works on its own. -->\n"
+inline = "<!-- The libraries (pdf-lib, fflate and PDF.js) are included below, so this file works on its own. -->\n"
 for tag, label, library_file, license_file in libraries:
     library = (here / library_file).read_text(encoding="utf-8")
     license_text = (here / license_file).read_text(encoding="utf-8")
@@ -49,7 +49,42 @@ for tag, label, library_file, license_file in libraries:
     )
 inline = inline.rstrip("\n")
 
+page = page.replace(old_section, inline)
+
+# PDF.js is only needed when you convert or compress a PDF, so it is NOT run when the page opens.
+# Its text goes into a <script type="text/plain"> box (the browser doesn't run those). The page
+# copies it into a real <script> the first time it is needed (see loadPdfJs in index.html).
+pdfjs_start = page.find("<!-- PDF.js (by Mozilla")
+pdfjs_end = page.find("-->", pdfjs_start) + len("-->")
+if pdfjs_start == -1 or pdfjs_end < pdfjs_start:
+    raise SystemExit("Could not find the PDF.js comment in index.html.")
+pdfjs_license = (here / "lib/pdfjs-LICENSE.txt").read_text(encoding="utf-8")
+
+
+# PDF.js comes in two parts: the main library and the "worker" code it can't work without.
+# Each one gets its own box. The page runs them in that order (see loadPdfJs in index.html).
+def pdfjs_box(box_id, label, library_file):
+    text = (here / library_file).read_text(encoding="utf-8")
+    if "</script" in text or "<script" in text:
+        raise SystemExit(f"{library_file} contains a script tag, so it can't be pasted into a page safely.")
+    return (
+        f'<script type="text/plain" id="{box_id}">\n'
+        f"/* {label} by Mozilla, included under the Apache-2.0 license:\n"
+        + pdfjs_license.replace("*/", "* /")
+        + "\n*/\n"
+        + text
+        + "\n</script>"
+    )
+
+
+pdfjs_inline = (
+    pdfjs_box("pdfjsSource", "PDF.js 3.11.174", "lib/pdfjs.min.js")
+    + "\n"
+    + pdfjs_box("pdfjsWorkerSource", "PDF.js 3.11.174 worker", "lib/pdfjs.worker.min.js")
+)
+page = page[:pdfjs_start] + pdfjs_inline + page[pdfjs_end:]
+
 out = here / "dist" / "pdf-combiner.html"
 out.parent.mkdir(exist_ok=True)
-out.write_text(page.replace(old_section, inline), encoding="utf-8")
+out.write_text(page, encoding="utf-8")
 print(f"Wrote {out} ({out.stat().st_size / 1024:.0f} KB)")
