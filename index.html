@@ -321,9 +321,12 @@
     }
 
     // Turn a library error into one of our states
+    // hadPassword is true when you typed a password (as opposed to us trying the empty one automatically)
     function whyFailed(error, hadPassword) {
       const message = String(error.message);
-      if (message.includes("Password incorrect")) return "wrongPassword";
+      // With the empty password, the library says "NEEDS PASSWORD" when the file really does need one
+      if (message.includes("NEEDS PASSWORD")) return "locked";
+      if (message.includes("Password incorrect")) return hadPassword ? "wrongPassword" : "locked";
       if (message.includes("encrypted")) return hadPassword ? "wrongPassword" : "locked";
       return "unreadable";
     }
@@ -843,9 +846,11 @@
 
     // ---------- Working with PDFs ----------
 
-    // Open a PDF file with the library, using the password if you've entered one
+    // Open a PDF file with the library, using the password if you've entered one.
+    // Many PDFs are "encrypted" only to stop copying or printing and open without any password.
+    // Those need the EMPTY password to be tried, so we always pass a password, even if it's empty.
     async function openPdf(file) {
-      const password = fileInfo.get(file).password || undefined; // undefined = no password
+      const password = fileInfo.get(file).password; // "" until you type one
       return PDFLib.PDFDocument.load(await file.arrayBuffer(), { password });
     }
 
