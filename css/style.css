@@ -351,6 +351,7 @@ li .edits-note { display: block; color: var(--accent-text); font-size: 0.85em; }
 .editor-bottom { padding: 8px 16px 12px; border-top: 1px solid var(--border); }
 .editor-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .editor-tools button.secondary { padding: 8px 12px; display: inline-flex; align-items: center; gap: 6px; }
+.editor-tools button span[aria-hidden] { margin-right: 2px; } /* a little space after the ✍ 📅 symbols */
 /* A small picture of your signature inside the Signature button */
 #addSignature img { height: 22px; max-width: 70px; object-fit: contain; background: #fff; border-radius: 4px; }
 .editor-tools .zoom { margin-left: auto; display: flex; align-items: center; gap: 4px; }
@@ -411,9 +412,10 @@ li .edits-note { display: block; color: var(--accent-text); font-size: 0.85em; }
 .placed-remove, .placed-resize { display: none; position: absolute; }
 .placed.selected .placed-remove, .placed.selected .placed-resize,
 .placed:focus-within .placed-remove { display: flex; }
+/* ✕ at the top-left corner, the resize handle at the bottom-right, so they never overlap */
 .placed-remove {
   top: -14px;
-  right: -14px;
+  left: -14px;
   width: 26px;
   height: 26px;
   padding: 0;
@@ -438,7 +440,7 @@ li .edits-note { display: block; color: var(--accent-text); font-size: 0.85em; }
 }
 @media (pointer: coarse) {
   /* Bigger handles for fingers */
-  .placed-remove { width: 32px; height: 32px; top: -18px; right: -18px; min-width: 0; min-height: 0; }
+  .placed-remove { width: 30px; height: 30px; top: -18px; left: -18px; min-width: 0; min-height: 0; }
   .placed-resize { width: 26px; height: 26px; right: -14px; bottom: -14px; }
 }
 
@@ -528,8 +530,13 @@ li .edits-note { display: block; color: var(--accent-text); font-size: 0.85em; }
 /* Phones and other narrow screens */
 @media (max-width: 560px) {
   body { margin: 16px auto; }
-  /* The sign / fill in window takes the whole phone screen */
+  /* The sign / fill in window takes the whole phone screen, with smaller buttons at the top */
   #editor { width: 100vw; height: 100dvh; border-radius: 0; }
+  #editor h2 { font-size: 1.05em; margin-bottom: 6px; }
+  .editor-tools { gap: 4px; }
+  .editor-tools button.secondary, .editor-tools button.small { padding: 6px 8px; }
+  #addSignature img { display: none; }
+  #editorHint { font-size: 0.85em; margin-top: 6px; }
   .editor-top { padding: 8px 10px 6px; }
   .editor-bottom { padding: 6px 10px 8px; }
   .editor-pages { padding: 8px; }

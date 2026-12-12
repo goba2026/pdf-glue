@@ -153,7 +153,15 @@ if (!window.__extraLoaded_signForms) {
   test("sign: a typed signature, placed with the keyboard, goes in the middle of the page", async (h) => {
     await h.add(await blankPdf(h));
     await openEditorFor(h);
-    await typeSignature(h, "Ada Lovelace");
+    // Enter in the name box uses the signature, and is stopped there (so it can't also "press" the
+    // Signature button that gets the focus back, which would open the window again)
+    mouseClick(addSignatureButton);
+    showSigWay("type");
+    h.type(sigName, "Ada Lovelace");
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    sigName.dispatchEvent(enter);
+    h.ok(enter.defaultPrevented && !signaturePad.open, "Enter used the signature and was stopped there");
+    await wait(h, () => placing === "signature", "placing the signature");
     h.ok(currentSignature && currentSignature.aspect > 2, "a typed name makes a wide picture");
     // The keyboard way: pressing Enter on the Signature button (a click with no mouse) places it right
     // away, in the middle of the part of the page you can see

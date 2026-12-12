@@ -139,7 +139,10 @@ function showSigWay(way) {
 }
 
 for (const tab of sigTabs) {
-  tab.addEventListener("click", () => showSigWay(tab.dataset.way));
+  tab.addEventListener("click", () => {
+    showSigWay(tab.dataset.way);
+    if (tab.dataset.way === "type") sigName.focus(); // ready to type your name
+  });
   tab.addEventListener("keydown", (event) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
     if (!step) return;
@@ -277,7 +280,11 @@ sigName.addEventListener("input", () => {
   showSigStyles();
 });
 sigName.addEventListener("keydown", (event) => {
-  if (event.key === "Enter") document.getElementById("sigUse").click();
+  if (event.key !== "Enter") return;
+  // Stop the Enter key there: otherwise, once this window closes, it would also "press" the
+  // Signature button that gets the focus back, and open this window again
+  event.preventDefault();
+  document.getElementById("sigUse").click();
 });
 
 // Write text on a new canvas, big, and return the canvas (also used for text boxes and dates).

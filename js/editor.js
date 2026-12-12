@@ -87,8 +87,10 @@ async function openEditor(file) {
   }
   try {
     // The ORIGINAL file is shown: your earlier edits are put back on top, where you can change them
+    const data = new Uint8Array(await file.arrayBuffer());
+    if (run !== editRun) return; // closed meanwhile
     editLoading = editPdfJs.getDocument({
-      data: new Uint8Array(await file.arrayBuffer()),
+      data,
       password: info.password || undefined,
       BinaryDataFactory: HelperFiles,
       useWorkerFetch: false,
@@ -802,6 +804,7 @@ editorDone.addEventListener("click", async () => {
   const edits = collectEdits();
   if (hasEdits(edits)) info.edits = edits;
   else delete info.edits;
+  if (!info.edits) delete info.editedBytes; // nothing to keep
 
   // Write the edits into the PDF now, so any problem shows up here (and outputs are quick later)
   editorDone.disabled = true;
