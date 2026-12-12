@@ -78,6 +78,24 @@
   </div>
   <p id="status" role="status" aria-live="polite"></p>
 
+  <!-- The page view: a window showing every page of one PDF, opened by "Choose pages…" in its row.
+       You can untick pages to leave them out and change their order (see js/pages.js). -->
+  <dialog id="pageView" aria-labelledby="pageViewTitle">
+    <h2 id="pageViewTitle">Pages</h2>
+    <p class="hint">
+      <span class="desktop-only">Untick a page to leave it out. Drag pages, or use ← →, to change the order.</span>
+      <span class="touch-only">Tap a page to leave it out. Use ← → to change the order.</span>
+    </p>
+    <p class="hint warning" id="pageViewWarning" hidden></p>
+    <ol id="pageGrid"></ol>
+    <p id="pageViewSummary" role="status" aria-live="polite"></p>
+    <div class="buttons">
+      <button id="pageViewReset" class="secondary">Use all, in order</button>
+      <button id="pageViewCancel" class="secondary">Cancel</button>
+      <button id="pageViewDone">Done</button>
+    </div>
+  </dialog>
+
   <footer>
     Everything runs in your browser. Built with the open-source libraries
     <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> and
@@ -92,7 +110,8 @@
   <!-- fflate: a small library for making .zip files (used when there are several results) -->
   <script src="lib/fflate.min.js"></script>
   <!-- pdf.js (Mozilla's PDF reader) draws PDF pages as pictures. It's big, so it's only loaded
-       the first time you turn a PDF into images (see loadPdfJs in js/pdfs.js). -->
+       when first needed: for a PDF's thumbnail, the page view, or turning a PDF into images
+       (see loadPdfJs in js/pdfs.js). -->
 
   <!-- JavaScript: the behavior of the page, split by topic (see the js folder) -->
   <script src="js/state.js"></script>
@@ -102,6 +121,7 @@
   <script src="js/list.js"></script>
   <script src="js/adding.js"></script>
   <script src="js/outputs.js"></script>
+  <script src="js/pages.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

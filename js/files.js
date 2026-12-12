@@ -38,6 +38,7 @@ async function inspectFile(file) {
       const pdf = await openPdf(file);
       info.pages = pdf.getPageCount();
       info.state = "ok";
+      queuePdfThumbnail(file); // draw a small picture of page 1 next (see js/pages.js)
     }
   } catch (error) {
     info.state = whyFailed(error, info.password !== "");

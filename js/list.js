@@ -89,7 +89,16 @@ function buildExtraLine(file, info, item) {
     total.className = "note";
     total.textContent = "of " + info.pages + "  (e.g. 1-3, 5, 8-)";
 
-    line.append(label, box, total);
+    // Opens the page view, where you can see the pages, untick some and reorder them (js/pages.js)
+    const choose = document.createElement("button");
+    choose.className = "small choose-pages";
+    choose.textContent = "Choose pages…";
+    choose.setAttribute("aria-label", "Choose pages of " + file.name);
+    choose._file = file; // so the focus can come back to this button after a redraw
+    choose._field = "choosePages";
+    choose.addEventListener("click", () => openPageView(file));
+
+    line.append(label, box, total, choose);
     return line;
   }
 
@@ -207,7 +216,7 @@ function showList() {
     const extra = buildExtraLine(file, info, item);
     if (extra) {
       item.append(extra);
-      boxes.push(...extra.querySelectorAll("input"));
+      boxes.push(...extra.querySelectorAll("input, button"));
     }
     fileList.append(item);
   });
