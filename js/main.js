@@ -7,26 +7,33 @@
 function updateOutputOptions() {
   const mode = outputFormat.value;
   const makesPdf = mode === "pdf" || mode === "split";
+  const long = mode === "long"; // one long picture
   pageSizeRow.hidden = !makesPdf;
-  qualityRow.hidden = mode !== "jpg";
-  sharpnessRow.hidden = !convertsToImages();
-  outputExtension.textContent = mode === "pdf" ? ".pdf" : ".zip";
+  longFormatRow.hidden = !long;
+  qualityRow.hidden = !(mode === "jpg" || (long && longFormatSelect.value === "jpg"));
+  sharpnessRow.hidden = !(convertsToImages() || long);
+  if (mode === "pdf") outputExtension.textContent = ".pdf";
+  else if (long) outputExtension.textContent = "." + longFormatSelect.value; // ".jpg" or ".png"
+  else outputExtension.textContent = ".zip";
   outputHint.textContent = {
     pdf: "",
     split: "(used for 2 or more results; a single result keeps its own name)",
     png: "(used for 2 or more pictures; a single picture keeps its own name)",
     jpg: "(used for 2 or more pictures; a single picture keeps its own name)",
+    long: "",
   }[mode];
   combineButton.textContent = {
     pdf: "Combine into one PDF",
     split: "Split into separate PDFs",
     png: "Convert to PNG",
     jpg: "Convert to JPG",
+    long: "Make one long picture",
   }[mode];
   setStatus("");
   showList();
 }
 outputFormat.addEventListener("change", updateOutputOptions);
+longFormatSelect.addEventListener("change", updateOutputOptions); // JPG or PNG for the long picture
 
 qualityRange.addEventListener("input", () => {
   qualityValue.textContent = qualityRange.value + "%";
@@ -46,6 +53,8 @@ combineButton.addEventListener("click", async () => {
       await combineToPdf();
     } else if (outputFormat.value === "split") {
       await splitToPdfs();
+    } else if (outputFormat.value === "long") {
+      await makeLongPicture();
     } else {
       await convertImages();
     }

@@ -3,10 +3,10 @@
 
 // ---------- Saving results ----------
 
-// Turn what you typed into a safe file name ending in the extension you give (".pdf" or ".zip")
+// Turn what you typed into a safe file name ending in the extension you give (".pdf", ".zip", ".jpg" or ".png")
 function cleanFileName(text, extension) {
-  // Remove characters that aren't allowed in file names, and any .pdf/.zip you typed yourself
-  let name = text.replace(/[\\/:*?"<>|]/g, "").replace(/\.(pdf|zip)$/i, "").trim();
+  // Remove characters that aren't allowed in file names, and any .pdf/.zip/.jpg/.png you typed yourself
+  let name = text.replace(/[\\/:*?"<>|]/g, "").replace(/\.(pdf|zip|jpe?g|png)$/i, "").trim();
   if (name === "") name = "combined";
   return name + extension;
 }
@@ -68,7 +68,22 @@ async function deliverResults(results, problems, doneWord) {
   setStatus("Done! Your download should start.");
 }
 
-// ---------- The four things the main button can do ----------
+// PDFs are drawn as pictures by pdf.js, so load it first (only if there is a PDF in the list).
+// Returns false, after explaining, if it couldn't load. doneWord finishes "Nothing was ...".
+async function getPdfReaderReady(doneWord) {
+  if (!selectedFiles.some((file) => fileInfo.get(file).kind === "pdf")) return true;
+  setStatus("Getting the PDF reader ready...");
+  try {
+    await loadPdfJs();
+    return true;
+  } catch (error) {
+    setStatus("Nothing was " + doneWord + ". The part that turns PDF pages into pictures couldn't load. " +
+      "If you opened index.html straight from a folder, use the website or the single-file version instead.", true);
+    return false;
+  }
+}
+
+// ---------- The five things the main button can do ----------
 
 // 1. Glue all the PDFs and images into one PDF
 async function combineToPdf() {
@@ -133,17 +148,7 @@ async function convertImages() {
   const problems = [];
   const usedNames = new Set();
 
-  // PDFs need pdf.js, so load it first (only if there is a PDF in the list)
-  if (selectedFiles.some((file) => fileInfo.get(file).kind === "pdf")) {
-    setStatus("Getting the PDF reader ready...");
-    try {
-      await loadPdfJs();
-    } catch (error) {
-      setStatus("Nothing was converted. The part that turns PDF pages into pictures couldn't load. " +
-        "If you opened index.html straight from a folder, use the website or the single-file version instead.", true);
-      return;
-    }
-  }
+  if (!(await getPdfReaderReady("converted"))) return;
 
   // Count the pictures we'll make, so we can say "picture 3 of 12" while working
   let total = 0;
@@ -183,4 +188,124 @@ async function convertImages() {
     }
   }
   await deliverResults(results, problems, "converted");
+}
+
+// 5. Stack every chosen PDF page and every picture, top to bottom, into one long picture.
+// It works in two rounds: first measure every piece (without drawing), so we know how big the
+// final picture will be; then draw the pieces onto it one at a time, freeing each one straight away.
+const LONG_MAX_WIDTH = 4000; // pieces wider than this (in pixels) are made narrower
+
+async function makeLongPicture() {
+  const format = longFormatSelect.value; // "jpg" or "png"
+  const type = format === "jpg" ? "image/jpeg" : "image/png";
+  const quality = format === "jpg" ? Number(qualityRange.value) / 100 : 1;
+  if (!(await getPdfReaderReady("made"))) return;
+
+  // Round 1: measure. Each piece is a PDF page or a picture, with its size in pixels after turning.
+  setStatus("Working... measuring the pages");
+  const pieces = [];
+  const problems = [];
+  const dpi = Number(sharpnessSelect.value); // PDF page sharpness, in dots per inch
+  for (const file of selectedFiles) {
+    const info = fileInfo.get(file);
+    try {
+      if (info.kind === "pdf") {
+        await forEachPdfJsPage(file, (page, rotation) => {
+          const size = page.getViewport({ scale: dpi / 72, rotation }); // PDF sizes are in points, 72 per inch
+          pieces.push({ width: size.width, height: size.height });
+        });
+      } else {
+        const picture = await openPicture(file);
+        const sideways = info.rotation === 90 || info.rotation === 270;
+        pieces.push({
+          width: sideways ? picture.height : picture.width,
+          height: sideways ? picture.width : picture.height,
+        });
+        picture.close();
+      }
+    } catch (error) {
+      problems.push(describeProblem(file, error));
+    }
+  }
+  if (problems.length > 0) {
+    setStatus("Nothing was made. " + problems.join(" "), true);
+    return;
+  }
+
+  // Every piece gets the same width: the widest piece's width (but not wider than LONG_MAX_WIDTH).
+  // Narrower pieces are stretched to match, keeping their shape. A small white gap goes between pieces.
+  const width = Math.min(LONG_MAX_WIDTH, Math.max(...pieces.map((piece) => piece.width)));
+  const gap = Math.max(4, Math.round(width / 100));
+  let height = gap * (pieces.length - 1);
+  for (const piece of pieces) height += piece.height * (width / piece.width);
+
+  // Browsers can't make enormous pictures (see MAX_PIXELS in pdfs.js), so if it's too big,
+  // shrink everything by the same amount until it fits
+  const shrink = Math.min(1, Math.sqrt(MAX_PIXELS / (width * height)), MAX_SIDE / height, MAX_SIDE / width);
+  const finalWidth = Math.max(1, Math.floor(width * shrink));
+  const finalGap = Math.floor(gap * shrink);
+  let finalHeight = finalGap * (pieces.length - 1);
+  for (const piece of pieces) {
+    piece.drawHeight = Math.max(1, Math.floor(piece.height * (finalWidth / piece.width)));
+    finalHeight += piece.drawHeight;
+  }
+
+  // Round 2: draw. Start with a white picture of the final size.
+  const canvas = document.createElement("canvas");
+  canvas.width = finalWidth;
+  canvas.height = finalHeight;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, finalWidth, finalHeight);
+  context.imageSmoothingQuality = "high"; // smoother results when pictures are made smaller
+
+  // Hand out the pieces in order: each call gives the next piece and how far down it goes
+  let done = 0;
+  let top = 0;
+  const nextPiece = () => {
+    const piece = pieces[done];
+    piece.top = top;
+    top += piece.drawHeight + finalGap;
+    done++;
+    setStatus("Working... picture " + done + " of " + pieces.length);
+    return piece;
+  };
+
+  let blob = null;
+  try {
+    for (const file of selectedFiles) {
+      const info = fileInfo.get(file);
+      if (info.kind === "pdf") {
+        await forEachPdfJsPage(file, async (page, rotation) => {
+          const piece = nextPiece();
+          // Draw the page exactly as wide as the final picture, then copy it into its place
+          const scale = finalWidth / page.getViewport({ scale: 1, rotation }).width;
+          const pageCanvas = await drawPdfPage(page, rotation, scale);
+          context.drawImage(pageCanvas, 0, piece.top, finalWidth, piece.drawHeight);
+          pageCanvas.width = pageCanvas.height = 0; // free the memory straight away
+        });
+      } else {
+        const piece = nextPiece();
+        const picture = await openPicture(file);
+        drawTurned(context, picture, info.rotation, 0, piece.top, finalWidth, piece.drawHeight);
+        picture.close();
+      }
+    }
+    setStatus("Working... saving the picture");
+    blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  } catch (error) {
+    blob = null;
+  } finally {
+    canvas.width = canvas.height = 0; // free the memory
+  }
+  if (blob === null) {
+    setStatus("The long picture couldn't be made. It may be too big for this browser. " +
+      "Try fewer pages, or choose Normal PDF page sharpness.", true);
+    return;
+  }
+
+  download(blob, cleanFileName(outputName.value, "." + format));
+  setStatus(shrink < 1
+    ? "Done! It was very long, so it was made smaller to fit. Your download should start."
+    : "Done! Your download should start.");
 }

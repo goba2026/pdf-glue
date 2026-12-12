@@ -84,10 +84,9 @@ class HelperFiles {
 const MAX_PIXELS = 16000000;
 const MAX_SIDE = 16000;
 
-// Draw the chosen pages of a PDF as pictures, one at a time.
-// For each page, beforePage() runs first (to update the progress message),
-// then gotPicture(blob, pageIndex, pageCount) receives the finished picture.
-async function pdfToPictures(file, type, quality, beforePage, gotPicture) {
+// Open a PDF with pdf.js and hand over its chosen pages (from the "Pages" box), one at a time.
+// usePage(page, rotation, pageIndex, pageCount) runs for each page; rotation is the page's own turn plus yours.
+async function forEachPdfJsPage(file, usePage) {
   const info = fileInfo.get(file);
   const pdfjs = await loadPdfJs();
   const loading = pdfjs.getDocument({
@@ -101,31 +100,44 @@ async function pdfToPictures(file, type, quality, beforePage, gotPicture) {
     const pdf = await loading.promise;
     const pageCount = pdf.numPages;
     for (const index of parsePageRange(info.pageRange, pageCount)) {
-      beforePage();
       const page = await pdf.getPage(index + 1); // pdf.js counts pages from 1
-      const rotation = (page.rotate + info.rotation) % 360; // the page's own turn plus yours
-
-      // Sharpness is in "dots per inch"; PDF sizes are in points (72 per inch)
-      const pageSize = page.getViewport({ scale: 1, rotation });
-      const scale = Math.min(
-        Number(sharpnessSelect.value) / 72,
-        Math.sqrt(MAX_PIXELS / (pageSize.width * pageSize.height)),
-        MAX_SIDE / pageSize.width,
-        MAX_SIDE / pageSize.height
-      );
-      const viewport = page.getViewport({ scale, rotation });
-
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.floor(viewport.width));
-      canvas.height = Math.max(1, Math.floor(viewport.height));
-      await page.render({ canvasContext: canvas.getContext("2d"), viewport, background: "#ffffff" }).promise;
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-      canvas.width = canvas.height = 0; // free the memory straight away
+      const rotation = (page.rotate + info.rotation) % 360;
+      await usePage(page, rotation, index, pageCount);
       page.cleanup();
-      if (blob === null) throw new Error("The browser could not save this page as a picture.");
-      await gotPicture(blob, index, pageCount);
     }
   } finally {
     await loading.destroy(); // close the PDF and stop its background worker
   }
+}
+
+// Draw one pdf.js page on a new canvas, on white. scale 1 means 72 pixels per inch.
+async function drawPdfPage(page, rotation, scale) {
+  const viewport = page.getViewport({ scale, rotation });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.floor(viewport.width));
+  canvas.height = Math.max(1, Math.floor(viewport.height));
+  await page.render({ canvasContext: canvas.getContext("2d"), viewport, background: "#ffffff" }).promise;
+  return canvas;
+}
+
+// Draw the chosen pages of a PDF as pictures, one at a time.
+// For each page, beforePage() runs first (to update the progress message),
+// then gotPicture(blob, pageIndex, pageCount) receives the finished picture.
+async function pdfToPictures(file, type, quality, beforePage, gotPicture) {
+  await forEachPdfJsPage(file, async (page, rotation, index, pageCount) => {
+    beforePage();
+    // Sharpness is in "dots per inch"; PDF sizes are in points (72 per inch)
+    const pageSize = page.getViewport({ scale: 1, rotation });
+    const scale = Math.min(
+      Number(sharpnessSelect.value) / 72,
+      Math.sqrt(MAX_PIXELS / (pageSize.width * pageSize.height)),
+      MAX_SIDE / pageSize.width,
+      MAX_SIDE / pageSize.height
+    );
+    const canvas = await drawPdfPage(page, rotation, scale);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+    canvas.width = canvas.height = 0; // free the memory straight away
+    if (blob === null) throw new Error("The browser could not save this page as a picture.");
+    await gotPicture(blob, index, pageCount);
+  });
 }

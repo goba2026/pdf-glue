@@ -202,6 +202,7 @@ footer a { color: inherit; }
       <option value="split">Separate PDFs (one per page or image, in a .zip)</option>
       <option value="png">PNG images (one per picture or PDF page)</option>
       <option value="jpg">JPG images (one per picture or PDF page)</option>
+      <option value="long">One long picture (everything stacked top to bottom)</option>
     </select>
   </p>
 
@@ -217,6 +218,14 @@ footer a { color: inherit; }
       <option value="letter">US Letter</option>
       <option value="a4">A4</option>
       <option value="image">Same size as the image</option>
+    </select>
+  </p>
+
+  <p class="setting" id="longFormatRow" hidden>
+    <label for="longFormatSelect">Picture type:</label>
+    <select id="longFormatSelect">
+      <option value="jpg">JPG (smaller file)</option>
+      <option value="png">PNG (sharpest, bigger file)</option>
     </select>
   </p>
 
@@ -887,6 +896,8 @@ const qualityRow = document.getElementById("qualityRow");
 const sharpnessRow = document.getElementById("sharpnessRow");
 const sharpnessSelect = document.getElementById("sharpnessSelect");
 const qualityRange = document.getElementById("qualityRange");
+const longFormatRow = document.getElementById("longFormatRow");
+const longFormatSelect = document.getElementById("longFormatSelect");
 const qualityValue = document.getElementById("qualityValue");
 const dropzone = document.getElementById("dropzone");
 const fileList = document.getElementById("fileList");
@@ -1060,11 +1071,32 @@ function jpegOrientation(bytes) {
   return 1;
 }
 
+// Open a picture so it can be drawn. The browser applies a phone photo's hidden "turn me" note
+// as it opens it, so sideways photos come out straight. Call .close() on it when finished.
+function openPicture(file) {
+  return createImageBitmap(file, { imageOrientation: "from-image" });
+}
+
+// Draw a picture turned clockwise by `rotation` degrees (0, 90, 180 or 270), stretched to fill
+// the box at x, y with this width and height. The box is the size the picture has AFTER turning.
+function drawTurned(context, picture, rotation, x, y, width, height) {
+  const sideways = rotation === 90 || rotation === 270;
+  // Before turning, a sideways picture's width and height are swapped
+  const drawWidth = sideways ? height : width;
+  const drawHeight = sideways ? width : height;
+  context.save();
+  // Turn around the middle of the box, then draw the picture centered there
+  context.translate(x + width / 2, y + height / 2);
+  context.rotate((rotation * Math.PI) / 180);
+  context.drawImage(picture, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+  context.restore(); // undo the turn so later drawing isn't affected
+}
+
 // Redraw an image on an invisible canvas, turned clockwise by `rotation` degrees, and save it.
-// The browser applies a phone photo's hidden "turn me" note as it draws, so this also straightens sideways photos.
+// This also straightens sideways phone photos (see openPicture).
 // type is "image/png" or "image/jpeg"; quality (0 to 1) only matters for JPG.
 async function renderImage(file, rotation, type, quality, whiteBackground) {
-  const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const picture = await openPicture(file);
   const sideways = rotation === 90 || rotation === 270;
   const canvas = document.createElement("canvas");
   canvas.width = sideways ? picture.height : picture.width;
@@ -1075,10 +1107,7 @@ async function renderImage(file, rotation, type, quality, whiteBackground) {
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
-  // Turn around the middle of the canvas, then draw the picture centered
-  context.translate(canvas.width / 2, canvas.height / 2);
-  context.rotate((rotation * Math.PI) / 180);
-  context.drawImage(picture, -picture.width / 2, -picture.height / 2);
+  drawTurned(context, picture, rotation, 0, 0, canvas.width, canvas.height);
   picture.close();
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
   if (blob === null) throw new Error("The browser could not save this image.");
@@ -1224,10 +1253,9 @@ class HelperFiles {
 const MAX_PIXELS = 16000000;
 const MAX_SIDE = 16000;
 
-// Draw the chosen pages of a PDF as pictures, one at a time.
-// For each page, beforePage() runs first (to update the progress message),
-// then gotPicture(blob, pageIndex, pageCount) receives the finished picture.
-async function pdfToPictures(file, type, quality, beforePage, gotPicture) {
+// Open a PDF with pdf.js and hand over its chosen pages (from the "Pages" box), one at a time.
+// usePage(page, rotation, pageIndex, pageCount) runs for each page; rotation is the page's own turn plus yours.
+async function forEachPdfJsPage(file, usePage) {
   const info = fileInfo.get(file);
   const pdfjs = await loadPdfJs();
   const loading = pdfjs.getDocument({
@@ -1241,33 +1269,46 @@ async function pdfToPictures(file, type, quality, beforePage, gotPicture) {
     const pdf = await loading.promise;
     const pageCount = pdf.numPages;
     for (const index of parsePageRange(info.pageRange, pageCount)) {
-      beforePage();
       const page = await pdf.getPage(index + 1); // pdf.js counts pages from 1
-      const rotation = (page.rotate + info.rotation) % 360; // the page's own turn plus yours
-
-      // Sharpness is in "dots per inch"; PDF sizes are in points (72 per inch)
-      const pageSize = page.getViewport({ scale: 1, rotation });
-      const scale = Math.min(
-        Number(sharpnessSelect.value) / 72,
-        Math.sqrt(MAX_PIXELS / (pageSize.width * pageSize.height)),
-        MAX_SIDE / pageSize.width,
-        MAX_SIDE / pageSize.height
-      );
-      const viewport = page.getViewport({ scale, rotation });
-
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.floor(viewport.width));
-      canvas.height = Math.max(1, Math.floor(viewport.height));
-      await page.render({ canvasContext: canvas.getContext("2d"), viewport, background: "#ffffff" }).promise;
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-      canvas.width = canvas.height = 0; // free the memory straight away
+      const rotation = (page.rotate + info.rotation) % 360;
+      await usePage(page, rotation, index, pageCount);
       page.cleanup();
-      if (blob === null) throw new Error("The browser could not save this page as a picture.");
-      await gotPicture(blob, index, pageCount);
     }
   } finally {
     await loading.destroy(); // close the PDF and stop its background worker
   }
+}
+
+// Draw one pdf.js page on a new canvas, on white. scale 1 means 72 pixels per inch.
+async function drawPdfPage(page, rotation, scale) {
+  const viewport = page.getViewport({ scale, rotation });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.floor(viewport.width));
+  canvas.height = Math.max(1, Math.floor(viewport.height));
+  await page.render({ canvasContext: canvas.getContext("2d"), viewport, background: "#ffffff" }).promise;
+  return canvas;
+}
+
+// Draw the chosen pages of a PDF as pictures, one at a time.
+// For each page, beforePage() runs first (to update the progress message),
+// then gotPicture(blob, pageIndex, pageCount) receives the finished picture.
+async function pdfToPictures(file, type, quality, beforePage, gotPicture) {
+  await forEachPdfJsPage(file, async (page, rotation, index, pageCount) => {
+    beforePage();
+    // Sharpness is in "dots per inch"; PDF sizes are in points (72 per inch)
+    const pageSize = page.getViewport({ scale: 1, rotation });
+    const scale = Math.min(
+      Number(sharpnessSelect.value) / 72,
+      Math.sqrt(MAX_PIXELS / (pageSize.width * pageSize.height)),
+      MAX_SIDE / pageSize.width,
+      MAX_SIDE / pageSize.height
+    );
+    const canvas = await drawPdfPage(page, rotation, scale);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+    canvas.width = canvas.height = 0; // free the memory straight away
+    if (blob === null) throw new Error("The browser could not save this page as a picture.");
+    await gotPicture(blob, index, pageCount);
+  });
 }
 </script>
   <script>
@@ -1625,10 +1666,10 @@ document.addEventListener("drop", (event) => {
 
 // ---------- Saving results ----------
 
-// Turn what you typed into a safe file name ending in the extension you give (".pdf" or ".zip")
+// Turn what you typed into a safe file name ending in the extension you give (".pdf", ".zip", ".jpg" or ".png")
 function cleanFileName(text, extension) {
-  // Remove characters that aren't allowed in file names, and any .pdf/.zip you typed yourself
-  let name = text.replace(/[\\/:*?"<>|]/g, "").replace(/\.(pdf|zip)$/i, "").trim();
+  // Remove characters that aren't allowed in file names, and any .pdf/.zip/.jpg/.png you typed yourself
+  let name = text.replace(/[\\/:*?"<>|]/g, "").replace(/\.(pdf|zip|jpe?g|png)$/i, "").trim();
   if (name === "") name = "combined";
   return name + extension;
 }
@@ -1690,7 +1731,22 @@ async function deliverResults(results, problems, doneWord) {
   setStatus("Done! Your download should start.");
 }
 
-// ---------- The four things the main button can do ----------
+// PDFs are drawn as pictures by pdf.js, so load it first (only if there is a PDF in the list).
+// Returns false, after explaining, if it couldn't load. doneWord finishes "Nothing was ...".
+async function getPdfReaderReady(doneWord) {
+  if (!selectedFiles.some((file) => fileInfo.get(file).kind === "pdf")) return true;
+  setStatus("Getting the PDF reader ready...");
+  try {
+    await loadPdfJs();
+    return true;
+  } catch (error) {
+    setStatus("Nothing was " + doneWord + ". The part that turns PDF pages into pictures couldn't load. " +
+      "If you opened index.html straight from a folder, use the website or the single-file version instead.", true);
+    return false;
+  }
+}
+
+// ---------- The five things the main button can do ----------
 
 // 1. Glue all the PDFs and images into one PDF
 async function combineToPdf() {
@@ -1755,17 +1811,7 @@ async function convertImages() {
   const problems = [];
   const usedNames = new Set();
 
-  // PDFs need pdf.js, so load it first (only if there is a PDF in the list)
-  if (selectedFiles.some((file) => fileInfo.get(file).kind === "pdf")) {
-    setStatus("Getting the PDF reader ready...");
-    try {
-      await loadPdfJs();
-    } catch (error) {
-      setStatus("Nothing was converted. The part that turns PDF pages into pictures couldn't load. " +
-        "If you opened index.html straight from a folder, use the website or the single-file version instead.", true);
-      return;
-    }
-  }
+  if (!(await getPdfReaderReady("converted"))) return;
 
   // Count the pictures we'll make, so we can say "picture 3 of 12" while working
   let total = 0;
@@ -1806,6 +1852,126 @@ async function convertImages() {
   }
   await deliverResults(results, problems, "converted");
 }
+
+// 5. Stack every chosen PDF page and every picture, top to bottom, into one long picture.
+// It works in two rounds: first measure every piece (without drawing), so we know how big the
+// final picture will be; then draw the pieces onto it one at a time, freeing each one straight away.
+const LONG_MAX_WIDTH = 4000; // pieces wider than this (in pixels) are made narrower
+
+async function makeLongPicture() {
+  const format = longFormatSelect.value; // "jpg" or "png"
+  const type = format === "jpg" ? "image/jpeg" : "image/png";
+  const quality = format === "jpg" ? Number(qualityRange.value) / 100 : 1;
+  if (!(await getPdfReaderReady("made"))) return;
+
+  // Round 1: measure. Each piece is a PDF page or a picture, with its size in pixels after turning.
+  setStatus("Working... measuring the pages");
+  const pieces = [];
+  const problems = [];
+  const dpi = Number(sharpnessSelect.value); // PDF page sharpness, in dots per inch
+  for (const file of selectedFiles) {
+    const info = fileInfo.get(file);
+    try {
+      if (info.kind === "pdf") {
+        await forEachPdfJsPage(file, (page, rotation) => {
+          const size = page.getViewport({ scale: dpi / 72, rotation }); // PDF sizes are in points, 72 per inch
+          pieces.push({ width: size.width, height: size.height });
+        });
+      } else {
+        const picture = await openPicture(file);
+        const sideways = info.rotation === 90 || info.rotation === 270;
+        pieces.push({
+          width: sideways ? picture.height : picture.width,
+          height: sideways ? picture.width : picture.height,
+        });
+        picture.close();
+      }
+    } catch (error) {
+      problems.push(describeProblem(file, error));
+    }
+  }
+  if (problems.length > 0) {
+    setStatus("Nothing was made. " + problems.join(" "), true);
+    return;
+  }
+
+  // Every piece gets the same width: the widest piece's width (but not wider than LONG_MAX_WIDTH).
+  // Narrower pieces are stretched to match, keeping their shape. A small white gap goes between pieces.
+  const width = Math.min(LONG_MAX_WIDTH, Math.max(...pieces.map((piece) => piece.width)));
+  const gap = Math.max(4, Math.round(width / 100));
+  let height = gap * (pieces.length - 1);
+  for (const piece of pieces) height += piece.height * (width / piece.width);
+
+  // Browsers can't make enormous pictures (see MAX_PIXELS in pdfs.js), so if it's too big,
+  // shrink everything by the same amount until it fits
+  const shrink = Math.min(1, Math.sqrt(MAX_PIXELS / (width * height)), MAX_SIDE / height, MAX_SIDE / width);
+  const finalWidth = Math.max(1, Math.floor(width * shrink));
+  const finalGap = Math.floor(gap * shrink);
+  let finalHeight = finalGap * (pieces.length - 1);
+  for (const piece of pieces) {
+    piece.drawHeight = Math.max(1, Math.floor(piece.height * (finalWidth / piece.width)));
+    finalHeight += piece.drawHeight;
+  }
+
+  // Round 2: draw. Start with a white picture of the final size.
+  const canvas = document.createElement("canvas");
+  canvas.width = finalWidth;
+  canvas.height = finalHeight;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, finalWidth, finalHeight);
+  context.imageSmoothingQuality = "high"; // smoother results when pictures are made smaller
+
+  // Hand out the pieces in order: each call gives the next piece and how far down it goes
+  let done = 0;
+  let top = 0;
+  const nextPiece = () => {
+    const piece = pieces[done];
+    piece.top = top;
+    top += piece.drawHeight + finalGap;
+    done++;
+    setStatus("Working... picture " + done + " of " + pieces.length);
+    return piece;
+  };
+
+  let blob = null;
+  try {
+    for (const file of selectedFiles) {
+      const info = fileInfo.get(file);
+      if (info.kind === "pdf") {
+        await forEachPdfJsPage(file, async (page, rotation) => {
+          const piece = nextPiece();
+          // Draw the page exactly as wide as the final picture, then copy it into its place
+          const scale = finalWidth / page.getViewport({ scale: 1, rotation }).width;
+          const pageCanvas = await drawPdfPage(page, rotation, scale);
+          context.drawImage(pageCanvas, 0, piece.top, finalWidth, piece.drawHeight);
+          pageCanvas.width = pageCanvas.height = 0; // free the memory straight away
+        });
+      } else {
+        const piece = nextPiece();
+        const picture = await openPicture(file);
+        drawTurned(context, picture, info.rotation, 0, piece.top, finalWidth, piece.drawHeight);
+        picture.close();
+      }
+    }
+    setStatus("Working... saving the picture");
+    blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  } catch (error) {
+    blob = null;
+  } finally {
+    canvas.width = canvas.height = 0; // free the memory
+  }
+  if (blob === null) {
+    setStatus("The long picture couldn't be made. It may be too big for this browser. " +
+      "Try fewer pages, or choose Normal PDF page sharpness.", true);
+    return;
+  }
+
+  download(blob, cleanFileName(outputName.value, "." + format));
+  setStatus(shrink < 1
+    ? "Done! It was very long, so it was made smaller to fit. Your download should start."
+    : "Done! Your download should start.");
+}
 </script>
   <script>
 /* js/main.js */
@@ -1818,26 +1984,33 @@ async function convertImages() {
 function updateOutputOptions() {
   const mode = outputFormat.value;
   const makesPdf = mode === "pdf" || mode === "split";
+  const long = mode === "long"; // one long picture
   pageSizeRow.hidden = !makesPdf;
-  qualityRow.hidden = mode !== "jpg";
-  sharpnessRow.hidden = !convertsToImages();
-  outputExtension.textContent = mode === "pdf" ? ".pdf" : ".zip";
+  longFormatRow.hidden = !long;
+  qualityRow.hidden = !(mode === "jpg" || (long && longFormatSelect.value === "jpg"));
+  sharpnessRow.hidden = !(convertsToImages() || long);
+  if (mode === "pdf") outputExtension.textContent = ".pdf";
+  else if (long) outputExtension.textContent = "." + longFormatSelect.value; // ".jpg" or ".png"
+  else outputExtension.textContent = ".zip";
   outputHint.textContent = {
     pdf: "",
     split: "(used for 2 or more results; a single result keeps its own name)",
     png: "(used for 2 or more pictures; a single picture keeps its own name)",
     jpg: "(used for 2 or more pictures; a single picture keeps its own name)",
+    long: "",
   }[mode];
   combineButton.textContent = {
     pdf: "Combine into one PDF",
     split: "Split into separate PDFs",
     png: "Convert to PNG",
     jpg: "Convert to JPG",
+    long: "Make one long picture",
   }[mode];
   setStatus("");
   showList();
 }
 outputFormat.addEventListener("change", updateOutputOptions);
+longFormatSelect.addEventListener("change", updateOutputOptions); // JPG or PNG for the long picture
 
 qualityRange.addEventListener("input", () => {
   qualityValue.textContent = qualityRange.value + "%";
@@ -1857,6 +2030,8 @@ combineButton.addEventListener("click", async () => {
       await combineToPdf();
     } else if (outputFormat.value === "split") {
       await splitToPdfs();
+    } else if (outputFormat.value === "long") {
+      await makeLongPicture();
     } else {
       await convertImages();
     }
