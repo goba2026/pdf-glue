@@ -128,6 +128,82 @@
     </div>
   </dialog>
 
+  <!-- The sign / fill in window, opened by "Sign / fill in…" in a PDF's row (see js/editor.js).
+       It shows the pages one under another; you put signatures, text and dates on them and type
+       into the PDF's own form fields. -->
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <div class="editor-top">
+      <h2 id="editorTitle">Sign / fill in</h2>
+      <div class="editor-tools" role="toolbar" aria-label="Add to the pages">
+        <button id="addSignature" class="secondary"><span aria-hidden="true">✍</span> Signature<img alt="" hidden></button>
+        <button id="changeSignature" class="small" hidden>Change signature…</button>
+        <button id="addText" class="secondary"><span aria-hidden="true">Aa</span> Text</button>
+        <button id="addDate" class="secondary"><span aria-hidden="true">📅</span> Date</button>
+        <span class="zoom">
+          <button id="zoomOut" class="small" aria-label="Zoom out" title="Zoom out">−</button>
+          <span id="zoomLabel" aria-live="polite">100%</span>
+          <button id="zoomIn" class="small" aria-label="Zoom in" title="Zoom in">+</button>
+        </span>
+      </div>
+      <p class="item-text" id="itemTextRow" hidden>
+        <label for="itemText">Text:</label>
+        <input type="text" id="itemText" maxlength="200" autocomplete="off">
+      </p>
+      <p id="editorHint" class="hint" role="status" aria-live="polite"></p>
+    </div>
+    <div id="editorPages" class="editor-pages"></div>
+    <div class="editor-bottom">
+      <label class="flatten" id="flattenRow" hidden><input type="checkbox" id="flattenBox">
+        Make the form answers permanent (they can't be changed later)</label>
+      <p id="editorMessage" role="status" aria-live="polite"></p>
+      <div class="buttons">
+        <button id="editorClear" class="secondary">Start over</button>
+        <button id="editorCancel" class="secondary">Cancel</button>
+        <button id="editorDone">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- The signature window: draw, type or choose a picture of your signature (see js/signature.js) -->
+  <dialog id="signaturePad" aria-labelledby="signaturePadTitle">
+    <h2 id="signaturePadTitle">Your signature</h2>
+    <div class="sig-saved" id="sigSaved" hidden>
+      <img id="sigSavedPicture" alt="Your saved signature">
+      <button id="sigUseSaved">Use my saved signature</button>
+      <button id="sigForget" class="small">Forget it</button>
+    </div>
+    <div class="sig-ways" role="tablist" aria-label="How to make your signature">
+      <button role="tab" id="sigTabDraw" data-way="draw" aria-controls="sigDraw">Draw</button>
+      <button role="tab" id="sigTabType" data-way="type" aria-controls="sigType">Type</button>
+      <button role="tab" id="sigTabPicture" data-way="picture" aria-controls="sigPicture">Picture</button>
+    </div>
+    <div id="sigDraw" class="sig-panel" role="tabpanel" aria-labelledby="sigTabDraw">
+      <canvas id="sigCanvas" role="img" aria-label="Drawing area for your signature"></canvas>
+      <p class="sig-row"><span class="hint">Sign above with your mouse, finger or pen.</span>
+        <button id="sigClear" class="small">Clear</button></p>
+    </div>
+    <div id="sigType" class="sig-panel" role="tabpanel" aria-labelledby="sigTabType" hidden>
+      <p class="sig-row"><label for="sigName">Your name:</label>
+        <input type="text" id="sigName" maxlength="60" autocomplete="name"></p>
+      <div id="sigStyles" class="sig-styles" role="radiogroup" aria-label="Handwriting style"></div>
+    </div>
+    <div id="sigPicture" class="sig-panel" role="tabpanel" aria-labelledby="sigTabPicture" hidden>
+      <p class="sig-row"><button id="sigChoose" class="secondary">Choose a picture…</button>
+        <input type="file" id="sigFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
+        <label><input type="checkbox" id="sigSeeThrough" checked> Make a white background see-through</label></p>
+      <div class="sig-preview"><img id="sigPreview" alt="Your signature picture" hidden></div>
+    </div>
+    <p class="sig-row" id="sigInkRow" role="radiogroup" aria-label="Ink color">Ink:
+      <label><input type="radio" name="sigInk" value="#111111" checked> Black</label>
+      <label><input type="radio" name="sigInk" value="#1d3a9e"> Blue</label></p>
+    <p class="sig-row"><label><input type="checkbox" id="sigRemember"> Remember my signature on this device</label></p>
+    <p id="sigMessage" role="status" aria-live="polite"></p>
+    <div class="buttons">
+      <button id="sigCancel" class="secondary">Cancel</button>
+      <button id="sigUse">Use this signature</button>
+    </div>
+  </dialog>
+
   <footer>
     Everything runs in your browser. Built with the open-source libraries
     <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> and
@@ -150,12 +226,15 @@
   <script src="js/files.js"></script>
   <script src="js/images.js"></script>
   <script src="js/pdfs.js"></script>
+  <script src="js/edits.js"></script>
   <script src="js/list.js"></script>
   <script src="js/undo.js"></script>
   <script src="js/adding.js"></script>
   <script src="js/tiles.js"></script>
   <script src="js/outputs.js"></script>
   <script src="js/pages.js"></script>
+  <script src="js/signature.js"></script>
+  <script src="js/editor.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/main.js"></script>
 </body>

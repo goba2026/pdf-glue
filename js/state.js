@@ -33,6 +33,8 @@ let selectedFiles = [];
 //   password    the one we actually used; typed is what's in the password box right now
 //   rotation    0, 90, 180 or 270: how far you've turned it clockwise
 //   pageRange   what you typed in the "Pages" box, like "1-3, 5" (empty = all pages)
+//   edits       your signatures, text boxes and form answers (PDFs; missing when there are none).
+//               See js/edits.js. editedBytes keeps the PDF with them written in (see pdfBytesFor).
 const fileInfo = new Map();
 
 // Show a message under the buttons; isError makes it red

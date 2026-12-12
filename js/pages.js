@@ -11,7 +11,7 @@
 async function openWithPdfJs(file) {
   const pdfjs = await loadPdfJs();
   return pdfjs.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
+    data: await pdfBytesFor(file), // with your signatures and answers (js/pdfs.js)
     password: fileInfo.get(file).password || undefined, // copy-protected PDFs open by themselves
     BinaryDataFactory: HelperFiles,
     useWorkerFetch: false, // ask HelperFiles for helper files

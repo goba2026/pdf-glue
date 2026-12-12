@@ -98,7 +98,8 @@ function buildExtraLine(file, info, item) {
     choose._field = "choosePages";
     choose.addEventListener("click", () => openPageView(file));
 
-    line.append(label, box, total, choose);
+    // Opens the sign / fill in window (js/editor.js)
+    line.append(label, box, total, choose, makeEditButton(file));
     return line;
   }
 
@@ -221,6 +222,13 @@ function showList() {
     actions.append(up, down, rotate, remove);
 
     text.append(name, size);
+    // A note when the PDF has been signed or filled in (js/edits.js), like "✍ Signed · 2 fields filled"
+    if (info.kind === "pdf" && hasEdits(info.edits)) {
+      const note = document.createElement("span");
+      note.className = "edits-note";
+      note.textContent = editsSummary(info.edits);
+      text.append(note);
+    }
     item.append(main, actions);
 
     const extra = buildExtraLine(file, info, item);
