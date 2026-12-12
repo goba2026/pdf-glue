@@ -19,6 +19,13 @@ const qualityRange = document.getElementById("qualityRange");
 const longFormatRow = document.getElementById("longFormatRow");
 const longFormatSelect = document.getElementById("longFormatSelect");
 const qualityValue = document.getElementById("qualityValue");
+const splitModeRow = document.getElementById("splitModeRow");
+const splitModeSelect = document.getElementById("splitModeSelect");
+const splitEveryRow = document.getElementById("splitEveryRow");
+const splitEvery = document.getElementById("splitEvery");
+const splitRangesRow = document.getElementById("splitRangesRow");
+const splitRanges = document.getElementById("splitRanges");
+const splitHint = document.getElementById("splitHint");
 const dropzone = document.getElementById("dropzone");
 const fileList = document.getElementById("fileList");
 
@@ -33,7 +40,23 @@ let selectedFiles = [];
 //   password    the one we actually used; typed is what's in the password box right now
 //   rotation    0, 90, 180 or 270: how far you've turned it clockwise
 //   pageRange   what you typed in the "Pages" box, like "1-3, 5" (empty = all pages)
+//   pageTurns   single pages you've turned in the page view (PDFs), on top of `rotation`.
+//               Pages are counted from 0, so { 2: 90 } means "page 3 is turned 90° clockwise".
+//               Pages that aren't turned are simply missing.
 const fileInfo = new Map();
+
+// How far you've turned one page of a PDF (counting pages from 0), clockwise:
+// the whole file's ↻ turn plus that page's own ↻ turn from the page view.
+// (The turn saved inside the PDF itself is added separately, where the page is used.)
+function turnForPage(info, index) {
+  const pageTurns = info.pageTurns || {};
+  return ((info.rotation || 0) + (pageTurns[index] || 0)) % 360;
+}
+
+// How many single pages of a PDF have been turned in the page view
+function turnedPageCount(info) {
+  return Object.values(info.pageTurns || {}).filter((turn) => turn !== 0).length;
+}
 
 // Show a message under the buttons; isError makes it red
 function setStatus(text, isError = false) {

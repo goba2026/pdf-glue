@@ -85,6 +85,25 @@
     <span class="hint" id="outputHint"></span>
   </p>
 
+  <!-- How "Separate PDFs" splits each PDF (only shown for that output; see splitToPdfs in js/outputs.js) -->
+  <p class="setting" id="splitModeRow" hidden>
+    <label for="splitModeSelect">Split each PDF:</label>
+    <select id="splitModeSelect">
+      <option value="pages">One file per page</option>
+      <option value="every">Every few pages</option>
+      <option value="ranges">By page ranges</option>
+    </select>
+    <span id="splitEveryRow" class="split-extra" hidden>
+      <label for="splitEvery">Pages in each file:</label>
+      <input type="number" id="splitEvery" min="1" step="1" value="2" inputmode="numeric">
+    </span>
+    <span id="splitRangesRow" class="split-extra" hidden>
+      <label for="splitRanges">Ranges:</label>
+      <input type="text" id="splitRanges" placeholder="1-3, 4-10, 11-" autocomplete="off" aria-describedby="splitHint">
+    </span>
+    <span class="hint" id="splitHint"></span>
+  </p>
+
   <p class="setting" id="pageSizeRow">
     <label for="pageSizeSelect">Page size for images:</label>
     <select id="pageSizeSelect">
@@ -129,8 +148,9 @@
   <dialog id="pageView" aria-labelledby="pageViewTitle">
     <h2 id="pageViewTitle">Pages</h2>
     <p class="hint">
-      <span class="desktop-only">Untick a page to leave it out. Drag pages, or use ← →, to change the order.</span>
-      <span class="touch-only">Tap a page to leave it out. Use ← → to change the order.</span>
+      <span class="desktop-only">Click a page (or untick it) to leave it out, and again to use it. ↻ turns a page.
+        Drag pages, or use ← →, to change the order.</span>
+      <span class="touch-only">Tap a page to leave it out, and again to use it. ↻ turns a page. Use ← → to change the order.</span>
     </p>
     <p class="hint warning" id="pageViewWarning" hidden></p>
     <ol id="pageGrid"></ol>

@@ -1,5 +1,5 @@
 // Seeing PDF pages: the small picture of page 1 in each PDF's row, and the page view
-// (a window showing every page, where you can leave pages out and change their order).
+// (a window showing every page, where you can leave pages out, turn single pages and change their order).
 // Both draw pages with pdf.js. If pdf.js can't load (index.html opened straight from a folder),
 // rows keep the plain "PDF" box and the page view shows page numbers instead of pictures.
 // (All the js/ files share one set of names; index.html loads them in order.)
@@ -88,6 +88,7 @@ const pageViewDone = document.getElementById("pageViewDone");
 let viewFile = null;         // the PDF whose pages are shown
 let viewOrder = [];          // every page, in the order you've put them
 let viewLeftOut = new Set(); // the pages you've unticked
+let viewTurns = {};          // single pages you've turned, like { 2: 90 } (see pageTurns in state.js)
 let viewCards = [];          // viewCards[page] is that page's card on screen
 let viewDragged = null;      // the page being dragged right now (null when none)
 let viewPictureUrls = [];    // the page pictures, to throw away when the view closes
@@ -142,11 +143,15 @@ function openPageView(file) {
   const start = startingPages(info);
   viewOrder = start.order;
   viewLeftOut = start.leftOut;
+  viewTurns = { ...(info.pageTurns || {}) }; // a copy, so Cancel can simply forget it
   pageViewWarning.textContent = start.warning;
   pageViewWarning.hidden = start.warning === "";
   pageViewTitle.textContent = "Pages of " + file.name;
 
-  for (let page = 0; page < info.pages; page++) viewCards[page] = makePageCard(page);
+  for (let page = 0; page < info.pages; page++) {
+    viewCards[page] = makePageCard(page);
+    showPageTurn(page);
+  }
   showPageOrder();
   pageView.showModal(); // a "modal" window: the rest of the page waits until it's closed
   pageGrid.scrollTop = 0;
@@ -154,7 +159,7 @@ function openPageView(file) {
   drawPagePictures(file, viewRun);
 }
 
-// Make the card for one page: its picture, a tick box, and ← → buttons
+// Make the card for one page: its picture, a tick box, and ← ↻ → buttons
 function makePageCard(page) {
   const card = document.createElement("li");
   card.draggable = true;
@@ -170,7 +175,15 @@ function makePageCard(page) {
   image.alt = "";
   image.hidden = true;
   image.draggable = false; // drag the whole card, not just the picture
-  picture.append(blank, image);
+  // Two small notes over the picture: "Left out" (shown while the page is unticked, see the CSS)
+  // and how far you've turned the page (shown while it's turned)
+  const leftOutNote = document.createElement("span");
+  leftOutNote.className = "page-left-out-note";
+  leftOutNote.textContent = "Left out";
+  const turnNote = document.createElement("span");
+  turnNote.className = "page-turn-note";
+  turnNote.hidden = true;
+  picture.append(blank, image, leftOutNote, turnNote);
 
   const name = document.createElement("span");
   name.className = "page-name";
@@ -187,8 +200,11 @@ function makePageCard(page) {
   const moves = document.createElement("div");
   moves.className = "page-moves";
   const earlier = makeButton("←", "Move page " + (page + 1) + " earlier", () => movePage(page, -1));
+  const turn = makeButton("↻", "Turn page " + (page + 1) + " 90° clockwise", () => turnPage(page));
   const later = makeButton("→", "Move page " + (page + 1) + " later", () => movePage(page, 1));
-  moves.append(earlier, later);
+  earlier.classList.add("page-earlier");
+  later.classList.add("page-later");
+  moves.append(earlier, turn, later);
   card.append(choice, moves);
 
   // Drag and drop, to move a page somewhere else (like the rows in the file list)
@@ -235,7 +251,8 @@ function movePage(page, direction) {
 
   // Moving the cards around loses the keyboard focus, so put it back on the same arrow
   // (or on the other arrow, if this one can't be used any more because the page reached the end)
-  const [earlier, later] = viewCards[page].querySelectorAll(".page-moves button");
+  const earlier = viewCards[page].querySelector(".page-earlier");
+  const later = viewCards[page].querySelector(".page-later");
   const same = direction < 0 ? earlier : later;
   (same.disabled ? (direction < 0 ? later : earlier) : same).focus();
 }
@@ -249,15 +266,44 @@ function showPageOrder(news = "") {
     const used = !viewLeftOut.has(page);
     card.className = used ? "" : "left-out";
     card.querySelector("input").checked = used;
-    const [earlier, later] = card.querySelectorAll(".page-moves button");
-    earlier.disabled = position === 0;
-    later.disabled = position === viewOrder.length - 1;
+    card.querySelector(".page-earlier").disabled = position === 0;
+    card.querySelector(".page-later").disabled = position === viewOrder.length - 1;
   });
+  setViewSummary((news + " " + viewSummaryText()).trim(), false);
+}
 
+// The sentence at the bottom of the page view, like "Using 4 of 5 pages. 1 page turned."
+function viewSummaryText() {
   const used = viewOrder.length - viewLeftOut.size;
+  if (used === 0) return "No pages are ticked. Tick at least one page to use.";
   let summary = "Using " + used + " of " + viewOrder.length + (viewOrder.length === 1 ? " page." : " pages.");
-  if (used === 0) summary = "No pages are ticked. Tick at least one page to use.";
-  setViewSummary((news + " " + summary).trim(), false);
+  const turned = Object.keys(viewTurns).length;
+  if (turned > 0) summary += " " + turned + (turned === 1 ? " page turned." : " pages turned.");
+  return summary;
+}
+
+// Turn one page a quarter-turn clockwise (0, 90, 180, 270, then back to 0).
+// This only changes the page view; clicking Done keeps it, Cancel forgets it.
+function turnPage(page) {
+  const turn = ((viewTurns[page] || 0) + 90) % 360;
+  if (turn === 0) delete viewTurns[page]; // back to how it was: nothing to remember
+  else viewTurns[page] = turn;
+  showPageTurn(page);
+  const news = turn === 0 ? "Page " + (page + 1) + " is back the way it was." : "Page " + (page + 1) + " turned " + turn + "°.";
+  setViewSummary(news + " " + viewSummaryText(), false);
+}
+
+// Show a page's turn on its card: the picture is turned, and a small note says how far.
+// (The picture was drawn with the whole file's ↻ turn already, so only the page's own turn is added here.)
+function showPageTurn(page) {
+  const turn = viewTurns[page] || 0;
+  const card = viewCards[page];
+  const image = card.querySelector(".page-picture img");
+  image.style.transform = turn ? "rotate(" + turn + "deg)" : "";
+  image.classList.toggle("sideways", turn === 90 || turn === 270); // see the CSS: keeps it inside its box
+  const note = card.querySelector(".page-turn-note");
+  note.textContent = "↻ " + turn + "°";
+  note.hidden = turn === 0;
 }
 
 // Show a message at the bottom of the page view; isError makes it red
@@ -336,11 +382,13 @@ pageViewDone.addEventListener("click", () => {
   }
   const info = fileInfo.get(viewFile);
   info.pageRange = pagesToRangeText(chosen, info.pages);
+  info.pageTurns = { ...viewTurns }; // the pages you turned (every output uses these, see js/pdfs.js)
   showList();
   pageView.close();
 });
 
-// Cancel (or the Escape key, which the browser handles for us): close without changing anything
+// Cancel (or the Escape key, which the browser handles for us): close without changing anything,
+// so ticks, order and page turns all go back to how they were
 pageViewCancel.addEventListener("click", () => pageView.close());
 
 // However the view was closed, tidy up and put the keyboard focus back on the row's button

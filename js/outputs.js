@@ -106,8 +106,14 @@ async function combineToPdf() {
   setStatus("Done! Your download should start.");
 }
 
-// 2. Make a separate PDF for every chosen PDF page and every image
+// 2. Split: make separate PDFs. Each picture becomes one PDF. Each PDF's chosen pages (its Pages box)
+// are split the way "Split each PDF" says: one file per page, every few pages, or by page ranges.
 async function splitToPdfs() {
+  const choiceProblem = checkSplitChoice();
+  if (choiceProblem) {
+    setStatus("Nothing was split. " + choiceProblem, true);
+    return;
+  }
   const results = [];
   const problems = [];
   const usedNames = new Set();
@@ -123,12 +129,16 @@ async function splitToPdfs() {
       } else {
         const pdf = await openPdf(file);
         const total = pdf.getPageCount();
-        const digits = String(total).length; // so page 2 of 12 is called "02" and files sort nicely
-        for (const index of parsePageRange(info.pageRange, total)) {
+        const groups = splitGroups(parsePageRange(info.pageRange, total), total);
+        if (groups.length === 0) {
+          throw new PageRangeError("None of the pages chosen in its Pages box are in the ranges you typed. " +
+            "Change the ranges or the Pages box.");
+        }
+        for (const group of groups) {
           const doc = await PDFLib.PDFDocument.create();
-          await addPdfPages(doc, pdf, [index], info.rotation);
+          await addPdfPages(doc, pdf, group, info.rotation, info.pageTurns);
           const bytes = await doc.save();
-          const name = baseName + "-page-" + String(index + 1).padStart(digits, "0") + ".pdf";
+          const name = splitFileName(baseName, group, total);
           results.push({ name: uniqueName(name, usedNames), blob: new Blob([bytes], { type: "application/pdf" }) });
         }
       }
@@ -137,6 +147,70 @@ async function splitToPdfs() {
     }
   }
   await deliverResults(results, problems, "split");
+}
+
+// Before splitting: does the "Split each PDF" choice make sense? Returns what's wrong, or "" if it's fine.
+// (Only checked when there's a PDF in the list, because pictures don't use it.)
+function checkSplitChoice() {
+  if (!selectedFiles.some((file) => fileInfo.get(file).kind === "pdf")) return "";
+  if (splitModeSelect.value === "every") {
+    const size = Number(splitEvery.value);
+    if (!Number.isInteger(size) || size < 1) {
+      return "Type how many pages go in each file, as a whole number like 2.";
+    }
+  }
+  if (splitModeSelect.value === "ranges") {
+    if (splitRanges.value.trim() === "") return "Type the page ranges to split at, like 1-3, 4-10, 11-.";
+    try {
+      parseRanges(splitRanges.value, Infinity, "1-3, 4-10, 11-"); // is it written in a way we understand?
+    } catch (error) {
+      return "In the Ranges box, " + error.message;
+    }
+  }
+  return "";
+}
+
+// Put a PDF's chosen pages (a list of positions, counting from 0) into groups: one group per file to make.
+// total is how many pages the PDF has.
+function splitGroups(chosen, total) {
+  if (splitModeSelect.value === "every") {
+    // [0, 1, 2, 3, 4] in groups of 2 -> [0, 1], [2, 3], [4]
+    const size = Number(splitEvery.value);
+    const groups = [];
+    for (let start = 0; start < chosen.length; start += size) groups.push(chosen.slice(start, start + size));
+    return groups;
+  }
+  if (splitModeSelect.value === "ranges") {
+    // The ranges use the original page numbers. Each one keeps the chosen pages that fall inside it,
+    // in the order of the Pages box. A range with none of the chosen pages makes no file.
+    let ranges;
+    try {
+      ranges = parseRanges(splitRanges.value, total, "1-3, 4-10, 11-");
+    } catch (error) {
+      throw new PageRangeError("In the Ranges box, " + error.message + " Change the ranges to fit, or split this PDF on its own.");
+    }
+    return ranges
+      .map(({ from, to }) => chosen.filter((page) => page >= from - 1 && page <= to - 1))
+      .filter((group) => group.length > 0);
+  }
+  return chosen.map((page) => [page]); // one file per page
+}
+
+// The name for one file of a split PDF: "report-page-5.pdf" for one page, "report-pages-1-3.pdf" for
+// several. Numbers get a 0 in front when needed ("report-page-02.pdf" of 12 pages) so the files sort nicely.
+function splitFileName(baseName, group, total) {
+  const digits = String(total).length;
+  const number = (page) => String(page + 1).padStart(digits, "0"); // +1: people count pages from 1
+  if (group.length === 1) return baseName + "-page-" + number(group[0]) + ".pdf";
+  // Write runs of pages in a row as "first-last": [0, 1, 2, 6] -> "1-3,7"
+  const parts = [];
+  let start = 0; // where the current run of pages in a row begins in the group
+  for (let i = 1; i <= group.length; i++) {
+    if (i < group.length && group[i] === group[i - 1] + 1) continue; // the run carries on
+    parts.push(start === i - 1 ? number(group[start]) : number(group[start]) + "-" + number(group[i - 1]));
+    start = i;
+  }
+  return baseName + "-pages-" + parts.join(",") + ".pdf";
 }
 
 // 3 and 4. Turn every picture, and every chosen PDF page, into a PNG or JPG

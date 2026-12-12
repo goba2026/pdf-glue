@@ -300,12 +300,14 @@ footer a { color: inherit; }
   min-height: 120px;
   overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
   gap: 10px;
 }
 #pageGrid li {
   display: flex;
   flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch; /* the picture and buttons use the card's full width (rows in the file list are centered) */
   gap: 4px;
   margin: 0;
   padding: 6px;
@@ -315,17 +317,33 @@ footer a { color: inherit; }
   cursor: grab;
 }
 #pageGrid li.left-out { border-color: transparent; }
-#pageGrid li.left-out .page-picture { opacity: 0.35; }
+#pageGrid li.left-out .page-picture img, #pageGrid li.left-out .page-blank { opacity: 0.35; } /* faded, but not the note */
 #pageGrid li.dragging { opacity: 0.4; }
 #pageGrid li.drop-target { outline: 3px solid var(--accent-text); }
 .page-choice { display: flex; flex-direction: column; gap: 4px; cursor: pointer; user-select: none; }
-.page-picture { height: 130px; display: flex; align-items: center; justify-content: center; }
+/* container-type lets the turned pictures below measure this box (cqw = its width, cqh = its height) */
+.page-picture { height: 130px; display: flex; align-items: center; justify-content: center; position: relative; container-type: size; }
 .page-picture img { max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); }
+/* A page turned on its side: it's turned after it's sized, so size it as if the box were turned too */
+.page-picture img.sideways { max-width: 100cqh; max-height: 100cqw; }
+/* Small notes over the picture: "Left out" (only on unticked pages) and how far the page is turned */
+.page-left-out-note, .page-turn-note {
+  position: absolute;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.8em;
+  font-weight: 600;
+  pointer-events: none;
+}
+.page-left-out-note { display: none; background: var(--text); color: var(--bg); }
+#pageGrid li.left-out .page-left-out-note { display: block; }
+.page-turn-note { top: 2px; right: 2px; background: var(--accent); color: #fff; }
+.page-turn-note[hidden] { display: none; }
 .page-blank { width: 70%; aspect-ratio: 8.5 / 11; background: var(--card); border: 1px dashed var(--border); }
 .page-name { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.9em; }
 .page-name input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
 .page-moves { display: flex; justify-content: space-between; gap: 4px; }
-.page-moves button { flex: 1; }
+.page-moves button { flex: 1; min-width: 0; padding-left: 0; padding-right: 0; } /* three share the card's width */
 
 /* Phones and other narrow screens */
 @media (max-width: 560px) {
@@ -339,6 +357,8 @@ footer a { color: inherit; }
 @media (pointer: coarse) {
   button.small { min-width: 40px; min-height: 40px; }
   button { min-height: 44px; }
+  /* wider page cards, so each page's three big buttons (← ↻ →) fit side by side */
+  #pageGrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }
 
 /* ---------- Scanning paper (js/scan.js) ---------- */

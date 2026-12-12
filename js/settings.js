@@ -5,7 +5,9 @@
 
 // The settings to remember, by the id of their control on the page.
 // To remember another setting, add its id here. (Never add anything private.)
-const REMEMBERED_SETTINGS = ["outputFormat", "pageSizeSelect", "qualityRange", "sharpnessSelect", "longFormatSelect"];
+// The split ranges box (splitRanges) is left out on purpose: ranges fit one particular PDF.
+const REMEMBERED_SETTINGS = ["outputFormat", "pageSizeSelect", "qualityRange", "sharpnessSelect", "longFormatSelect",
+  "splitModeSelect", "splitEvery"];
 const SETTINGS_KEY = "pdfGlueSettings";
 
 // Read a control's value: checkboxes are true/false, everything else is text

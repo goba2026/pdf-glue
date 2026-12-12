@@ -13,7 +13,7 @@ function addFiles(newFiles) {
     selectedFiles.push(file);
     fileInfo.set(file, {
       kind, state: "checking", pages: null, width: null, height: null, thumb: null,
-      password: "", typed: "", rotation: 0, pageRange: "",
+      password: "", typed: "", rotation: 0, pageRange: "", pageTurns: {},
     });
     inspectFile(file);
   }

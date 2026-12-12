@@ -60,12 +60,13 @@ function unlockFile(file) {
 // A special kind of error, for when the "Pages" box has something we can't understand
 class PageRangeError extends Error {}
 
-// Turn text like "1-3, 5, 8-" into a list of page positions, counting from 0 (0 is the first page).
-// An empty box means every page. Pages come out in the order you typed them.
-function parsePageRange(text, total) {
-  if (text.trim() === "") return [...Array(total).keys()];
-
-  const indexes = [];
+// Read text like "1-3, 5, 8-" as a list of ranges: [{ from: 1, to: 3, text: "1-3" }, ...].
+// Pages are counted from 1 here, like people do. "8-" goes to the last page (`total`).
+// Anything that doesn't make sense, or doesn't fit a PDF with `total` pages, is refused with a
+// PageRangeError that says why. (Pass Infinity as the total to only check how it's written.)
+// `example` is shown in the message when a piece can't be read.
+function parseRanges(text, total, example = "1-3, 5") {
+  const ranges = [];
   for (const part of text.split(",")) {
     const piece = part.trim();
     if (piece === "") continue; // ignore stray commas
@@ -77,11 +78,26 @@ function parsePageRange(text, total) {
       from = Number(match[1]);                                        // "2-4" or "8-" (to the end)
       to = match[2] === "" ? total : Number(match[2]);
     } else {
-      throw new PageRangeError('"' + piece + '" isn\'t a page or range. Try something like 1-3, 5.');
+      throw new PageRangeError('"' + piece + '" isn\'t a page or range. Try something like ' + example + ".");
     }
-    if (from < 1 || to > total || from > to) {
+    if (from < 1 || from > to) {
+      throw new PageRangeError('"' + piece + '" isn\'t a page or range. Try something like ' + example + ".");
+    }
+    if (to > total) {
       throw new PageRangeError('"' + piece + '" doesn\'t fit this PDF, which has ' + total + (total === 1 ? " page." : " pages."));
     }
+    ranges.push({ from, to, text: piece });
+  }
+  return ranges;
+}
+
+// Turn text like "1-3, 5, 8-" into a list of page positions, counting from 0 (0 is the first page).
+// An empty box means every page. Pages come out in the order you typed them.
+function parsePageRange(text, total) {
+  if (text.trim() === "") return [...Array(total).keys()];
+
+  const indexes = [];
+  for (const { from, to } of parseRanges(text, total)) {
     for (let page = from; page <= to; page++) indexes.push(page - 1);
   }
   if (indexes.length === 0) throw new PageRangeError("No pages are selected.");

@@ -179,7 +179,9 @@ function showList() {
       thumb = document.createElement("img");
       thumb.src = info.thumb;
       thumb.alt = "";
-      thumb.style.transform = "rotate(" + info.rotation + "deg)"; // show the turn
+      // Show the turn. A PDF's picture is its page 1, so that page's own turn (from the page view) counts too.
+      const turn = info.kind === "pdf" ? turnForPage(info, 0) : info.rotation;
+      thumb.style.transform = "rotate(" + turn + "deg)";
     } else {
       thumb = document.createElement("span");
       thumb.textContent = info.kind === "pdf" ? "PDF" : "";
@@ -205,6 +207,8 @@ function showList() {
     if (info.width) sizeText = info.width + "×" + info.height + " px · ";
     sizeText += (file.size / 1024 / 1024).toFixed(2) + " MB";
     if (info.rotation) sizeText += " · turned " + info.rotation + "°";
+    const turnedPages = turnedPageCount(info); // single pages turned in the page view
+    if (turnedPages) sizeText += " · " + turnedPages + (turnedPages === 1 ? " page turned" : " pages turned");
     size.textContent = sizeText;
 
     // Right part: buttons
