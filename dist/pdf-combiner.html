@@ -8,170 +8,172 @@
   <meta name="theme-color" content="#2563eb">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📎%3C/text%3E%3C/svg%3E">
 
+  <!-- CSS: the look of the page -->
   <style>
-    /* CSS: the look of the page */
+/* css/style.css */
+/* CSS: the look of the page */
 
-    /* Colors live here, in one place. The dark-mode block below swaps them
-       automatically when your computer or phone is set to dark mode. */
-    :root {
-      color-scheme: light dark;
-      --bg: #f4f7fb;
-      --text: #1f2a37;
-      --card: #ffffff;
-      --accent: #2563eb;        /* big blue buttons */
-      --accent-text: #2563eb;   /* blue text and small buttons */
-      --accent-soft: #e0edff;   /* pale blue backgrounds */
-      --border: #93b4ea;
-      --muted: #6b7280;
-      --faint: #9ca3af;
-      --error: #b91c1c;
-      --error-bg: #fee2e2;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0f172a;
-        --text: #e5e7eb;
-        --card: #1e293b;
-        --accent-text: #93c5fd;
-        --accent-soft: #1e3a5f;
-        --border: #475569;
-        --muted: #94a3b8;
-        --faint: #64748b;
-        --error: #fca5a5;
-        --error-bg: #450a0a;
-      }
-    }
+/* Colors live here, in one place. The dark-mode block below swaps them
+   automatically when your computer or phone is set to dark mode. */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f7fb;
+  --text: #1f2a37;
+  --card: #ffffff;
+  --accent: #2563eb;        /* big blue buttons */
+  --accent-text: #2563eb;   /* blue text and small buttons */
+  --accent-soft: #e0edff;   /* pale blue backgrounds */
+  --border: #93b4ea;
+  --muted: #6b7280;
+  --faint: #9ca3af;
+  --error: #b91c1c;
+  --error-bg: #fee2e2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f172a;
+    --text: #e5e7eb;
+    --card: #1e293b;
+    --accent-text: #93c5fd;
+    --accent-soft: #1e3a5f;
+    --border: #475569;
+    --muted: #94a3b8;
+    --faint: #64748b;
+    --error: #fca5a5;
+    --error-bg: #450a0a;
+  }
+}
 
-    body {
-      font-family: system-ui, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      max-width: 600px;
-      margin: 40px auto;
-      padding: 0 16px;
-    }
-    h1 { color: var(--accent-text); }
-    [hidden] { display: none !important; }
+body {
+  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  max-width: 600px;
+  margin: 40px auto;
+  padding: 0 16px;
+}
+h1 { color: var(--accent-text); }
+[hidden] { display: none !important; }
 
-    .privacy {
-      background: var(--accent-soft);
-      border-radius: 8px;
-      padding: 12px 16px;
-    }
+.privacy {
+  background: var(--accent-soft);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
 
-    /* The drop area. On touch screens (phones) we show "Tap" instead of "Drag". */
-    .dropzone {
-      border: 2px dashed var(--border);
-      border-radius: 12px;
-      background: var(--card);
-      padding: 32px 16px;
-      margin: 20px 0;
-      text-align: center;
-      cursor: pointer;
-    }
-    .dropzone.dragging { background: var(--accent-soft); border-color: var(--accent); }
-    .touch-only { display: none; }
-    @media (hover: none) {
-      .desktop-only { display: none; }
-      .touch-only { display: inline; }
-    }
+/* The drop area. On touch screens (phones) we show "Tap" instead of "Drag". */
+.dropzone {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 32px 16px;
+  margin: 20px 0;
+  text-align: center;
+  cursor: pointer;
+}
+.dropzone.dragging { background: var(--accent-soft); border-color: var(--accent); }
+.touch-only { display: none; }
+@media (hover: none) {
+  .desktop-only { display: none; }
+  .touch-only { display: inline; }
+}
 
-    /* The list of files. Each row has a main part, a size, buttons, and optional extra lines. */
-    ul { list-style: none; padding: 0; }
-    li {
-      background: var(--card);
-      border-radius: 8px;
-      padding: 10px 14px;
-      margin-bottom: 8px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    li.empty { justify-content: center; color: var(--muted); background: transparent; }
-    li.draggable { cursor: grab; }
-    li.dragging { opacity: 0.4; }
-    li.drop-target { outline: 2px solid var(--accent); }
-    li .row-main { display: flex; align-items: center; gap: 8px; flex: 1 1 150px; min-width: 0; }
-    li .row-text { flex: 1; min-width: 0; }
-    li .handle { color: var(--faint); user-select: none; }
-    li .thumb {
-      width: 44px;
-      height: 44px;
-      flex: none;
-      object-fit: contain;
-      background: var(--bg);
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.7em;
-      color: var(--muted);
-    }
-    li .name { display: block; overflow-wrap: anywhere; }
-    li .size { display: block; color: var(--muted); font-size: 0.85em; }
-    li .row-actions { display: flex; gap: 6px; }
-    li .extra { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    li .extra .note { color: var(--muted); }
-    li .extra .note.wrong { color: var(--error); }
+/* The list of files. Each row has a main part, a size, buttons, and optional extra lines. */
+ul { list-style: none; padding: 0; }
+li {
+  background: var(--card);
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+li.empty { justify-content: center; color: var(--muted); background: transparent; }
+li.draggable { cursor: grab; }
+li.dragging { opacity: 0.4; }
+li.drop-target { outline: 2px solid var(--accent); }
+li .row-main { display: flex; align-items: center; gap: 8px; flex: 1 1 150px; min-width: 0; }
+li .row-text { flex: 1; min-width: 0; }
+li .handle { color: var(--faint); user-select: none; }
+li .thumb {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: contain;
+  background: var(--bg);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7em;
+  color: var(--muted);
+}
+li .name { display: block; overflow-wrap: anywhere; }
+li .size { display: block; color: var(--muted); font-size: 0.85em; }
+li .row-actions { display: flex; gap: 6px; }
+li .extra { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+li .extra .note { color: var(--muted); }
+li .extra .note.wrong { color: var(--error); }
 
-    /* Form controls */
-    input[type="text"], input[type="password"], select {
-      padding: 6px 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      font-size: 1em;
-      background: var(--card);
-      color: var(--text);
-    }
-    input.invalid { border-color: var(--error); background: var(--error-bg); }
-    li .extra input { padding: 4px 8px; }
-    li .extra input.pages { width: 9em; }
+/* Form controls */
+input[type="text"], input[type="password"], select {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 1em;
+  background: var(--card);
+  color: var(--text);
+}
+input.invalid { border-color: var(--error); background: var(--error-bg); }
+li .extra input { padding: 4px 8px; }
+li .extra input.pages { width: 9em; }
 
-    .setting { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-    .setting input[type="text"] { width: 200px; }
-    .setting input[type="range"] { width: 160px; }
-    .setting .hint { color: var(--muted); font-size: 0.85em; flex-basis: 100%; }
+.setting { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.setting input[type="text"] { width: 200px; }
+.setting input[type="range"] { width: 160px; }
+.setting .hint { color: var(--muted); font-size: 0.85em; flex-basis: 100%; }
 
-    /* Buttons */
-    button {
-      background: var(--accent);
-      color: #fff;
-      border: 0;
-      border-radius: 8px;
-      padding: 10px 18px;
-      font-size: 1em;
-      cursor: pointer;
-    }
-    button.secondary, button.small { background: var(--accent-soft); color: var(--accent-text); }
-    button.small { padding: 4px 10px; }
-    button:disabled { opacity: 0.5; cursor: default; }
-    button.small:disabled { opacity: 0.35; }
-    .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+/* Buttons */
+button {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 1em;
+  cursor: pointer;
+}
+button.secondary, button.small { background: var(--accent-soft); color: var(--accent-text); }
+button.small { padding: 4px 10px; }
+button:disabled { opacity: 0.5; cursor: default; }
+button.small:disabled { opacity: 0.35; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 
-    button:focus-visible, input:focus-visible, select:focus-visible, .dropzone:focus-visible {
-      outline: 2px solid var(--accent-text);
-      outline-offset: 2px;
-    }
+button:focus-visible, input:focus-visible, select:focus-visible, .dropzone:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
 
-    #status.error { color: var(--error); background: var(--error-bg); border-radius: 8px; padding: 10px 14px; }
-    footer { margin-top: 32px; color: var(--muted); font-size: 0.8em; }
-    footer a { color: inherit; }
+#status.error { color: var(--error); background: var(--error-bg); border-radius: 8px; padding: 10px 14px; }
+footer { margin-top: 32px; color: var(--muted); font-size: 0.8em; }
+footer a { color: inherit; }
 
-    /* Phones and other narrow screens */
-    @media (max-width: 560px) {
-      body { margin: 16px auto; }
-      h1 { font-size: 1.6rem; margin-top: 0; }
-      .setting input[type="text"] { flex: 1; width: auto; min-width: 0; }
-      .setting select { max-width: 100%; }
-      .buttons #combineButton { order: -1; flex: 1 1 100%; }
-    }
-    /* Bigger tap targets on touch screens */
-    @media (pointer: coarse) {
-      button.small { min-width: 40px; min-height: 40px; }
-      button { min-height: 44px; }
-    }
-  </style>
+/* Phones and other narrow screens */
+@media (max-width: 560px) {
+  body { margin: 16px auto; }
+  h1 { font-size: 1.6rem; margin-top: 0; }
+  .setting input[type="text"] { flex: 1; width: auto; min-width: 0; }
+  .setting select { max-width: 100%; }
+  .buttons #combineButton { order: -1; flex: 1 1 100%; }
+}
+/* Bigger tap targets on touch screens */
+@media (pointer: coarse) {
+  button.small { min-width: 40px; min-height: 40px; }
+  button { min-height: 44px; }
+}
+</style>
 </head>
 <body>
   <!-- HTML: the structure of the page -->
@@ -862,969 +864,1011 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 </script>
   <!-- pdf.js (Mozilla's PDF reader) draws PDF pages as pictures. It's big, so it's only loaded
-       the first time you turn a PDF into images (see loadPdfJs below). -->
+       the first time you turn a PDF into images (see loadPdfJs in js/pdfs.js). -->
 
-  <!-- JavaScript: the behavior of the page -->
+  <!-- JavaScript: the behavior of the page, split by topic (see the js folder) -->
   <script>
-    const fileInput = document.getElementById("fileInput");
-    const combineButton = document.getElementById("combineButton");
-    const status = document.getElementById("status");
-    const sortButton = document.getElementById("sortButton");
-    const clearButton = document.getElementById("clearButton");
-    const outputName = document.getElementById("outputName");
-    const pageSizeSelect = document.getElementById("pageSizeSelect");
-    const outputFormat = document.getElementById("outputFormat");
-    const outputExtension = document.getElementById("outputExtension");
-    const outputHint = document.getElementById("outputHint");
-    const pageSizeRow = document.getElementById("pageSizeRow");
-    const qualityRow = document.getElementById("qualityRow");
-    const sharpnessRow = document.getElementById("sharpnessRow");
-    const sharpnessSelect = document.getElementById("sharpnessSelect");
-    const qualityRange = document.getElementById("qualityRange");
-    const qualityValue = document.getElementById("qualityValue");
-    const dropzone = document.getElementById("dropzone");
-    const fileList = document.getElementById("fileList");
+/* js/state.js */
+// The shared pieces: the page's elements, the list of files, and small helpers.
+// (All the js/ files share one set of names; index.html loads them in order.)
 
-    // Our own list of chosen files. The page's list is drawn from this.
-    let selectedFiles = [];
+const fileInput = document.getElementById("fileInput");
+const combineButton = document.getElementById("combineButton");
+const status = document.getElementById("status");
+const sortButton = document.getElementById("sortButton");
+const clearButton = document.getElementById("clearButton");
+const outputName = document.getElementById("outputName");
+const pageSizeSelect = document.getElementById("pageSizeSelect");
+const outputFormat = document.getElementById("outputFormat");
+const outputExtension = document.getElementById("outputExtension");
+const outputHint = document.getElementById("outputHint");
+const pageSizeRow = document.getElementById("pageSizeRow");
+const qualityRow = document.getElementById("qualityRow");
+const sharpnessRow = document.getElementById("sharpnessRow");
+const sharpnessSelect = document.getElementById("sharpnessSelect");
+const qualityRange = document.getElementById("qualityRange");
+const qualityValue = document.getElementById("qualityValue");
+const dropzone = document.getElementById("dropzone");
+const fileList = document.getElementById("fileList");
 
-    // What we know about each file:
-    //   kind        "pdf" or "image"
-    //   state       "checking", "ok", "locked", "wrongPassword" or "unreadable"
-    //   pages       how many pages (PDFs)
-    //   width, height, thumb   size and a tiny picture (images)
-    //   password    the one we actually used; typed is what's in the password box right now
-    //   rotation    0, 90, 180 or 270: how far you've turned it clockwise
-    //   pageRange   what you typed in the "Pages" box, like "1-3, 5" (empty = all pages)
-    const fileInfo = new Map();
+// Our own list of chosen files. The page's list is drawn from this.
+let selectedFiles = [];
 
-    // Show a message under the buttons; isError makes it red
-    function setStatus(text, isError = false) {
-      status.textContent = text;
-      status.className = isError ? "error" : "";
-    }
+// What we know about each file:
+//   kind        "pdf" or "image"
+//   state       "checking", "ok", "locked", "wrongPassword" or "unreadable"
+//   pages       how many pages (PDFs)
+//   width, height, thumb   size and a tiny picture (images)
+//   password    the one we actually used; typed is what's in the password box right now
+//   rotation    0, 90, 180 or 270: how far you've turned it clockwise
+//   pageRange   what you typed in the "Pages" box, like "1-3, 5" (empty = all pages)
+const fileInfo = new Map();
 
-    // Is this file a PDF, an image we support, or something else (null)?
-    function fileKind(file) {
-      const name = file.name.toLowerCase();
-      if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
-      if (file.type === "image/jpeg" || file.type === "image/png" || /\.(jpe?g|png)$/.test(name)) return "image";
-      return null;
-    }
+// Show a message under the buttons; isError makes it red
+function setStatus(text, isError = false) {
+  status.textContent = text;
+  status.className = isError ? "error" : "";
+}
 
-    // Are we making pictures (PNG or JPG output)?
-    function convertsToImages() {
-      return outputFormat.value === "png" || outputFormat.value === "jpg";
-    }
+// Is this file a PDF, an image we support, or something else (null)?
+function fileKind(file) {
+  const name = file.name.toLowerCase();
+  if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+  if (file.type === "image/jpeg" || file.type === "image/png" || /\.(jpe?g|png)$/.test(name)) return "image";
+  return null;
+}
 
-    // Add files to our list (skipping anything that isn't a PDF, JPG or PNG)
-    function addFiles(newFiles) {
-      const skipped = [];
-      for (const file of newFiles) {
-        const kind = fileKind(file);
-        if (kind === null) {
-          skipped.push(file.name);
-          continue;
-        }
-        selectedFiles.push(file);
-        fileInfo.set(file, {
-          kind, state: "checking", pages: null, width: null, height: null, thumb: null,
-          password: "", typed: "", rotation: 0, pageRange: "",
-        });
-        inspectFile(file);
-      }
-      if (skipped.length > 0) {
-        setStatus("Skipped (only PDF, JPG and PNG files work): " + skipped.join(", "), true);
-      } else {
-        setStatus("");
-      }
-      showList();
-    }
+// Are we making pictures (PNG or JPG output)?
+function convertsToImages() {
+  return outputFormat.value === "png" || outputFormat.value === "jpg";
+}
 
-    // Turn a library error into one of our states
-    // hadPassword is true when you typed a password (as opposed to us trying the empty one automatically)
-    function whyFailed(error, hadPassword) {
-      const message = String(error.message);
-      // With the empty password, the library says "NEEDS PASSWORD" when the file really does need one
-      if (message.includes("NEEDS PASSWORD")) return "locked";
-      // pdf.js (used for PDF -> picture) reports passwords its own way: code 2 means "wrong password"
-      if (error.name === "PasswordException") return error.code === 2 ? "wrongPassword" : "locked";
-      if (message.includes("Password incorrect")) return hadPassword ? "wrongPassword" : "locked";
-      if (message.includes("encrypted")) return hadPassword ? "wrongPassword" : "locked";
-      return "unreadable";
-    }
 
-    // Draw a tiny copy of a picture (at most 44 pixels across) and return it as text the page can show
-    function makeThumbnail(picture) {
-      const scale = 44 / Math.max(picture.width, picture.height);
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(picture.width * scale));
-      canvas.height = Math.max(1, Math.round(picture.height * scale));
-      canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL("image/png");
-    }
+// Turn a library error into one of our states
+// hadPassword is true when you typed a password (as opposed to us trying the empty one automatically)
+</script>
+  <script>
+/* js/files.js */
+// Checking each file when it's added: reading PDFs, passwords, thumbnails, page ranges.
+// (All the js/ files share one set of names; index.html loads them in order.)
 
-    // Look inside a file: can we open it, and how big is it?
-    async function inspectFile(file) {
-      const info = fileInfo.get(file);
-      try {
-        if (info.kind === "image") {
-          // Asking the browser to decode the image proves it's a real picture and gives its size
-          const picture = await createImageBitmap(file);
-          info.width = picture.width;
-          info.height = picture.height;
-          info.thumb = makeThumbnail(picture);
-          picture.close();
-          info.state = "ok";
-        } else {
-          const pdf = await openPdf(file);
-          info.pages = pdf.getPageCount();
-          info.state = "ok";
-        }
-      } catch (error) {
-        info.state = whyFailed(error, info.password !== "");
-      }
-      showList();
-    }
+function whyFailed(error, hadPassword) {
+  const message = String(error.message);
+  // With the empty password, the library says "NEEDS PASSWORD" when the file really does need one
+  if (message.includes("NEEDS PASSWORD")) return "locked";
+  // pdf.js (used for PDF -> picture) reports passwords its own way: code 2 means "wrong password"
+  if (error.name === "PasswordException") return error.code === 2 ? "wrongPassword" : "locked";
+  if (message.includes("Password incorrect")) return hadPassword ? "wrongPassword" : "locked";
+  if (message.includes("encrypted")) return hadPassword ? "wrongPassword" : "locked";
+  return "unreadable";
+}
 
-    // Called when you click Unlock (or press Enter) in a locked row
-    function unlockFile(file) {
-      const info = fileInfo.get(file);
-      info.password = info.typed;
-      info.state = "checking";
-      showList();
-      inspectFile(file);
-    }
+// Draw a tiny copy of a picture (at most 44 pixels across) and return it as text the page can show
+function makeThumbnail(picture) {
+  const scale = 44 / Math.max(picture.width, picture.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(picture.width * scale));
+  canvas.height = Math.max(1, Math.round(picture.height * scale));
+  canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/png");
+}
 
-    // ---------- Page ranges ("1-3, 5") ----------
-
-    // A special kind of error, for when the "Pages" box has something we can't understand
-    class PageRangeError extends Error {}
-
-    // Turn text like "1-3, 5, 8-" into a list of page positions, counting from 0 (0 is the first page).
-    // An empty box means every page. Pages come out in the order you typed them.
-    function parsePageRange(text, total) {
-      if (text.trim() === "") return [...Array(total).keys()];
-
-      const indexes = [];
-      for (const part of text.split(",")) {
-        const piece = part.trim();
-        if (piece === "") continue; // ignore stray commas
-        let from, to;
-        let match;
-        if ((match = /^(\d+)$/.exec(piece))) {
-          from = to = Number(match[1]);                                   // "5"
-        } else if ((match = /^(\d+)\s*-\s*(\d*)$/.exec(piece))) {
-          from = Number(match[1]);                                        // "2-4" or "8-" (to the end)
-          to = match[2] === "" ? total : Number(match[2]);
-        } else {
-          throw new PageRangeError('"' + piece + '" isn\'t a page or range. Try something like 1-3, 5.');
-        }
-        if (from < 1 || to > total || from > to) {
-          throw new PageRangeError('"' + piece + '" doesn\'t fit this PDF, which has ' + total + (total === 1 ? " page." : " pages."));
-        }
-        for (let page = from; page <= to; page++) indexes.push(page - 1);
-      }
-      if (indexes.length === 0) throw new PageRangeError("No pages are selected.");
-      return indexes;
-    }
-
-    // ---------- The list on the page ----------
-
-    // Which row is being dragged right now (null when none)
-    let draggedIndex = null;
-
-    // Move a file from one position to another (used by drag and drop)
-    function moveFileTo(from, to) {
-      const [file] = selectedFiles.splice(from, 1); // take it out...
-      selectedFiles.splice(to, 0, file);            // ...and put it in the new spot
-      showList();
-    }
-
-    // Make a text box that belongs to a file's row. Redrawing the list wipes the page, so each
-    // box remembers which file and field it is, which lets us put the cursor back afterwards.
-    function makeTextBox(file, field, type, item) {
-      const box = document.createElement("input");
-      box.type = type;
-      box.autocomplete = "off"; // don't let the browser save what you type
-      box._file = file;
-      box._field = field;
-      // A draggable row would stop you selecting text inside the box
-      box.addEventListener("focus", () => { item.draggable = false; });
-      box.addEventListener("blur", () => { item.draggable = true; });
-      return box;
-    }
-
-    // The extra line under a row: a warning, a password box, or the "Pages" box. Or nothing.
-    function buildExtraLine(file, info, item) {
-      const line = document.createElement("div");
-      line.className = "extra";
-
-      if (info.state === "locked" || info.state === "wrongPassword") {
-        const note = document.createElement("span");
-        note.className = info.state === "wrongPassword" ? "note wrong" : "note";
-        note.textContent = info.state === "wrongPassword" ? "Wrong password, try again:" : "🔒 Password-protected:";
-
-        const box = makeTextBox(file, "password", "password", item);
-        box.placeholder = "Password";
-        box.value = info.typed;
-        box.setAttribute("aria-label", "Password for " + file.name);
-        box.addEventListener("input", () => { info.typed = box.value; });
-        box.addEventListener("keydown", (event) => {
-          if (event.key === "Enter") unlockFile(file);
-        });
-
-        const unlockButton = document.createElement("button");
-        unlockButton.className = "small";
-        unlockButton.textContent = "Unlock";
-        unlockButton.addEventListener("click", () => unlockFile(file));
-
-        line.append(note, box, unlockButton);
-        return line;
-      }
-
-      if (info.state === "checking" && info.password !== "") {
-        line.textContent = "Unlocking...";
-        return line;
-      }
-
-      if (info.kind === "pdf" && info.state === "ok") {
-        const label = document.createElement("span");
-        label.className = "note";
-        label.textContent = "Pages:";
-
-        const box = makeTextBox(file, "pages", "text", item);
-        box.className = "pages";
-        box.placeholder = "all";
-        box.value = info.pageRange;
-        box.setAttribute("aria-label", "Pages to use from " + file.name);
-
-        // Mark the box red while what's typed doesn't make sense for this PDF
-        const check = () => {
-          try {
-            parsePageRange(box.value, info.pages);
-            box.classList.remove("invalid");
-            box.title = "";
-          } catch (error) {
-            box.classList.add("invalid");
-            box.title = error.message;
-          }
-        };
-        box.addEventListener("input", () => { info.pageRange = box.value; check(); });
-        check();
-
-        const total = document.createElement("span");
-        total.className = "note";
-        total.textContent = "of " + info.pages + "  (e.g. 1-3, 5, 8-)";
-
-        line.append(label, box, total);
-        return line;
-      }
-
-      return null;
-    }
-
-    // Redraw the visible list from selectedFiles
-    function showList() {
-      // Redrawing wipes the page, so remember if you were typing in a box
-      const active = document.activeElement;
-      const keep = active && active._file
-        ? { file: active._file, field: active._field, start: active.selectionStart, end: active.selectionEnd }
-        : null;
-      const boxes = [];
-
-      fileList.innerHTML = "";
-      combineButton.disabled = selectedFiles.length === 0;
-      sortButton.disabled = selectedFiles.length < 2; // nothing to sort with 0 or 1 files
-      clearButton.disabled = selectedFiles.length === 0;
-
-      if (selectedFiles.length === 0) {
-        const hint = document.createElement("li");
-        hint.className = "empty";
-        hint.textContent = "No files yet. Add PDFs or images (JPG, PNG) to get started.";
-        fileList.append(hint);
-      }
-
-      // "index" is each file's position in the list: 0, 1, 2, ...
-      selectedFiles.forEach((file, index) => {
-        const info = fileInfo.get(file);
-        const item = document.createElement("li");
-
-        // Make the whole row draggable so you can reorder by dragging
-        item.className = "draggable";
-        item.draggable = true;
-        item.addEventListener("dragstart", (event) => {
-          draggedIndex = index;
-          event.dataTransfer.effectAllowed = "move";
-          event.dataTransfer.setData("text/plain", ""); // Firefox needs some data to start a drag
-          item.classList.add("dragging");
-        });
-        item.addEventListener("dragend", () => {
-          draggedIndex = null;
-          showList();
-        });
-        item.addEventListener("dragover", (event) => {
-          if (draggedIndex === null) return; // ignore anything that isn't one of our rows
-          event.preventDefault();
-          item.classList.add("drop-target");
-        });
-        item.addEventListener("dragleave", () => item.classList.remove("drop-target"));
-        item.addEventListener("drop", (event) => {
-          if (draggedIndex === null) return;
-          event.preventDefault();
-          const from = draggedIndex;
-          draggedIndex = null; // the list is about to be redrawn, so forget the drag
-          moveFileTo(from, index);
-        });
-
-        // Left part: grip, tiny picture (or "PDF" tag), file name
-        const handle = document.createElement("span");
-        handle.className = "handle";
-        handle.textContent = "⠿";
-        handle.title = "Drag to reorder";
-
-        let thumb;
-        if (info.thumb) {
-          thumb = document.createElement("img");
-          thumb.src = info.thumb;
-          thumb.alt = "";
-          thumb.style.transform = "rotate(" + info.rotation + "deg)"; // show the turn
-        } else {
-          thumb = document.createElement("span");
-          thumb.textContent = info.kind === "pdf" ? "PDF" : "";
-        }
-        thumb.classList.add("thumb");
-        thumb.draggable = false; // drag the whole row, not the little picture
-
-        const name = document.createElement("span");
-        name.className = "name";
-        name.textContent = file.name;
-
-        const text = document.createElement("div");
-        text.className = "row-text"; // the file name, with its size information underneath
-        const main = document.createElement("div");
-        main.className = "row-main";
-        main.append(handle, thumb, text);
-
-        // Size information, shown under the name
-        const size = document.createElement("span");
-        size.className = "size";
-        let sizeText = "";
-        if (info.pages) sizeText = info.pages + (info.pages === 1 ? " page" : " pages") + " · ";
-        if (info.width) sizeText = info.width + "×" + info.height + " px · ";
-        sizeText += (file.size / 1024 / 1024).toFixed(2) + " MB";
-        if (info.rotation) sizeText += " · turned " + info.rotation + "°";
-        size.textContent = sizeText;
-
-        // Right part: buttons
-        const up = makeButton("↑", "Move up", () => moveFile(index, -1));
-        const down = makeButton("↓", "Move down", () => moveFile(index, 1));
-        const rotate = makeButton("↻", "Turn 90° clockwise", () => rotateFile(index));
-        const remove = makeButton("✕", "Remove", () => removeFile(index));
-        // Can't move the first file up or the last file down; can't turn a file that isn't readable
-        up.disabled = index === 0;
-        down.disabled = index === selectedFiles.length - 1;
-        rotate.disabled = info.state !== "ok";
-        const actions = document.createElement("div");
-        actions.className = "row-actions";
-        actions.append(up, down, rotate, remove);
-
-        text.append(name, size);
-        item.append(main, actions);
-
-        const extra = buildExtraLine(file, info, item);
-        if (extra) {
-          item.append(extra);
-          boxes.push(...extra.querySelectorAll("input"));
-        }
-        fileList.append(item);
-      });
-
-      // Put the cursor back where it was
-      if (keep) {
-        const box = boxes.find((candidate) => candidate._file === keep.file && candidate._field === keep.field);
-        if (box) {
-          box.focus();
-          try { box.setSelectionRange(keep.start, keep.end); } catch (error) { /* some boxes don't allow it */ }
-        }
-      }
-    }
-
-    // Make a small button with a label and an action to run when clicked
-    function makeButton(symbol, tooltip, onClick) {
-      const button = document.createElement("button");
-      button.className = "small";
-      button.textContent = symbol;
-      button.title = tooltip;
-      button.setAttribute("aria-label", tooltip); // so screen readers say more than "arrow"
-      button.addEventListener("click", onClick);
-      return button;
-    }
-
-    // Take the file out of the list
-    function removeFile(index) {
-      const [removed] = selectedFiles.splice(index, 1); // splice(where, how many) deletes items
-      fileInfo.delete(removed);
-      showList();
-    }
-
-    // Swap a file with its neighbor: direction is -1 (up) or 1 (down)
-    function moveFile(index, direction) {
-      const other = index + direction;
-      [selectedFiles[index], selectedFiles[other]] = [selectedFiles[other], selectedFiles[index]];
-      showList();
-    }
-
-    // Turn a file a quarter-turn clockwise (0, 90, 180, 270, then back to 0)
-    function rotateFile(index) {
-      const info = fileInfo.get(selectedFiles[index]);
-      info.rotation = (info.rotation + 90) % 360;
-      showList();
-    }
-
-    // Draw the list once at the start so the "No files yet" hint shows
-    showList();
-
-    // Empty the list (this only clears the page's list; your files on disk are untouched)
-    clearButton.addEventListener("click", () => {
-      selectedFiles = [];
-      fileInfo.clear(); // forget the page counts and any passwords too
-      setStatus("");
-      showList();
-    });
-
-    // Sort by file name. numeric: true puts "file2" before "file10", the way people expect.
-    sortButton.addEventListener("click", () => {
-      selectedFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-      showList();
-    });
-
-    // Clicking the drop area (or pressing Enter or Space on it) opens the file picker
-    dropzone.addEventListener("click", () => fileInput.click());
-    dropzone.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        fileInput.click();
-      }
-    });
-    fileInput.addEventListener("change", () => {
-      addFiles(fileInput.files);
-      fileInput.value = ""; // reset so choosing the same file again still works
-    });
-
-    // Drag and drop, on the WHOLE page (not just the dashed box).
-    // preventDefault stops the browser from opening a dropped file itself.
-
-    // True only when real files from your computer are being dragged.
-    // (Our own list rows being reordered don't count.)
-    function draggingFiles(event) {
-      return event.dataTransfer && [...event.dataTransfer.types].includes("Files");
-    }
-
-    // Entering and leaving child elements also fires events, so we count them
-    // to know when the drag has really left the page.
-    let dragDepth = 0;
-    document.addEventListener("dragenter", (event) => {
-      if (!draggingFiles(event)) return;
-      dragDepth++;
-      dropzone.classList.add("dragging");
-    });
-    document.addEventListener("dragleave", (event) => {
-      if (!draggingFiles(event)) return;
-      dragDepth--;
-      if (dragDepth <= 0) dropzone.classList.remove("dragging");
-    });
-    document.addEventListener("dragover", (event) => {
-      if (draggingFiles(event)) event.preventDefault(); // "yes, you can drop here"
-    });
-    document.addEventListener("drop", (event) => {
-      if (!draggingFiles(event)) return;
-      event.preventDefault();
-      dragDepth = 0;
-      dropzone.classList.remove("dragging");
-      addFiles(event.dataTransfer.files);
-    });
-
-    // ---------- Working with images ----------
-
-    // Is this file's data a PNG? (Every PNG starts with the same 4 bytes.) Otherwise we treat it as a JPG.
-    function looksLikePng(bytes) {
-      return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
-    }
-
-    // Phone photos are often stored sideways, with a hidden note ("EXIF orientation") saying how to turn them.
-    // This reads that note from a JPG. It returns 1 to 8, where 1 means "already upright".
-    function jpegOrientation(bytes) {
-      try {
-        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-        if (view.getUint16(0) !== 0xffd8) return 1;               // not a JPG
-        let position = 2;
-        while (position + 4 <= view.byteLength) {
-          const marker = view.getUint16(position);
-          const length = view.getUint16(position + 2);
-          if (marker === 0xffe1 && view.getUint32(position + 4) === 0x45786966) { // "Exif" section
-            const tiff = position + 10;
-            const little = view.getUint16(tiff) === 0x4949;       // "II" means little-endian numbers
-            const directory = tiff + view.getUint32(tiff + 4, little);
-            const count = view.getUint16(directory, little);
-            for (let i = 0; i < count; i++) {
-              const entry = directory + 2 + i * 12;
-              if (view.getUint16(entry, little) === 0x0112) return view.getUint16(entry + 8, little);
-            }
-            return 1;
-          }
-          if ((marker & 0xff00) !== 0xff00 || marker === 0xffda) return 1; // reached the picture itself
-          position += 2 + length;
-        }
-      } catch (error) {
-        // a damaged note: just treat the photo as upright
-      }
-      return 1;
-    }
-
-    // Redraw an image on an invisible canvas, turned clockwise by `rotation` degrees, and save it.
-    // The browser applies a phone photo's hidden "turn me" note as it draws, so this also straightens sideways photos.
-    // type is "image/png" or "image/jpeg"; quality (0 to 1) only matters for JPG.
-    async function renderImage(file, rotation, type, quality, whiteBackground) {
-      const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
-      const sideways = rotation === 90 || rotation === 270;
-      const canvas = document.createElement("canvas");
-      canvas.width = sideways ? picture.height : picture.width;
-      canvas.height = sideways ? picture.width : picture.height;
-      const context = canvas.getContext("2d");
-      if (whiteBackground) {
-        // JPG can't be see-through, so paint white behind the picture first
-        context.fillStyle = "#ffffff";
-        context.fillRect(0, 0, canvas.width, canvas.height);
-      }
-      // Turn around the middle of the canvas, then draw the picture centered
-      context.translate(canvas.width / 2, canvas.height / 2);
-      context.rotate((rotation * Math.PI) / 180);
-      context.drawImage(picture, -picture.width / 2, -picture.height / 2);
+// Look inside a file: can we open it, and how big is it?
+async function inspectFile(file) {
+  const info = fileInfo.get(file);
+  try {
+    if (info.kind === "image") {
+      // Asking the browser to decode the image proves it's a real picture and gives its size
+      const picture = await createImageBitmap(file);
+      info.width = picture.width;
+      info.height = picture.height;
+      info.thumb = makeThumbnail(picture);
       picture.close();
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-      if (blob === null) throw new Error("The browser could not save this image.");
-      return blob;
+      info.state = "ok";
+    } else {
+      const pdf = await openPdf(file);
+      info.pages = pdf.getPageCount();
+      info.state = "ok";
     }
+  } catch (error) {
+    info.state = whyFailed(error, info.password !== "");
+  }
+  showList();
+}
 
-    // Put an image into a PDF document and return it, ready to be drawn on a page.
-    // JPGs and PNGs that need no changes go in untouched (no quality lost).
-    async function embedImage(doc, file, rotation) {
-      const data = new Uint8Array(await file.arrayBuffer());
-      if (looksLikePng(data)) {
-        if (rotation === 0) return doc.embedPng(data);
-        const turned = await renderImage(file, rotation, "image/png", 1, false);
-        return doc.embedPng(new Uint8Array(await turned.arrayBuffer()));
-      }
-      if (rotation === 0 && jpegOrientation(data) <= 1) return doc.embedJpg(data);
-      // Sideways phone photo or turned by you: redraw it, then save as a fresh JPG
-      const fixed = await renderImage(file, rotation, "image/jpeg", 0.92, true);
-      return doc.embedJpg(new Uint8Array(await fixed.arrayBuffer()));
+// Called when you click Unlock (or press Enter) in a locked row
+function unlockFile(file) {
+  const info = fileInfo.get(file);
+  info.password = info.typed;
+  info.state = "checking";
+  showList();
+  inspectFile(file);
+}
+
+// ---------- Page ranges ("1-3, 5") ----------
+
+// A special kind of error, for when the "Pages" box has something we can't understand
+class PageRangeError extends Error {}
+
+// Turn text like "1-3, 5, 8-" into a list of page positions, counting from 0 (0 is the first page).
+// An empty box means every page. Pages come out in the order you typed them.
+function parsePageRange(text, total) {
+  if (text.trim() === "") return [...Array(total).keys()];
+
+  const indexes = [];
+  for (const part of text.split(",")) {
+    const piece = part.trim();
+    if (piece === "") continue; // ignore stray commas
+    let from, to;
+    let match;
+    if ((match = /^(\d+)$/.exec(piece))) {
+      from = to = Number(match[1]);                                   // "5"
+    } else if ((match = /^(\d+)\s*-\s*(\d*)$/.exec(piece))) {
+      from = Number(match[1]);                                        // "2-4" or "8-" (to the end)
+      to = match[2] === "" ? total : Number(match[2]);
+    } else {
+      throw new PageRangeError('"' + piece + '" isn\'t a page or range. Try something like 1-3, 5.');
     }
+    if (from < 1 || to > total || from > to) {
+      throw new PageRangeError('"' + piece + '" doesn\'t fit this PDF, which has ' + total + (total === 1 ? " page." : " pages."));
+    }
+    for (let page = from; page <= to; page++) indexes.push(page - 1);
+  }
+  if (indexes.length === 0) throw new PageRangeError("No pages are selected.");
+  return indexes;
+}
+</script>
+  <script>
+/* js/images.js */
+// Working with JPG and PNG pictures: straightening, turning, and putting them on PDF pages.
+// (All the js/ files share one set of names; index.html loads them in order.)
 
-    // Put one image on its own new page in a PDF.
-    // PDF sizes are in "points": 72 points = 1 inch.
-    function addImagePage(doc, image) {
-      const choice = pageSizeSelect.value;
+// ---------- Working with images ----------
 
-      if (choice === "image") {
-        // The page is exactly the size of the picture
-        const page = doc.addPage([image.width, image.height]);
-        page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
-        return;
+// Is this file's data a PNG? (Every PNG starts with the same 4 bytes.) Otherwise we treat it as a JPG.
+function looksLikePng(bytes) {
+  return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+}
+
+// Phone photos are often stored sideways, with a hidden note ("EXIF orientation") saying how to turn them.
+// This reads that note from a JPG. It returns 1 to 8, where 1 means "already upright".
+function jpegOrientation(bytes) {
+  try {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (view.getUint16(0) !== 0xffd8) return 1;               // not a JPG
+    let position = 2;
+    while (position + 4 <= view.byteLength) {
+      const marker = view.getUint16(position);
+      const length = view.getUint16(position + 2);
+      if (marker === 0xffe1 && view.getUint32(position + 4) === 0x45786966) { // "Exif" section
+        const tiff = position + 10;
+        const little = view.getUint16(tiff) === 0x4949;       // "II" means little-endian numbers
+        const directory = tiff + view.getUint32(tiff + 4, little);
+        const count = view.getUint16(directory, little);
+        for (let i = 0; i < count; i++) {
+          const entry = directory + 2 + i * 12;
+          if (view.getUint16(entry, little) === 0x0112) return view.getUint16(entry + 8, little);
+        }
+        return 1;
       }
+      if ((marker & 0xff00) !== 0xff00 || marker === 0xffda) return 1; // reached the picture itself
+      position += 2 + length;
+    }
+  } catch (error) {
+    // a damaged note: just treat the photo as upright
+  }
+  return 1;
+}
 
-      // Standard page, turned sideways for wide pictures so they fill more of it
-      const [short, long] = choice === "a4" ? [595.28, 841.89] : [612, 792];
-      const wide = image.width > image.height;
-      const pageWidth = wide ? long : short;
-      const pageHeight = wide ? short : long;
+// Redraw an image on an invisible canvas, turned clockwise by `rotation` degrees, and save it.
+// The browser applies a phone photo's hidden "turn me" note as it draws, so this also straightens sideways photos.
+// type is "image/png" or "image/jpeg"; quality (0 to 1) only matters for JPG.
+async function renderImage(file, rotation, type, quality, whiteBackground) {
+  const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const sideways = rotation === 90 || rotation === 270;
+  const canvas = document.createElement("canvas");
+  canvas.width = sideways ? picture.height : picture.width;
+  canvas.height = sideways ? picture.width : picture.height;
+  const context = canvas.getContext("2d");
+  if (whiteBackground) {
+    // JPG can't be see-through, so paint white behind the picture first
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  // Turn around the middle of the canvas, then draw the picture centered
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.rotate((rotation * Math.PI) / 180);
+  context.drawImage(picture, -picture.width / 2, -picture.height / 2);
+  picture.close();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  if (blob === null) throw new Error("The browser could not save this image.");
+  return blob;
+}
 
-      // Shrink or grow the picture to fit inside the margins, keeping its proportions
-      const margin = 36; // half an inch
+// Put an image into a PDF document and return it, ready to be drawn on a page.
+// JPGs and PNGs that need no changes go in untouched (no quality lost).
+async function embedImage(doc, file, rotation) {
+  const data = new Uint8Array(await file.arrayBuffer());
+  if (looksLikePng(data)) {
+    if (rotation === 0) return doc.embedPng(data);
+    const turned = await renderImage(file, rotation, "image/png", 1, false);
+    return doc.embedPng(new Uint8Array(await turned.arrayBuffer()));
+  }
+  if (rotation === 0 && jpegOrientation(data) <= 1) return doc.embedJpg(data);
+  // Sideways phone photo or turned by you: redraw it, then save as a fresh JPG
+  const fixed = await renderImage(file, rotation, "image/jpeg", 0.92, true);
+  return doc.embedJpg(new Uint8Array(await fixed.arrayBuffer()));
+}
+
+// Put one image on its own new page in a PDF.
+// PDF sizes are in "points": 72 points = 1 inch.
+function addImagePage(doc, image) {
+  const choice = pageSizeSelect.value;
+
+  if (choice === "image") {
+    // The page is exactly the size of the picture
+    const page = doc.addPage([image.width, image.height]);
+    page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
+    return;
+  }
+
+  // Standard page, turned sideways for wide pictures so they fill more of it
+  const [short, long] = choice === "a4" ? [595.28, 841.89] : [612, 792];
+  const wide = image.width > image.height;
+  const pageWidth = wide ? long : short;
+  const pageHeight = wide ? short : long;
+
+  // Shrink or grow the picture to fit inside the margins, keeping its proportions
+  const margin = 36; // half an inch
+  const scale = Math.min(
+    (pageWidth - 2 * margin) / image.width,
+    (pageHeight - 2 * margin) / image.height
+  );
+  const width = image.width * scale;
+  const height = image.height * scale;
+
+  const page = doc.addPage([pageWidth, pageHeight]);
+  page.drawImage(image, {
+    x: (pageWidth - width) / 2,   // centered
+    y: (pageHeight - height) / 2,
+    width,
+    height,
+  });
+}
+</script>
+  <script>
+/* js/pdfs.js */
+// Working with PDFs: copying pages with pdf-lib, and drawing pages as pictures with pdf.js.
+// (All the js/ files share one set of names; index.html loads them in order.)
+
+// ---------- Working with PDFs ----------
+
+// Open a PDF file with the library, using the password if you've entered one.
+// Many PDFs are "encrypted" only to stop copying or printing and open without any password.
+// Those need the EMPTY password to be tried, so we always pass a password, even if it's empty.
+async function openPdf(file) {
+  const password = fileInfo.get(file).password; // "" until you type one
+  return PDFLib.PDFDocument.load(await file.arrayBuffer(), { password });
+}
+
+// Copy the chosen pages (a list of positions) from a PDF into a new document, turning them if asked
+async function addPdfPages(doc, pdf, indexes, rotation) {
+  const pages = await doc.copyPages(pdf, indexes);
+  for (const page of pages) {
+    if (rotation) page.setRotation(PDFLib.degrees((page.getRotation().angle + rotation) % 360));
+    doc.addPage(page);
+  }
+}
+
+// Add everything from one file (all its chosen pages, or the picture on a page) to a PDF document
+async function addFileToDocument(doc, file) {
+  const info = fileInfo.get(file);
+  if (info.kind === "image") {
+    const image = await embedImage(doc, file, info.rotation);
+    addImagePage(doc, image);
+  } else {
+    const pdf = await openPdf(file);
+    const indexes = parsePageRange(info.pageRange, pdf.getPageCount());
+    await addPdfPages(doc, pdf, indexes, info.rotation);
+  }
+}
+
+// ---------- Turning PDF pages into pictures (pdf.js) ----------
+
+// pdf-lib can copy and glue pages, but it can't DRAW them. pdf.js (the PDF viewer inside Firefox) can.
+// It comes in two parts: the main part, and a "worker" that reads the PDF in the background so
+// the page doesn't freeze. It's big, so we only load it the first time it's needed.
+let pdfjsLoading = null;
+function loadPdfJs() {
+  if (!pdfjsLoading) {
+    pdfjsLoading = (async () => {
+      let mainUrl, workerUrl;
+      const inlineMain = document.getElementById("inline-pdfjs");
+      if (inlineMain) {
+        // Single-file version: the code is stored inside this page, so turn it into a temporary "file"
+        const asFile = (element) => URL.createObjectURL(new Blob([element.textContent], { type: "text/javascript" }));
+        mainUrl = asFile(inlineMain);
+        workerUrl = asFile(document.getElementById("inline-pdfjs-worker"));
+      } else {
+        // Normal version: the files are in the lib/pdfjs folder
+        mainUrl = new URL("lib/pdfjs/pdf.min.mjs", location.href).href;
+        workerUrl = new URL("lib/pdfjs/pdf.worker.min.mjs", location.href).href;
+      }
+      const pdfjs = await import(mainUrl);
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+      return pdfjs;
+    })();
+    pdfjsLoading.catch(() => { pdfjsLoading = null; }); // if it failed, try again next time
+  }
+  return pdfjsLoading;
+}
+
+// pdf.js asks for a few helper files: decoders for scanned pages (JBIG2/fax and JPEG 2000 pictures)
+// and the Symbol/Dingbats fonts (used for checkmarks in forms). This hands them over.
+const helperFolders = { wasmUrl: "wasm/", standardFontDataUrl: "standard_fonts/" };
+class HelperFiles {
+  async fetch({ kind, filename }) {
+    const folder = helperFolders[kind];
+    if (!folder) throw new Error("Not included: " + filename);
+    // Single-file version: stored inside the page as text (base64)
+    const inline = [...document.querySelectorAll("script[data-helper]")].find((el) => el.dataset.helper === folder + filename);
+    if (inline) return Uint8Array.from(atob(inline.textContent.trim()), (c) => c.charCodeAt(0));
+    // Normal version: read it from lib/pdfjs
+    const response = await fetch("lib/pdfjs/" + folder + filename);
+    if (!response.ok) throw new Error("Missing " + filename);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+}
+
+// Browsers can't make enormous pictures (phones especially), so giant pages get shrunk to fit these
+const MAX_PIXELS = 16000000;
+const MAX_SIDE = 16000;
+
+// Draw the chosen pages of a PDF as pictures, one at a time.
+// For each page, beforePage() runs first (to update the progress message),
+// then gotPicture(blob, pageIndex, pageCount) receives the finished picture.
+async function pdfToPictures(file, type, quality, beforePage, gotPicture) {
+  const info = fileInfo.get(file);
+  const pdfjs = await loadPdfJs();
+  const loading = pdfjs.getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    password: info.password || undefined, // copy-protected PDFs open by themselves
+    BinaryDataFactory: HelperFiles,
+    useWorkerFetch: false, // ask HelperFiles for helper files
+    verbosity: 0,          // only report real errors
+  });
+  try {
+    const pdf = await loading.promise;
+    const pageCount = pdf.numPages;
+    for (const index of parsePageRange(info.pageRange, pageCount)) {
+      beforePage();
+      const page = await pdf.getPage(index + 1); // pdf.js counts pages from 1
+      const rotation = (page.rotate + info.rotation) % 360; // the page's own turn plus yours
+
+      // Sharpness is in "dots per inch"; PDF sizes are in points (72 per inch)
+      const pageSize = page.getViewport({ scale: 1, rotation });
       const scale = Math.min(
-        (pageWidth - 2 * margin) / image.width,
-        (pageHeight - 2 * margin) / image.height
+        Number(sharpnessSelect.value) / 72,
+        Math.sqrt(MAX_PIXELS / (pageSize.width * pageSize.height)),
+        MAX_SIDE / pageSize.width,
+        MAX_SIDE / pageSize.height
       );
-      const width = image.width * scale;
-      const height = image.height * scale;
+      const viewport = page.getViewport({ scale, rotation });
 
-      const page = doc.addPage([pageWidth, pageHeight]);
-      page.drawImage(image, {
-        x: (pageWidth - width) / 2,   // centered
-        y: (pageHeight - height) / 2,
-        width,
-        height,
-      });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport, background: "#ffffff" }).promise;
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+      canvas.width = canvas.height = 0; // free the memory straight away
+      page.cleanup();
+      if (blob === null) throw new Error("The browser could not save this page as a picture.");
+      await gotPicture(blob, index, pageCount);
     }
+  } finally {
+    await loading.destroy(); // close the PDF and stop its background worker
+  }
+}
+</script>
+  <script>
+/* js/list.js */
+// The file list on the page: drawing rows, buttons, reordering, Clear all and Sort.
+// (All the js/ files share one set of names; index.html loads them in order.)
 
-    // ---------- Working with PDFs ----------
+// ---------- The list on the page ----------
 
-    // Open a PDF file with the library, using the password if you've entered one.
-    // Many PDFs are "encrypted" only to stop copying or printing and open without any password.
-    // Those need the EMPTY password to be tried, so we always pass a password, even if it's empty.
-    async function openPdf(file) {
-      const password = fileInfo.get(file).password; // "" until you type one
-      return PDFLib.PDFDocument.load(await file.arrayBuffer(), { password });
-    }
+// Which row is being dragged right now (null when none)
+let draggedIndex = null;
 
-    // Copy the chosen pages (a list of positions) from a PDF into a new document, turning them if asked
-    async function addPdfPages(doc, pdf, indexes, rotation) {
-      const pages = await doc.copyPages(pdf, indexes);
-      for (const page of pages) {
-        if (rotation) page.setRotation(PDFLib.degrees((page.getRotation().angle + rotation) % 360));
-        doc.addPage(page);
+// Move a file from one position to another (used by drag and drop)
+function moveFileTo(from, to) {
+  const [file] = selectedFiles.splice(from, 1); // take it out...
+  selectedFiles.splice(to, 0, file);            // ...and put it in the new spot
+  showList();
+}
+
+// Make a text box that belongs to a file's row. Redrawing the list wipes the page, so each
+// box remembers which file and field it is, which lets us put the cursor back afterwards.
+function makeTextBox(file, field, type, item) {
+  const box = document.createElement("input");
+  box.type = type;
+  box.autocomplete = "off"; // don't let the browser save what you type
+  box._file = file;
+  box._field = field;
+  // A draggable row would stop you selecting text inside the box
+  box.addEventListener("focus", () => { item.draggable = false; });
+  box.addEventListener("blur", () => { item.draggable = true; });
+  return box;
+}
+
+// The extra line under a row: a warning, a password box, or the "Pages" box. Or nothing.
+function buildExtraLine(file, info, item) {
+  const line = document.createElement("div");
+  line.className = "extra";
+
+  if (info.state === "locked" || info.state === "wrongPassword") {
+    const note = document.createElement("span");
+    note.className = info.state === "wrongPassword" ? "note wrong" : "note";
+    note.textContent = info.state === "wrongPassword" ? "Wrong password, try again:" : "🔒 Password-protected:";
+
+    const box = makeTextBox(file, "password", "password", item);
+    box.placeholder = "Password";
+    box.value = info.typed;
+    box.setAttribute("aria-label", "Password for " + file.name);
+    box.addEventListener("input", () => { info.typed = box.value; });
+    box.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") unlockFile(file);
+    });
+
+    const unlockButton = document.createElement("button");
+    unlockButton.className = "small";
+    unlockButton.textContent = "Unlock";
+    unlockButton.addEventListener("click", () => unlockFile(file));
+
+    line.append(note, box, unlockButton);
+    return line;
+  }
+
+  if (info.state === "checking" && info.password !== "") {
+    line.textContent = "Unlocking...";
+    return line;
+  }
+
+  if (info.kind === "pdf" && info.state === "ok") {
+    const label = document.createElement("span");
+    label.className = "note";
+    label.textContent = "Pages:";
+
+    const box = makeTextBox(file, "pages", "text", item);
+    box.className = "pages";
+    box.placeholder = "all";
+    box.value = info.pageRange;
+    box.setAttribute("aria-label", "Pages to use from " + file.name);
+
+    // Mark the box red while what's typed doesn't make sense for this PDF
+    const check = () => {
+      try {
+        parsePageRange(box.value, info.pages);
+        box.classList.remove("invalid");
+        box.title = "";
+      } catch (error) {
+        box.classList.add("invalid");
+        box.title = error.message;
       }
-    }
+    };
+    box.addEventListener("input", () => { info.pageRange = box.value; check(); });
+    check();
 
-    // Add everything from one file (all its chosen pages, or the picture on a page) to a PDF document
-    async function addFileToDocument(doc, file) {
-      const info = fileInfo.get(file);
+    const total = document.createElement("span");
+    total.className = "note";
+    total.textContent = "of " + info.pages + "  (e.g. 1-3, 5, 8-)";
+
+    line.append(label, box, total);
+    return line;
+  }
+
+  return null;
+}
+
+// Redraw the visible list from selectedFiles
+function showList() {
+  // Redrawing wipes the page, so remember if you were typing in a box
+  const active = document.activeElement;
+  const keep = active && active._file
+    ? { file: active._file, field: active._field, start: active.selectionStart, end: active.selectionEnd }
+    : null;
+  const boxes = [];
+
+  fileList.innerHTML = "";
+  combineButton.disabled = selectedFiles.length === 0;
+  sortButton.disabled = selectedFiles.length < 2; // nothing to sort with 0 or 1 files
+  clearButton.disabled = selectedFiles.length === 0;
+
+  if (selectedFiles.length === 0) {
+    const hint = document.createElement("li");
+    hint.className = "empty";
+    hint.textContent = "No files yet. Add PDFs or images (JPG, PNG) to get started.";
+    fileList.append(hint);
+  }
+
+  // "index" is each file's position in the list: 0, 1, 2, ...
+  selectedFiles.forEach((file, index) => {
+    const info = fileInfo.get(file);
+    const item = document.createElement("li");
+
+    // Make the whole row draggable so you can reorder by dragging
+    item.className = "draggable";
+    item.draggable = true;
+    item.addEventListener("dragstart", (event) => {
+      draggedIndex = index;
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", ""); // Firefox needs some data to start a drag
+      item.classList.add("dragging");
+    });
+    item.addEventListener("dragend", () => {
+      draggedIndex = null;
+      showList();
+    });
+    item.addEventListener("dragover", (event) => {
+      if (draggedIndex === null) return; // ignore anything that isn't one of our rows
+      event.preventDefault();
+      item.classList.add("drop-target");
+    });
+    item.addEventListener("dragleave", () => item.classList.remove("drop-target"));
+    item.addEventListener("drop", (event) => {
+      if (draggedIndex === null) return;
+      event.preventDefault();
+      const from = draggedIndex;
+      draggedIndex = null; // the list is about to be redrawn, so forget the drag
+      moveFileTo(from, index);
+    });
+
+    // Left part: grip, tiny picture (or "PDF" tag), file name
+    const handle = document.createElement("span");
+    handle.className = "handle";
+    handle.textContent = "⠿";
+    handle.title = "Drag to reorder";
+
+    let thumb;
+    if (info.thumb) {
+      thumb = document.createElement("img");
+      thumb.src = info.thumb;
+      thumb.alt = "";
+      thumb.style.transform = "rotate(" + info.rotation + "deg)"; // show the turn
+    } else {
+      thumb = document.createElement("span");
+      thumb.textContent = info.kind === "pdf" ? "PDF" : "";
+    }
+    thumb.classList.add("thumb");
+    thumb.draggable = false; // drag the whole row, not the little picture
+
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = file.name;
+
+    const text = document.createElement("div");
+    text.className = "row-text"; // the file name, with its size information underneath
+    const main = document.createElement("div");
+    main.className = "row-main";
+    main.append(handle, thumb, text);
+
+    // Size information, shown under the name
+    const size = document.createElement("span");
+    size.className = "size";
+    let sizeText = "";
+    if (info.pages) sizeText = info.pages + (info.pages === 1 ? " page" : " pages") + " · ";
+    if (info.width) sizeText = info.width + "×" + info.height + " px · ";
+    sizeText += (file.size / 1024 / 1024).toFixed(2) + " MB";
+    if (info.rotation) sizeText += " · turned " + info.rotation + "°";
+    size.textContent = sizeText;
+
+    // Right part: buttons
+    const up = makeButton("↑", "Move up", () => moveFile(index, -1));
+    const down = makeButton("↓", "Move down", () => moveFile(index, 1));
+    const rotate = makeButton("↻", "Turn 90° clockwise", () => rotateFile(index));
+    const remove = makeButton("✕", "Remove", () => removeFile(index));
+    // Can't move the first file up or the last file down; can't turn a file that isn't readable
+    up.disabled = index === 0;
+    down.disabled = index === selectedFiles.length - 1;
+    rotate.disabled = info.state !== "ok";
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+    actions.append(up, down, rotate, remove);
+
+    text.append(name, size);
+    item.append(main, actions);
+
+    const extra = buildExtraLine(file, info, item);
+    if (extra) {
+      item.append(extra);
+      boxes.push(...extra.querySelectorAll("input"));
+    }
+    fileList.append(item);
+  });
+
+  // Put the cursor back where it was
+  if (keep) {
+    const box = boxes.find((candidate) => candidate._file === keep.file && candidate._field === keep.field);
+    if (box) {
+      box.focus();
+      try { box.setSelectionRange(keep.start, keep.end); } catch (error) { /* some boxes don't allow it */ }
+    }
+  }
+}
+
+// Make a small button with a label and an action to run when clicked
+function makeButton(symbol, tooltip, onClick) {
+  const button = document.createElement("button");
+  button.className = "small";
+  button.textContent = symbol;
+  button.title = tooltip;
+  button.setAttribute("aria-label", tooltip); // so screen readers say more than "arrow"
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+// Take the file out of the list
+function removeFile(index) {
+  const [removed] = selectedFiles.splice(index, 1); // splice(where, how many) deletes items
+  fileInfo.delete(removed);
+  showList();
+}
+
+// Swap a file with its neighbor: direction is -1 (up) or 1 (down)
+function moveFile(index, direction) {
+  const other = index + direction;
+  [selectedFiles[index], selectedFiles[other]] = [selectedFiles[other], selectedFiles[index]];
+  showList();
+}
+
+// Turn a file a quarter-turn clockwise (0, 90, 180, 270, then back to 0)
+function rotateFile(index) {
+  const info = fileInfo.get(selectedFiles[index]);
+  info.rotation = (info.rotation + 90) % 360;
+  showList();
+}
+
+// Empty the list (this only clears the page's list; your files on disk are untouched)
+clearButton.addEventListener("click", () => {
+  selectedFiles = [];
+  fileInfo.clear(); // forget the page counts and any passwords too
+  setStatus("");
+  showList();
+});
+
+// Sort by file name. numeric: true puts "file2" before "file10", the way people expect.
+sortButton.addEventListener("click", () => {
+  selectedFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  showList();
+});
+
+// Clicking the drop area (or pressing Enter or Space on it) opens the file picker
+</script>
+  <script>
+/* js/adding.js */
+// Adding files: the file picker, and dropping files anywhere on the page.
+// (All the js/ files share one set of names; index.html loads them in order.)
+
+// Add files to our list (skipping anything that isn't a PDF, JPG or PNG)
+function addFiles(newFiles) {
+  const skipped = [];
+  for (const file of newFiles) {
+    const kind = fileKind(file);
+    if (kind === null) {
+      skipped.push(file.name);
+      continue;
+    }
+    selectedFiles.push(file);
+    fileInfo.set(file, {
+      kind, state: "checking", pages: null, width: null, height: null, thumb: null,
+      password: "", typed: "", rotation: 0, pageRange: "",
+    });
+    inspectFile(file);
+  }
+  if (skipped.length > 0) {
+    setStatus("Skipped (only PDF, JPG and PNG files work): " + skipped.join(", "), true);
+  } else {
+    setStatus("");
+  }
+  showList();
+}
+
+dropzone.addEventListener("click", () => fileInput.click());
+dropzone.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    fileInput.click();
+  }
+});
+fileInput.addEventListener("change", () => {
+  addFiles(fileInput.files);
+  fileInput.value = ""; // reset so choosing the same file again still works
+});
+
+// Drag and drop, on the WHOLE page (not just the dashed box).
+// preventDefault stops the browser from opening a dropped file itself.
+
+// True only when real files from your computer are being dragged.
+// (Our own list rows being reordered don't count.)
+function draggingFiles(event) {
+  return event.dataTransfer && [...event.dataTransfer.types].includes("Files");
+}
+
+// Entering and leaving child elements also fires events, so we count them
+// to know when the drag has really left the page.
+let dragDepth = 0;
+document.addEventListener("dragenter", (event) => {
+  if (!draggingFiles(event)) return;
+  dragDepth++;
+  dropzone.classList.add("dragging");
+});
+document.addEventListener("dragleave", (event) => {
+  if (!draggingFiles(event)) return;
+  dragDepth--;
+  if (dragDepth <= 0) dropzone.classList.remove("dragging");
+});
+document.addEventListener("dragover", (event) => {
+  if (draggingFiles(event)) event.preventDefault(); // "yes, you can drop here"
+});
+document.addEventListener("drop", (event) => {
+  if (!draggingFiles(event)) return;
+  event.preventDefault();
+  dragDepth = 0;
+  dropzone.classList.remove("dragging");
+  addFiles(event.dataTransfer.files);
+});
+</script>
+  <script>
+/* js/outputs.js */
+// Making the results: combining, splitting, converting, and downloading.
+// (All the js/ files share one set of names; index.html loads them in order.)
+
+// ---------- Saving results ----------
+
+// Turn what you typed into a safe file name ending in the extension you give (".pdf" or ".zip")
+function cleanFileName(text, extension) {
+  // Remove characters that aren't allowed in file names, and any .pdf/.zip you typed yourself
+  let name = text.replace(/[\\/:*?"<>|]/g, "").replace(/\.(pdf|zip)$/i, "").trim();
+  if (name === "") name = "combined";
+  return name + extension;
+}
+
+// Save a blob of data to the computer as a downloaded file
+function download(blob, fileName) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = fileName;
+  link.click();
+}
+
+// "photo.jpg" -> "photo"
+function baseNameOf(file) {
+  return file.name.replace(/\.[^.]+$/, "") || "file";
+}
+
+// If two files would end up with the same name, add (2), (3)... so none overwrites another
+function uniqueName(name, usedNames) {
+  let candidate = name;
+  let counter = 2;
+  const dot = name.lastIndexOf(".");
+  while (usedNames.has(candidate.toLowerCase())) {
+    candidate = name.slice(0, dot) + " (" + counter + ")" + name.slice(dot);
+    counter++;
+  }
+  usedNames.add(candidate.toLowerCase());
+  return candidate;
+}
+
+// Turn any error from working on a file into a plain-English sentence
+function describeProblem(file, error) {
+  const info = fileInfo.get(file);
+  if (error instanceof PageRangeError) return file.name + ": " + error.message;
+  const why = whyFailed(error, info.password !== "");
+  if (why === "locked") return file.name + " is password-protected. Type its password in the list and click Unlock.";
+  if (why === "wrongPassword") return "The password for " + file.name + " is wrong.";
+  return file.name + " couldn't be read. It may be damaged or not a real " + (info.kind === "image" ? "image." : "PDF.");
+}
+
+// Hand over a list of results: one file downloads by itself, several are put in a .zip.
+// If anything went wrong earlier, explain and stop, so you never get a result with files missing.
+async function deliverResults(results, problems, doneWord) {
+  if (problems.length > 0) {
+    setStatus("Nothing was " + doneWord + ". " + problems.join(" "), true);
+    return;
+  }
+  if (results.length === 1) {
+    download(results[0].blob, results[0].name);
+  } else {
+    // fflate wants { "file name": bytes }. level: 0 means "just store them"; the files are already compressed.
+    const entries = {};
+    for (const result of results) {
+      entries[result.name] = new Uint8Array(await result.blob.arrayBuffer());
+    }
+    const zipBytes = fflate.zipSync(entries, { level: 0 });
+    download(new Blob([zipBytes], { type: "application/zip" }), cleanFileName(outputName.value, ".zip"));
+  }
+  setStatus("Done! Your download should start.");
+}
+
+// ---------- The four things the main button can do ----------
+
+// 1. Glue all the PDFs and images into one PDF
+async function combineToPdf() {
+  const combined = await PDFLib.PDFDocument.create(); // a new, empty PDF
+  const problems = [];
+  for (const file of selectedFiles) {
+    // "try" means: attempt this, and if something goes wrong, jump to "catch"
+    try {
+      await addFileToDocument(combined, file);
+    } catch (error) {
+      problems.push(describeProblem(file, error));
+    }
+  }
+  if (problems.length > 0) {
+    setStatus("Nothing was combined. " + problems.join(" "), true);
+    return;
+  }
+  const bytes = await combined.save();
+  download(new Blob([bytes], { type: "application/pdf" }), cleanFileName(outputName.value, ".pdf"));
+  setStatus("Done! Your download should start.");
+}
+
+// 2. Make a separate PDF for every chosen PDF page and every image
+async function splitToPdfs() {
+  const results = [];
+  const problems = [];
+  const usedNames = new Set();
+  for (const file of selectedFiles) {
+    const info = fileInfo.get(file);
+    const baseName = baseNameOf(file);
+    try {
       if (info.kind === "image") {
-        const image = await embedImage(doc, file, info.rotation);
-        addImagePage(doc, image);
+        const doc = await PDFLib.PDFDocument.create();
+        await addFileToDocument(doc, file);
+        const bytes = await doc.save();
+        results.push({ name: uniqueName(baseName + ".pdf", usedNames), blob: new Blob([bytes], { type: "application/pdf" }) });
       } else {
         const pdf = await openPdf(file);
-        const indexes = parsePageRange(info.pageRange, pdf.getPageCount());
-        await addPdfPages(doc, pdf, indexes, info.rotation);
-      }
-    }
-
-    // ---------- Turning PDF pages into pictures (pdf.js) ----------
-
-    // pdf-lib can copy and glue pages, but it can't DRAW them. pdf.js (the PDF viewer inside Firefox) can.
-    // It comes in two parts: the main part, and a "worker" that reads the PDF in the background so
-    // the page doesn't freeze. It's big, so we only load it the first time it's needed.
-    let pdfjsLoading = null;
-    function loadPdfJs() {
-      if (!pdfjsLoading) {
-        pdfjsLoading = (async () => {
-          let mainUrl, workerUrl;
-          const inlineMain = document.getElementById("inline-pdfjs");
-          if (inlineMain) {
-            // Single-file version: the code is stored inside this page, so turn it into a temporary "file"
-            const asFile = (element) => URL.createObjectURL(new Blob([element.textContent], { type: "text/javascript" }));
-            mainUrl = asFile(inlineMain);
-            workerUrl = asFile(document.getElementById("inline-pdfjs-worker"));
-          } else {
-            // Normal version: the files are in the lib/pdfjs folder
-            mainUrl = new URL("lib/pdfjs/pdf.min.mjs", location.href).href;
-            workerUrl = new URL("lib/pdfjs/pdf.worker.min.mjs", location.href).href;
-          }
-          const pdfjs = await import(mainUrl);
-          pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-          return pdfjs;
-        })();
-        pdfjsLoading.catch(() => { pdfjsLoading = null; }); // if it failed, try again next time
-      }
-      return pdfjsLoading;
-    }
-
-    // pdf.js asks for a few helper files: decoders for scanned pages (JBIG2/fax and JPEG 2000 pictures)
-    // and the Symbol/Dingbats fonts (used for checkmarks in forms). This hands them over.
-    const helperFolders = { wasmUrl: "wasm/", standardFontDataUrl: "standard_fonts/" };
-    class HelperFiles {
-      async fetch({ kind, filename }) {
-        const folder = helperFolders[kind];
-        if (!folder) throw new Error("Not included: " + filename);
-        // Single-file version: stored inside the page as text (base64)
-        const inline = [...document.querySelectorAll("script[data-helper]")].find((el) => el.dataset.helper === folder + filename);
-        if (inline) return Uint8Array.from(atob(inline.textContent.trim()), (c) => c.charCodeAt(0));
-        // Normal version: read it from lib/pdfjs
-        const response = await fetch("lib/pdfjs/" + folder + filename);
-        if (!response.ok) throw new Error("Missing " + filename);
-        return new Uint8Array(await response.arrayBuffer());
-      }
-    }
-
-    // Browsers can't make enormous pictures (phones especially), so giant pages get shrunk to fit these
-    const MAX_PIXELS = 16000000;
-    const MAX_SIDE = 16000;
-
-    // Draw the chosen pages of a PDF as pictures, one at a time.
-    // For each page, beforePage() runs first (to update the progress message),
-    // then gotPicture(blob, pageIndex, pageCount) receives the finished picture.
-    async function pdfToPictures(file, type, quality, beforePage, gotPicture) {
-      const info = fileInfo.get(file);
-      const pdfjs = await loadPdfJs();
-      const loading = pdfjs.getDocument({
-        data: new Uint8Array(await file.arrayBuffer()),
-        password: info.password || undefined, // copy-protected PDFs open by themselves
-        BinaryDataFactory: HelperFiles,
-        useWorkerFetch: false, // ask HelperFiles for helper files
-        verbosity: 0,          // only report real errors
-      });
-      try {
-        const pdf = await loading.promise;
-        const pageCount = pdf.numPages;
-        for (const index of parsePageRange(info.pageRange, pageCount)) {
-          beforePage();
-          const page = await pdf.getPage(index + 1); // pdf.js counts pages from 1
-          const rotation = (page.rotate + info.rotation) % 360; // the page's own turn plus yours
-
-          // Sharpness is in "dots per inch"; PDF sizes are in points (72 per inch)
-          const pageSize = page.getViewport({ scale: 1, rotation });
-          const scale = Math.min(
-            Number(sharpnessSelect.value) / 72,
-            Math.sqrt(MAX_PIXELS / (pageSize.width * pageSize.height)),
-            MAX_SIDE / pageSize.width,
-            MAX_SIDE / pageSize.height
-          );
-          const viewport = page.getViewport({ scale, rotation });
-
-          const canvas = document.createElement("canvas");
-          canvas.width = Math.max(1, Math.floor(viewport.width));
-          canvas.height = Math.max(1, Math.floor(viewport.height));
-          await page.render({ canvasContext: canvas.getContext("2d"), viewport, background: "#ffffff" }).promise;
-          const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-          canvas.width = canvas.height = 0; // free the memory straight away
-          page.cleanup();
-          if (blob === null) throw new Error("The browser could not save this page as a picture.");
-          await gotPicture(blob, index, pageCount);
+        const total = pdf.getPageCount();
+        const digits = String(total).length; // so page 2 of 12 is called "02" and files sort nicely
+        for (const index of parsePageRange(info.pageRange, total)) {
+          const doc = await PDFLib.PDFDocument.create();
+          await addPdfPages(doc, pdf, [index], info.rotation);
+          const bytes = await doc.save();
+          const name = baseName + "-page-" + String(index + 1).padStart(digits, "0") + ".pdf";
+          results.push({ name: uniqueName(name, usedNames), blob: new Blob([bytes], { type: "application/pdf" }) });
         }
-      } finally {
-        await loading.destroy(); // close the PDF and stop its background worker
       }
+    } catch (error) {
+      problems.push(describeProblem(file, error));
     }
+  }
+  await deliverResults(results, problems, "split");
+}
 
-    // ---------- Saving results ----------
+// 3 and 4. Turn every picture, and every chosen PDF page, into a PNG or JPG
+async function convertImages() {
+  const format = outputFormat.value; // "png" or "jpg"
+  const type = format === "jpg" ? "image/jpeg" : "image/png";
+  const quality = format === "jpg" ? Number(qualityRange.value) / 100 : 1;
+  const results = [];
+  const problems = [];
+  const usedNames = new Set();
 
-    // Turn what you typed into a safe file name ending in the extension you give (".pdf" or ".zip")
-    function cleanFileName(text, extension) {
-      // Remove characters that aren't allowed in file names, and any .pdf/.zip you typed yourself
-      let name = text.replace(/[\\/:*?"<>|]/g, "").replace(/\.(pdf|zip)$/i, "").trim();
-      if (name === "") name = "combined";
-      return name + extension;
+  // PDFs need pdf.js, so load it first (only if there is a PDF in the list)
+  if (selectedFiles.some((file) => fileInfo.get(file).kind === "pdf")) {
+    setStatus("Getting the PDF reader ready...");
+    try {
+      await loadPdfJs();
+    } catch (error) {
+      setStatus("Nothing was converted. The part that turns PDF pages into pictures couldn't load. " +
+        "If you opened index.html straight from a folder, use the website or the single-file version instead.", true);
+      return;
     }
+  }
 
-    // Save a blob of data to the computer as a downloaded file
-    function download(blob, fileName) {
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = fileName;
-      link.click();
+  // Count the pictures we'll make, so we can say "picture 3 of 12" while working
+  let total = 0;
+  for (const file of selectedFiles) {
+    const info = fileInfo.get(file);
+    try {
+      total += info.kind === "pdf" ? parsePageRange(info.pageRange, info.pages).length : 1;
+    } catch {
+      total += 1; // a problem with this file will be explained at the end
     }
+  }
+  let done = 0;
+  const nextPicture = () => {
+    done++;
+    setStatus("Working... picture " + Math.min(done, total) + " of " + total);
+  };
 
-    // "photo.jpg" -> "photo"
-    function baseNameOf(file) {
-      return file.name.replace(/\.[^.]+$/, "") || "file";
-    }
-
-    // If two files would end up with the same name, add (2), (3)... so none overwrites another
-    function uniqueName(name, usedNames) {
-      let candidate = name;
-      let counter = 2;
-      const dot = name.lastIndexOf(".");
-      while (usedNames.has(candidate.toLowerCase())) {
-        candidate = name.slice(0, dot) + " (" + counter + ")" + name.slice(dot);
-        counter++;
-      }
-      usedNames.add(candidate.toLowerCase());
-      return candidate;
-    }
-
-    // Turn any error from working on a file into a plain-English sentence
-    function describeProblem(file, error) {
-      const info = fileInfo.get(file);
-      if (error instanceof PageRangeError) return file.name + ": " + error.message;
-      const why = whyFailed(error, info.password !== "");
-      if (why === "locked") return file.name + " is password-protected. Type its password in the list and click Unlock.";
-      if (why === "wrongPassword") return "The password for " + file.name + " is wrong.";
-      return file.name + " couldn't be read. It may be damaged or not a real " + (info.kind === "image" ? "image." : "PDF.");
-    }
-
-    // Hand over a list of results: one file downloads by itself, several are put in a .zip.
-    // If anything went wrong earlier, explain and stop, so you never get a result with files missing.
-    async function deliverResults(results, problems, doneWord) {
-      if (problems.length > 0) {
-        setStatus("Nothing was " + doneWord + ". " + problems.join(" "), true);
-        return;
-      }
-      if (results.length === 1) {
-        download(results[0].blob, results[0].name);
+  for (const file of selectedFiles) {
+    const info = fileInfo.get(file);
+    const baseName = baseNameOf(file);
+    try {
+      if (info.kind === "pdf") {
+        await pdfToPictures(file, type, quality, nextPicture, (blob, index, pageCount) => {
+          const digits = String(pageCount).length; // page 2 of 12 is called "02" so files sort nicely
+          const name = baseName + "-page-" + String(index + 1).padStart(digits, "0") + "." + format;
+          results.push({ name: uniqueName(name, usedNames), blob });
+        });
       } else {
-        // fflate wants { "file name": bytes }. level: 0 means "just store them"; the files are already compressed.
-        const entries = {};
-        for (const result of results) {
-          entries[result.name] = new Uint8Array(await result.blob.arrayBuffer());
-        }
-        const zipBytes = fflate.zipSync(entries, { level: 0 });
-        download(new Blob([zipBytes], { type: "application/zip" }), cleanFileName(outputName.value, ".zip"));
+        nextPicture();
+        const blob = await renderImage(file, info.rotation, type, quality, format === "jpg");
+        results.push({ name: uniqueName(baseName + "." + format, usedNames), blob });
       }
-      setStatus("Done! Your download should start.");
+    } catch (error) {
+      problems.push(info.kind === "pdf"
+        ? describeProblem(file, error)
+        : file.name + " couldn't be converted. It may be damaged or too large.");
     }
+  }
+  await deliverResults(results, problems, "converted");
+}
+</script>
+  <script>
+/* js/main.js */
+// The output choice and the main button. Loaded last, so everything else is ready.
+// (All the js/ files share one set of names; index.html loads them in order.)
 
-    // ---------- The four things the main button can do ----------
+// ---------- The output choice and the main button ----------
 
-    // 1. Glue all the PDFs and images into one PDF
-    async function combineToPdf() {
-      const combined = await PDFLib.PDFDocument.create(); // a new, empty PDF
-      const problems = [];
-      for (const file of selectedFiles) {
-        // "try" means: attempt this, and if something goes wrong, jump to "catch"
-        try {
-          await addFileToDocument(combined, file);
-        } catch (error) {
-          problems.push(describeProblem(file, error));
-        }
-      }
-      if (problems.length > 0) {
-        setStatus("Nothing was combined. " + problems.join(" "), true);
-        return;
-      }
-      const bytes = await combined.save();
-      download(new Blob([bytes], { type: "application/pdf" }), cleanFileName(outputName.value, ".pdf"));
-      setStatus("Done! Your download should start.");
+// Change the labels and show or hide the options that apply when you pick a different output
+function updateOutputOptions() {
+  const mode = outputFormat.value;
+  const makesPdf = mode === "pdf" || mode === "split";
+  pageSizeRow.hidden = !makesPdf;
+  qualityRow.hidden = mode !== "jpg";
+  sharpnessRow.hidden = !convertsToImages();
+  outputExtension.textContent = mode === "pdf" ? ".pdf" : ".zip";
+  outputHint.textContent = {
+    pdf: "",
+    split: "(used for 2 or more results; a single result keeps its own name)",
+    png: "(used for 2 or more pictures; a single picture keeps its own name)",
+    jpg: "(used for 2 or more pictures; a single picture keeps its own name)",
+  }[mode];
+  combineButton.textContent = {
+    pdf: "Combine into one PDF",
+    split: "Split into separate PDFs",
+    png: "Convert to PNG",
+    jpg: "Convert to JPG",
+  }[mode];
+  setStatus("");
+  showList();
+}
+outputFormat.addEventListener("change", updateOutputOptions);
+
+qualityRange.addEventListener("input", () => {
+  qualityValue.textContent = qualityRange.value + "%";
+});
+
+// This runs every time you click the main button.
+combineButton.addEventListener("click", async () => {
+  if (selectedFiles.length === 0) {
+    setStatus("Please add at least one file first.", true);
+    return;
+  }
+
+  setStatus("Working...");
+  combineButton.disabled = true; // stop double-clicks while working
+  try {
+    if (outputFormat.value === "pdf") {
+      await combineToPdf();
+    } else if (outputFormat.value === "split") {
+      await splitToPdfs();
+    } else {
+      await convertImages();
     }
+  } catch (error) {
+    setStatus("Something went wrong: " + error.message, true);
+  } finally {
+    showList(); // turns the button back on
+  }
+});
 
-    // 2. Make a separate PDF for every chosen PDF page and every image
-    async function splitToPdfs() {
-      const results = [];
-      const problems = [];
-      const usedNames = new Set();
-      for (const file of selectedFiles) {
-        const info = fileInfo.get(file);
-        const baseName = baseNameOf(file);
-        try {
-          if (info.kind === "image") {
-            const doc = await PDFLib.PDFDocument.create();
-            await addFileToDocument(doc, file);
-            const bytes = await doc.save();
-            results.push({ name: uniqueName(baseName + ".pdf", usedNames), blob: new Blob([bytes], { type: "application/pdf" }) });
-          } else {
-            const pdf = await openPdf(file);
-            const total = pdf.getPageCount();
-            const digits = String(total).length; // so page 2 of 12 is called "02" and files sort nicely
-            for (const index of parsePageRange(info.pageRange, total)) {
-              const doc = await PDFLib.PDFDocument.create();
-              await addPdfPages(doc, pdf, [index], info.rotation);
-              const bytes = await doc.save();
-              const name = baseName + "-page-" + String(index + 1).padStart(digits, "0") + ".pdf";
-              results.push({ name: uniqueName(name, usedNames), blob: new Blob([bytes], { type: "application/pdf" }) });
-            }
-          }
-        } catch (error) {
-          problems.push(describeProblem(file, error));
-        }
-      }
-      await deliverResults(results, problems, "split");
-    }
-
-    // 3 and 4. Turn every picture, and every chosen PDF page, into a PNG or JPG
-    async function convertImages() {
-      const format = outputFormat.value; // "png" or "jpg"
-      const type = format === "jpg" ? "image/jpeg" : "image/png";
-      const quality = format === "jpg" ? Number(qualityRange.value) / 100 : 1;
-      const results = [];
-      const problems = [];
-      const usedNames = new Set();
-
-      // PDFs need pdf.js, so load it first (only if there is a PDF in the list)
-      if (selectedFiles.some((file) => fileInfo.get(file).kind === "pdf")) {
-        setStatus("Getting the PDF reader ready...");
-        try {
-          await loadPdfJs();
-        } catch (error) {
-          setStatus("Nothing was converted. The part that turns PDF pages into pictures couldn't load. " +
-            "If you opened index.html straight from a folder, use the website or the single-file version instead.", true);
-          return;
-        }
-      }
-
-      // Count the pictures we'll make, so we can say "picture 3 of 12" while working
-      let total = 0;
-      for (const file of selectedFiles) {
-        const info = fileInfo.get(file);
-        try {
-          total += info.kind === "pdf" ? parsePageRange(info.pageRange, info.pages).length : 1;
-        } catch {
-          total += 1; // a problem with this file will be explained at the end
-        }
-      }
-      let done = 0;
-      const nextPicture = () => {
-        done++;
-        setStatus("Working... picture " + Math.min(done, total) + " of " + total);
-      };
-
-      for (const file of selectedFiles) {
-        const info = fileInfo.get(file);
-        const baseName = baseNameOf(file);
-        try {
-          if (info.kind === "pdf") {
-            await pdfToPictures(file, type, quality, nextPicture, (blob, index, pageCount) => {
-              const digits = String(pageCount).length; // page 2 of 12 is called "02" so files sort nicely
-              const name = baseName + "-page-" + String(index + 1).padStart(digits, "0") + "." + format;
-              results.push({ name: uniqueName(name, usedNames), blob });
-            });
-          } else {
-            nextPicture();
-            const blob = await renderImage(file, info.rotation, type, quality, format === "jpg");
-            results.push({ name: uniqueName(baseName + "." + format, usedNames), blob });
-          }
-        } catch (error) {
-          problems.push(info.kind === "pdf"
-            ? describeProblem(file, error)
-            : file.name + " couldn't be converted. It may be damaged or too large.");
-        }
-      }
-      await deliverResults(results, problems, "converted");
-    }
-
-    // ---------- The output choice and the main button ----------
-
-    // Change the labels and show or hide the options that apply when you pick a different output
-    function updateOutputOptions() {
-      const mode = outputFormat.value;
-      const makesPdf = mode === "pdf" || mode === "split";
-      pageSizeRow.hidden = !makesPdf;
-      qualityRow.hidden = mode !== "jpg";
-      sharpnessRow.hidden = !convertsToImages();
-      outputExtension.textContent = mode === "pdf" ? ".pdf" : ".zip";
-      outputHint.textContent = {
-        pdf: "",
-        split: "(used for 2 or more results; a single result keeps its own name)",
-        png: "(used for 2 or more pictures; a single picture keeps its own name)",
-        jpg: "(used for 2 or more pictures; a single picture keeps its own name)",
-      }[mode];
-      combineButton.textContent = {
-        pdf: "Combine into one PDF",
-        split: "Split into separate PDFs",
-        png: "Convert to PNG",
-        jpg: "Convert to JPG",
-      }[mode];
-      setStatus("");
-      showList();
-    }
-    outputFormat.addEventListener("change", updateOutputOptions);
-
-    qualityRange.addEventListener("input", () => {
-      qualityValue.textContent = qualityRange.value + "%";
-    });
-
-    // This runs every time you click the main button.
-    combineButton.addEventListener("click", async () => {
-      if (selectedFiles.length === 0) {
-        setStatus("Please add at least one file first.", true);
-        return;
-      }
-
-      setStatus("Working...");
-      combineButton.disabled = true; // stop double-clicks while working
-      try {
-        if (outputFormat.value === "pdf") {
-          await combineToPdf();
-        } else if (outputFormat.value === "split") {
-          await splitToPdfs();
-        } else {
-          await convertImages();
-        }
-      } catch (error) {
-        setStatus("Something went wrong: " + error.message, true);
-      } finally {
-        showList(); // turns the button back on
-      }
-    });
-  </script>
+// Draw the list once at the start so the "No files yet" hint shows
+showList();
+</script>
 </body>
 </html>

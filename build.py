@@ -1,12 +1,13 @@
-"""Build a single-file version of the PDF Combiner that you can share.
+"""Build a single-file version of PDF Glue that you can share.
 
-It reads index.html, replaces the line that loads lib/pdf-lib.min.js with the
-library's full text pasted straight into the page, and writes the result to
-dist/pdf-combiner.html.
+It reads index.html and pastes everything it loads (the css and js folders, the
+libraries in lib, and pdf.js with its helper files) straight into the page, then
+writes the result to dist/pdf-combiner.html (and a copy to dist/site/index.html).
 
 Run it from this folder with:   python3 build.py
 """
 
+import re
 from pathlib import Path
 
 here = Path(__file__).parent
@@ -76,8 +77,37 @@ if "</script" in licenses.lower():
 inline += f'  <script type="text/plain" id="pdfjs-licenses">\npdf.js 6.5.438 by Mozilla and its helper files:\n\n{licenses}\n</script>\n'
 
 inline = inline.rstrip("\n")
+page = page.replace(old_section, inline)
+
+
+# Our own files: the look (css folder) and the behavior (js folder)
+def paste_css(match):
+    css = (here / match.group(1)).read_text(encoding="utf-8")
+    if "</style" in css.lower():
+        raise SystemExit(f"{match.group(1)} contains </style.")
+    return f"<style>\n/* {match.group(1)} */\n{css}</style>"
+
+
+def paste_js(match):
+    code = (here / match.group(1)).read_text(encoding="utf-8")
+    if "</script" in code.lower() or "<!--" in code:
+        raise SystemExit(f"{match.group(1)} contains </script or <!--, so it can't be pasted into a page safely.")
+    return f"<script>\n/* {match.group(1)} */\n{code}</script>"
+
+
+page = re.sub(r'<link rel="stylesheet" href="(css/[\w-]+\.css)">', paste_css, page)
+page = re.sub(r'<script src="(js/[\w-]+\.js)"></script>', paste_js, page)
+
+# Anything still pointing at a local file would be missing when the single file is shared
+leftovers = re.findall(r'(?:src|href)="(?!https?:|data:|#)([^"]+)"', page)
+if leftovers:
+    raise SystemExit(f"These files are still loaded separately: {leftovers}")
 
 out = here / "dist" / "pdf-combiner.html"
 out.parent.mkdir(exist_ok=True)
-out.write_text(page.replace(old_section, inline), encoding="utf-8")
+out.write_text(page, encoding="utf-8")
+# Same file as index.html in its own folder, ready to drag onto Netlify if ever needed
+site = here / "dist" / "site" / "index.html"
+site.parent.mkdir(exist_ok=True)
+site.write_text(page, encoding="utf-8")
 print(f"Wrote {out} ({out.stat().st_size / 1024:.0f} KB)")

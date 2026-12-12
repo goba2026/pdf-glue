@@ -1,0 +1,131 @@
+// Working with PDFs: copying pages with pdf-lib, and drawing pages as pictures with pdf.js.
+// (All the js/ files share one set of names; index.html loads them in order.)
+
+// ---------- Working with PDFs ----------
+
+// Open a PDF file with the library, using the password if you've entered one.
+// Many PDFs are "encrypted" only to stop copying or printing and open without any password.
+// Those need the EMPTY password to be tried, so we always pass a password, even if it's empty.
+async function openPdf(file) {
+  const password = fileInfo.get(file).password; // "" until you type one
+  return PDFLib.PDFDocument.load(await file.arrayBuffer(), { password });
+}
+
+// Copy the chosen pages (a list of positions) from a PDF into a new document, turning them if asked
+async function addPdfPages(doc, pdf, indexes, rotation) {
+  const pages = await doc.copyPages(pdf, indexes);
+  for (const page of pages) {
+    if (rotation) page.setRotation(PDFLib.degrees((page.getRotation().angle + rotation) % 360));
+    doc.addPage(page);
+  }
+}
+
+// Add everything from one file (all its chosen pages, or the picture on a page) to a PDF document
+async function addFileToDocument(doc, file) {
+  const info = fileInfo.get(file);
+  if (info.kind === "image") {
+    const image = await embedImage(doc, file, info.rotation);
+    addImagePage(doc, image);
+  } else {
+    const pdf = await openPdf(file);
+    const indexes = parsePageRange(info.pageRange, pdf.getPageCount());
+    await addPdfPages(doc, pdf, indexes, info.rotation);
+  }
+}
+
+// ---------- Turning PDF pages into pictures (pdf.js) ----------
+
+// pdf-lib can copy and glue pages, but it can't DRAW them. pdf.js (the PDF viewer inside Firefox) can.
+// It comes in two parts: the main part, and a "worker" that reads the PDF in the background so
+// the page doesn't freeze. It's big, so we only load it the first time it's needed.
+let pdfjsLoading = null;
+function loadPdfJs() {
+  if (!pdfjsLoading) {
+    pdfjsLoading = (async () => {
+      let mainUrl, workerUrl;
+      const inlineMain = document.getElementById("inline-pdfjs");
+      if (inlineMain) {
+        // Single-file version: the code is stored inside this page, so turn it into a temporary "file"
+        const asFile = (element) => URL.createObjectURL(new Blob([element.textContent], { type: "text/javascript" }));
+        mainUrl = asFile(inlineMain);
+        workerUrl = asFile(document.getElementById("inline-pdfjs-worker"));
+      } else {
+        // Normal version: the files are in the lib/pdfjs folder
+        mainUrl = new URL("lib/pdfjs/pdf.min.mjs", location.href).href;
+        workerUrl = new URL("lib/pdfjs/pdf.worker.min.mjs", location.href).href;
+      }
+      const pdfjs = await import(mainUrl);
+      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+      return pdfjs;
+    })();
+    pdfjsLoading.catch(() => { pdfjsLoading = null; }); // if it failed, try again next time
+  }
+  return pdfjsLoading;
+}
+
+// pdf.js asks for a few helper files: decoders for scanned pages (JBIG2/fax and JPEG 2000 pictures)
+// and the Symbol/Dingbats fonts (used for checkmarks in forms). This hands them over.
+const helperFolders = { wasmUrl: "wasm/", standardFontDataUrl: "standard_fonts/" };
+class HelperFiles {
+  async fetch({ kind, filename }) {
+    const folder = helperFolders[kind];
+    if (!folder) throw new Error("Not included: " + filename);
+    // Single-file version: stored inside the page as text (base64)
+    const inline = [...document.querySelectorAll("script[data-helper]")].find((el) => el.dataset.helper === folder + filename);
+    if (inline) return Uint8Array.from(atob(inline.textContent.trim()), (c) => c.charCodeAt(0));
+    // Normal version: read it from lib/pdfjs
+    const response = await fetch("lib/pdfjs/" + folder + filename);
+    if (!response.ok) throw new Error("Missing " + filename);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+}
+
+// Browsers can't make enormous pictures (phones especially), so giant pages get shrunk to fit these
+const MAX_PIXELS = 16000000;
+const MAX_SIDE = 16000;
+
+// Draw the chosen pages of a PDF as pictures, one at a time.
+// For each page, beforePage() runs first (to update the progress message),
+// then gotPicture(blob, pageIndex, pageCount) receives the finished picture.
+async function pdfToPictures(file, type, quality, beforePage, gotPicture) {
+  const info = fileInfo.get(file);
+  const pdfjs = await loadPdfJs();
+  const loading = pdfjs.getDocument({
+    data: new Uint8Array(await file.arrayBuffer()),
+    password: info.password || undefined, // copy-protected PDFs open by themselves
+    BinaryDataFactory: HelperFiles,
+    useWorkerFetch: false, // ask HelperFiles for helper files
+    verbosity: 0,          // only report real errors
+  });
+  try {
+    const pdf = await loading.promise;
+    const pageCount = pdf.numPages;
+    for (const index of parsePageRange(info.pageRange, pageCount)) {
+      beforePage();
+      const page = await pdf.getPage(index + 1); // pdf.js counts pages from 1
+      const rotation = (page.rotate + info.rotation) % 360; // the page's own turn plus yours
+
+      // Sharpness is in "dots per inch"; PDF sizes are in points (72 per inch)
+      const pageSize = page.getViewport({ scale: 1, rotation });
+      const scale = Math.min(
+        Number(sharpnessSelect.value) / 72,
+        Math.sqrt(MAX_PIXELS / (pageSize.width * pageSize.height)),
+        MAX_SIDE / pageSize.width,
+        MAX_SIDE / pageSize.height
+      );
+      const viewport = page.getViewport({ scale, rotation });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.floor(viewport.width));
+      canvas.height = Math.max(1, Math.floor(viewport.height));
+      await page.render({ canvasContext: canvas.getContext("2d"), viewport, background: "#ffffff" }).promise;
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+      canvas.width = canvas.height = 0; // free the memory straight away
+      page.cleanup();
+      if (blob === null) throw new Error("The browser could not save this page as a picture.");
+      await gotPicture(blob, index, pageCount);
+    }
+  } finally {
+    await loading.destroy(); // close the PDF and stop its background worker
+  }
+}

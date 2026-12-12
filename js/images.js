@@ -1,0 +1,115 @@
+// Working with JPG and PNG pictures: straightening, turning, and putting them on PDF pages.
+// (All the js/ files share one set of names; index.html loads them in order.)
+
+// ---------- Working with images ----------
+
+// Is this file's data a PNG? (Every PNG starts with the same 4 bytes.) Otherwise we treat it as a JPG.
+function looksLikePng(bytes) {
+  return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+}
+
+// Phone photos are often stored sideways, with a hidden note ("EXIF orientation") saying how to turn them.
+// This reads that note from a JPG. It returns 1 to 8, where 1 means "already upright".
+function jpegOrientation(bytes) {
+  try {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (view.getUint16(0) !== 0xffd8) return 1;               // not a JPG
+    let position = 2;
+    while (position + 4 <= view.byteLength) {
+      const marker = view.getUint16(position);
+      const length = view.getUint16(position + 2);
+      if (marker === 0xffe1 && view.getUint32(position + 4) === 0x45786966) { // "Exif" section
+        const tiff = position + 10;
+        const little = view.getUint16(tiff) === 0x4949;       // "II" means little-endian numbers
+        const directory = tiff + view.getUint32(tiff + 4, little);
+        const count = view.getUint16(directory, little);
+        for (let i = 0; i < count; i++) {
+          const entry = directory + 2 + i * 12;
+          if (view.getUint16(entry, little) === 0x0112) return view.getUint16(entry + 8, little);
+        }
+        return 1;
+      }
+      if ((marker & 0xff00) !== 0xff00 || marker === 0xffda) return 1; // reached the picture itself
+      position += 2 + length;
+    }
+  } catch (error) {
+    // a damaged note: just treat the photo as upright
+  }
+  return 1;
+}
+
+// Redraw an image on an invisible canvas, turned clockwise by `rotation` degrees, and save it.
+// The browser applies a phone photo's hidden "turn me" note as it draws, so this also straightens sideways photos.
+// type is "image/png" or "image/jpeg"; quality (0 to 1) only matters for JPG.
+async function renderImage(file, rotation, type, quality, whiteBackground) {
+  const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const sideways = rotation === 90 || rotation === 270;
+  const canvas = document.createElement("canvas");
+  canvas.width = sideways ? picture.height : picture.width;
+  canvas.height = sideways ? picture.width : picture.height;
+  const context = canvas.getContext("2d");
+  if (whiteBackground) {
+    // JPG can't be see-through, so paint white behind the picture first
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  // Turn around the middle of the canvas, then draw the picture centered
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.rotate((rotation * Math.PI) / 180);
+  context.drawImage(picture, -picture.width / 2, -picture.height / 2);
+  picture.close();
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+  if (blob === null) throw new Error("The browser could not save this image.");
+  return blob;
+}
+
+// Put an image into a PDF document and return it, ready to be drawn on a page.
+// JPGs and PNGs that need no changes go in untouched (no quality lost).
+async function embedImage(doc, file, rotation) {
+  const data = new Uint8Array(await file.arrayBuffer());
+  if (looksLikePng(data)) {
+    if (rotation === 0) return doc.embedPng(data);
+    const turned = await renderImage(file, rotation, "image/png", 1, false);
+    return doc.embedPng(new Uint8Array(await turned.arrayBuffer()));
+  }
+  if (rotation === 0 && jpegOrientation(data) <= 1) return doc.embedJpg(data);
+  // Sideways phone photo or turned by you: redraw it, then save as a fresh JPG
+  const fixed = await renderImage(file, rotation, "image/jpeg", 0.92, true);
+  return doc.embedJpg(new Uint8Array(await fixed.arrayBuffer()));
+}
+
+// Put one image on its own new page in a PDF.
+// PDF sizes are in "points": 72 points = 1 inch.
+function addImagePage(doc, image) {
+  const choice = pageSizeSelect.value;
+
+  if (choice === "image") {
+    // The page is exactly the size of the picture
+    const page = doc.addPage([image.width, image.height]);
+    page.drawImage(image, { x: 0, y: 0, width: image.width, height: image.height });
+    return;
+  }
+
+  // Standard page, turned sideways for wide pictures so they fill more of it
+  const [short, long] = choice === "a4" ? [595.28, 841.89] : [612, 792];
+  const wide = image.width > image.height;
+  const pageWidth = wide ? long : short;
+  const pageHeight = wide ? short : long;
+
+  // Shrink or grow the picture to fit inside the margins, keeping its proportions
+  const margin = 36; // half an inch
+  const scale = Math.min(
+    (pageWidth - 2 * margin) / image.width,
+    (pageHeight - 2 * margin) / image.height
+  );
+  const width = image.width * scale;
+  const height = image.height * scale;
+
+  const page = doc.addPage([pageWidth, pageHeight]);
+  page.drawImage(image, {
+    x: (pageWidth - width) / 2,   // centered
+    y: (pageHeight - height) / 2,
+    width,
+    height,
+  });
+}
