@@ -1,7 +1,7 @@
 // Adding files: the file picker, and dropping files anywhere on the page.
 // (All the js/ files share one set of names; index.html loads them in order.)
 
-// Add files to our list (skipping anything that isn't a PDF, JPG or PNG)
+// Add files to our list (skipping anything that isn't a PDF or a picture we can read)
 function addFiles(newFiles) {
   const skipped = [];
   for (const file of newFiles) {
@@ -18,7 +18,8 @@ function addFiles(newFiles) {
     inspectFile(file);
   }
   if (skipped.length > 0) {
-    setStatus("Skipped (only PDF, JPG and PNG files work): " + skipped.join(", "), true);
+    setStatus("Skipped " + skipped.join(", ") + ": only PDFs and pictures (JPG, PNG, WebP, GIF, BMP) can be added. " +
+      "Save " + (skipped.length === 1 ? "it" : "them") + " as one of those first, then add again.", true);
   } else {
     setStatus("");
   }
@@ -68,4 +69,37 @@ document.addEventListener("drop", (event) => {
   dragDepth = 0;
   dropzone.classList.remove("dragging");
   addFiles(event.dataTransfer.files);
+});
+
+// ---------- Pasting with Ctrl+V (or ⌘V on a Mac) ----------
+
+// Show the right keys in the drop area's hint
+if (/Mac|iPhone|iPad/.test(navigator.platform)) document.getElementById("pasteKeys").textContent = "⌘V";
+
+// Pasted screenshots have no real name (browsers call them "image.png"), so we number them
+let pastedCount = 0;
+const pictureExtensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/bmp": "bmp" };
+
+// Give a pasted file a friendly name if it doesn't have a real one: "Pasted image 1.png", "Pasted image 2.png"...
+function namePastedFile(file) {
+  const hasNoRealName = file.name === "" || /^image\.\w+$/i.test(file.name);
+  const extension = pictureExtensions[file.type];
+  if (!hasNoRealName || !extension) return file; // a copied file keeps its own name
+  pastedCount++;
+  return new File([file], "Pasted image " + pastedCount + "." + extension, { type: file.type, lastModified: file.lastModified });
+}
+
+// Pasting anywhere on the page adds the copied pictures or files to the list.
+// When you're typing in a box (like "Save as"), pasting works normally instead.
+document.addEventListener("paste", (event) => {
+  if (typingInTextBox() || !event.clipboardData) return;
+  let pasted = [...event.clipboardData.files];
+  if (pasted.length === 0) {
+    // Some browsers only list pasted files as "items"
+    pasted = [...event.clipboardData.items].filter((item) => item.kind === "file").map((item) => item.getAsFile());
+  }
+  pasted = pasted.filter((file) => file !== null);
+  if (pasted.length === 0) return; // just text was pasted: nothing for us to do
+  event.preventDefault();
+  addFiles(pasted.map(namePastedFile));
 });

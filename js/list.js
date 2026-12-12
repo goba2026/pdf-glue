@@ -113,7 +113,7 @@ function showList() {
   if (selectedFiles.length === 0) {
     const hint = document.createElement("li");
     hint.className = "empty";
-    hint.textContent = "No files yet. Add PDFs or images (JPG, PNG) to get started.";
+    hint.textContent = "No files yet. Add PDFs or images (JPG, PNG, WebP, GIF, BMP) to get started.";
     fileList.append(hint);
   }
 
@@ -236,8 +236,10 @@ function makeButton(symbol, tooltip, onClick) {
 // Take the file out of the list
 function removeFile(index) {
   const [removed] = selectedFiles.splice(index, 1); // splice(where, how many) deletes items
+  const info = fileInfo.get(removed);
   fileInfo.delete(removed);
   showList();
+  offerUndo([{ file: removed, info, index }], "Removed " + removed.name); // see js/undo.js
 }
 
 // Swap a file with its neighbor: direction is -1 (up) or 1 (down)
@@ -256,10 +258,13 @@ function rotateFile(index) {
 
 // Empty the list (this only clears the page's list; your files on disk are untouched)
 clearButton.addEventListener("click", () => {
+  // Remember every file, what we knew about it and where it was, so Undo can put them back
+  const removed = selectedFiles.map((file, index) => ({ file, info: fileInfo.get(file), index }));
   selectedFiles = [];
-  fileInfo.clear(); // forget the page counts and any passwords too
+  fileInfo.clear(); // forget the page counts and any passwords too (Undo keeps them for a few seconds)
   setStatus("");
   showList();
+  offerUndo(removed, removed.length === 1 ? "Removed " + removed[0].file.name : "Cleared " + removed.length + " files");
 });
 
 // Sort by file name. numeric: true puts "file2" before "file10", the way people expect.

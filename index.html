@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PDF Glue</title>
-  <meta name="description" content="Combine PDFs and images into one PDF, split PDFs, or convert JPG and PNG. Everything happens in your browser. Nothing is uploaded.">
+  <meta name="description" content="Combine PDFs and images into one PDF, split PDFs, or convert pictures (JPG, PNG, WebP, GIF, BMP). Everything happens in your browser. Nothing is uploaded.">
   <meta name="theme-color" content="#2563eb">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📎%3C/text%3E%3C/svg%3E">
 
@@ -23,13 +23,21 @@
 
   <!-- The drop area. Clicking it (or pressing Enter on it) opens the normal file picker too. -->
   <div class="dropzone" id="dropzone" role="button" tabindex="0">
-    <span class="desktop-only">Drag PDFs or images (JPG, PNG) here, or click to choose them</span>
-    <span class="touch-only">Tap to choose PDFs or images (JPG, PNG)</span>
+    <span class="desktop-only">Drag PDFs or images (JPG, PNG, WebP, GIF, BMP) here, or click to choose them
+      <span class="paste-hint">You can also paste a screenshot or copied files with <kbd id="pasteKeys">Ctrl+V</kbd></span></span>
+    <span class="touch-only">Tap to choose PDFs or images (JPG, PNG, WebP, GIF, BMP)</span>
   </div>
-  <!-- hidden; multiple = allow several files; accept = only show PDFs, JPGs and PNGs -->
-  <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple hidden>
+  <!-- hidden; multiple = allow several files; accept = only show PDFs and the pictures we can read -->
+  <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp" multiple hidden>
 
   <ul id="fileList"></ul>
+
+  <!-- The "Removed report.pdf · Undo" bar (see js/undo.js). It's always here but empty until needed,
+       so screen readers notice when a message appears in it. -->
+  <div id="undoBar" class="undo-bar">
+    <span id="undoMessage" role="status" aria-live="polite"></span>
+    <button id="undoButton" type="button" hidden>Undo</button>
+  </div>
 
   <p class="setting">
     <label for="outputFormat">Output:</label>
@@ -100,8 +108,10 @@
   <script src="js/images.js"></script>
   <script src="js/pdfs.js"></script>
   <script src="js/list.js"></script>
+  <script src="js/undo.js"></script>
   <script src="js/adding.js"></script>
   <script src="js/outputs.js"></script>
+  <script src="js/settings.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

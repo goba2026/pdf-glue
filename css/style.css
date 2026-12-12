@@ -15,6 +15,9 @@
   --faint: #9ca3af;
   --error: #b91c1c;
   --error-bg: #fee2e2;
+  --toast-bg: #1f2a37;      /* the Undo bar: dark in light mode... */
+  --toast-text: #ffffff;
+  --toast-accent: #93c5fd;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -28,6 +31,9 @@
     --faint: #64748b;
     --error: #fca5a5;
     --error-bg: #450a0a;
+    --toast-bg: #e5e7eb;    /* ...and light in dark mode, so it stands out */
+    --toast-text: #0f172a;
+    --toast-accent: #1d4ed8;
   }
 }
 
@@ -59,6 +65,8 @@ h1 { color: var(--accent-text); }
   cursor: pointer;
 }
 .dropzone.dragging { background: var(--accent-soft); border-color: var(--accent); }
+.dropzone .paste-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 0.85em; }
+kbd { font-family: inherit; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
 .touch-only { display: none; }
 @media (hover: none) {
   .desktop-only { display: none; }
@@ -142,6 +150,46 @@ button:focus-visible, input:focus-visible, select:focus-visible, .dropzone:focus
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
+
+/* The "Removed report.pdf · Undo" bar, floating at the bottom of the screen.
+   It's always on the page (so screen readers notice new messages) but empty and invisible until needed. */
+.undo-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 10;
+  pointer-events: none; /* while invisible, don't block clicks on the page underneath */
+}
+.undo-bar.showing {
+  background: var(--toast-bg);
+  color: var(--toast-text);
+  border-radius: 10px;
+  padding: 4px 6px 4px 16px;
+  min-height: 36px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+}
+#undoMessage {
+  min-width: 0;
+  padding: 6px 10px 6px 0;
+  overflow: hidden;           /* a very long file name ends in "..." instead of running off the screen */
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#undoButton {
+  background: transparent;
+  color: var(--toast-accent);
+  font-weight: 600;
+  padding: 6px 12px;
+}
+#undoButton:focus-visible { outline-color: var(--toast-accent); outline-offset: -2px; }
 
 #status.error { color: var(--error); background: var(--error-bg); border-radius: 8px; padding: 10px 14px; }
 footer { margin-top: 32px; color: var(--muted); font-size: 0.8em; }

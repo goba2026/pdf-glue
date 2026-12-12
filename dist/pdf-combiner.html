@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PDF Glue</title>
-  <meta name="description" content="Combine PDFs and images into one PDF, split PDFs, or convert JPG and PNG. Everything happens in your browser. Nothing is uploaded.">
+  <meta name="description" content="Combine PDFs and images into one PDF, split PDFs, or convert pictures (JPG, PNG, WebP, GIF, BMP). Everything happens in your browser. Nothing is uploaded.">
   <meta name="theme-color" content="#2563eb">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📎%3C/text%3E%3C/svg%3E">
 
@@ -28,6 +28,9 @@
   --faint: #9ca3af;
   --error: #b91c1c;
   --error-bg: #fee2e2;
+  --toast-bg: #1f2a37;      /* the Undo bar: dark in light mode... */
+  --toast-text: #ffffff;
+  --toast-accent: #93c5fd;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -41,6 +44,9 @@
     --faint: #64748b;
     --error: #fca5a5;
     --error-bg: #450a0a;
+    --toast-bg: #e5e7eb;    /* ...and light in dark mode, so it stands out */
+    --toast-text: #0f172a;
+    --toast-accent: #1d4ed8;
   }
 }
 
@@ -72,6 +78,8 @@ h1 { color: var(--accent-text); }
   cursor: pointer;
 }
 .dropzone.dragging { background: var(--accent-soft); border-color: var(--accent); }
+.dropzone .paste-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 0.85em; }
+kbd { font-family: inherit; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
 .touch-only { display: none; }
 @media (hover: none) {
   .desktop-only { display: none; }
@@ -156,6 +164,46 @@ button:focus-visible, input:focus-visible, select:focus-visible, .dropzone:focus
   outline-offset: 2px;
 }
 
+/* The "Removed report.pdf · Undo" bar, floating at the bottom of the screen.
+   It's always on the page (so screen readers notice new messages) but empty and invisible until needed. */
+.undo-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 10;
+  pointer-events: none; /* while invisible, don't block clicks on the page underneath */
+}
+.undo-bar.showing {
+  background: var(--toast-bg);
+  color: var(--toast-text);
+  border-radius: 10px;
+  padding: 4px 6px 4px 16px;
+  min-height: 36px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+}
+#undoMessage {
+  min-width: 0;
+  padding: 6px 10px 6px 0;
+  overflow: hidden;           /* a very long file name ends in "..." instead of running off the screen */
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#undoButton {
+  background: transparent;
+  color: var(--toast-accent);
+  font-weight: 600;
+  padding: 6px 12px;
+}
+#undoButton:focus-visible { outline-color: var(--toast-accent); outline-offset: -2px; }
+
 #status.error { color: var(--error); background: var(--error-bg); border-radius: 8px; padding: 10px 14px; }
 footer { margin-top: 32px; color: var(--muted); font-size: 0.8em; }
 footer a { color: inherit; }
@@ -187,13 +235,21 @@ footer a { color: inherit; }
 
   <!-- The drop area. Clicking it (or pressing Enter on it) opens the normal file picker too. -->
   <div class="dropzone" id="dropzone" role="button" tabindex="0">
-    <span class="desktop-only">Drag PDFs or images (JPG, PNG) here, or click to choose them</span>
-    <span class="touch-only">Tap to choose PDFs or images (JPG, PNG)</span>
+    <span class="desktop-only">Drag PDFs or images (JPG, PNG, WebP, GIF, BMP) here, or click to choose them
+      <span class="paste-hint">You can also paste a screenshot or copied files with <kbd id="pasteKeys">Ctrl+V</kbd></span></span>
+    <span class="touch-only">Tap to choose PDFs or images (JPG, PNG, WebP, GIF, BMP)</span>
   </div>
-  <!-- hidden; multiple = allow several files; accept = only show PDFs, JPGs and PNGs -->
-  <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png" multiple hidden>
+  <!-- hidden; multiple = allow several files; accept = only show PDFs and the pictures we can read -->
+  <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp" multiple hidden>
 
   <ul id="fileList"></ul>
+
+  <!-- The "Removed report.pdf · Undo" bar (see js/undo.js). It's always here but empty until needed,
+       so screen readers notice when a message appears in it. -->
+  <div id="undoBar" class="undo-bar">
+    <span id="undoMessage" role="status" aria-live="polite"></span>
+    <button id="undoButton" type="button" hidden>Undo</button>
+  </div>
 
   <p class="setting">
     <label for="outputFormat">Output:</label>
@@ -910,12 +966,25 @@ function setStatus(text, isError = false) {
   status.className = isError ? "error" : "";
 }
 
+// The kinds of pictures we accept. Browsers can show all of these; WebP, GIF and BMP are
+// redrawn as PNG or JPG when they go into a PDF (see embedImage in js/images.js).
+const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/x-ms-bmp"];
+
 // Is this file a PDF, an image we support, or something else (null)?
 function fileKind(file) {
   const name = file.name.toLowerCase();
   if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
-  if (file.type === "image/jpeg" || file.type === "image/png" || /\.(jpe?g|png)$/.test(name)) return "image";
+  if (PICTURE_TYPES.includes(file.type) || /\.(jpe?g|png|webp|gif|bmp)$/.test(name)) return "image";
   return null;
+}
+
+// Is the cursor in a box you type into? (Then Ctrl+V and Ctrl+Z should do their normal thing.)
+function typingInTextBox() {
+  const element = document.activeElement;
+  if (!element) return false;
+  if (element.isContentEditable || element.tagName === "TEXTAREA") return true;
+  // Sliders, checkboxes and buttons are inputs too, but you can't type in them
+  return element.tagName === "INPUT" && !["range", "checkbox", "radio", "button", "file"].includes(element.type);
 }
 
 // Are we making pictures (PNG or JPG output)?
@@ -1020,14 +1089,42 @@ function parsePageRange(text, total) {
 </script>
   <script>
 /* js/images.js */
-// Working with JPG and PNG pictures: straightening, turning, and putting them on PDF pages.
+// Working with pictures (JPG, PNG, WebP, GIF, BMP): straightening, turning, and putting them on PDF pages.
 // (All the js/ files share one set of names; index.html loads them in order.)
 
 // ---------- Working with images ----------
 
-// Is this file's data a PNG? (Every PNG starts with the same 4 bytes.) Otherwise we treat it as a JPG.
+// Is this file's data a PNG? (Every PNG starts with the same 4 bytes.)
 function looksLikePng(bytes) {
   return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+}
+
+// Is it a JPG? (Every JPG starts with the bytes FF D8 FF.)
+function looksLikeJpg(bytes) {
+  return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+}
+
+// Is it a WebP? (They start with "RIFF", then 4 bytes of size, then "WEBP".)
+function looksLikeWebp(bytes) {
+  return String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+}
+
+// Does a picture have any see-through (transparent) parts? The browser draws it on an
+// invisible canvas, and we look at the "alpha" (how solid it is) of every pixel.
+async function hasSeeThroughParts(file) {
+  const picture = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = picture.width;
+  canvas.height = picture.height;
+  const context = canvas.getContext("2d");
+  context.drawImage(picture, 0, 0);
+  picture.close();
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data; // red, green, blue, alpha, red, ...
+  canvas.width = canvas.height = 0; // free the memory
+  for (let i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] < 255) return true;
+  }
+  return false;
 }
 
 // Phone photos are often stored sideways, with a hidden note ("EXIF orientation") saying how to turn them.
@@ -1094,10 +1191,21 @@ async function embedImage(doc, file, rotation) {
     const turned = await renderImage(file, rotation, "image/png", 1, false);
     return doc.embedPng(new Uint8Array(await turned.arrayBuffer()));
   }
-  if (rotation === 0 && jpegOrientation(data) <= 1) return doc.embedJpg(data);
-  // Sideways phone photo or turned by you: redraw it, then save as a fresh JPG
-  const fixed = await renderImage(file, rotation, "image/jpeg", 0.92, true);
-  return doc.embedJpg(new Uint8Array(await fixed.arrayBuffer()));
+  if (looksLikeJpg(data)) {
+    if (rotation === 0 && jpegOrientation(data) <= 1) return doc.embedJpg(data);
+    // Sideways phone photo or turned by you: redraw it, then save as a fresh JPG
+    const fixed = await renderImage(file, rotation, "image/jpeg", 0.92, true);
+    return doc.embedJpg(new Uint8Array(await fixed.arrayBuffer()));
+  }
+  // WebP, GIF and BMP: the PDF library can't read these, so the browser redraws them as a PNG
+  // (sharp, keeps see-through parts). (An animated GIF gives its first picture.)
+  // WebP pictures are usually photos, so a solid one becomes a JPG instead: much smaller, and looks the same.
+  if (looksLikeWebp(data) && !(await hasSeeThroughParts(file))) {
+    const photo = await renderImage(file, rotation, "image/jpeg", 0.92, true);
+    return doc.embedJpg(new Uint8Array(await photo.arrayBuffer()));
+  }
+  const redrawn = await renderImage(file, rotation, "image/png", 1, false);
+  return doc.embedPng(new Uint8Array(await redrawn.arrayBuffer()));
 }
 
 // Put one image on its own new page in a PDF.
@@ -1387,7 +1495,7 @@ function showList() {
   if (selectedFiles.length === 0) {
     const hint = document.createElement("li");
     hint.className = "empty";
-    hint.textContent = "No files yet. Add PDFs or images (JPG, PNG) to get started.";
+    hint.textContent = "No files yet. Add PDFs or images (JPG, PNG, WebP, GIF, BMP) to get started.";
     fileList.append(hint);
   }
 
@@ -1510,8 +1618,10 @@ function makeButton(symbol, tooltip, onClick) {
 // Take the file out of the list
 function removeFile(index) {
   const [removed] = selectedFiles.splice(index, 1); // splice(where, how many) deletes items
+  const info = fileInfo.get(removed);
   fileInfo.delete(removed);
   showList();
+  offerUndo([{ file: removed, info, index }], "Removed " + removed.name); // see js/undo.js
 }
 
 // Swap a file with its neighbor: direction is -1 (up) or 1 (down)
@@ -1530,10 +1640,13 @@ function rotateFile(index) {
 
 // Empty the list (this only clears the page's list; your files on disk are untouched)
 clearButton.addEventListener("click", () => {
+  // Remember every file, what we knew about it and where it was, so Undo can put them back
+  const removed = selectedFiles.map((file, index) => ({ file, info: fileInfo.get(file), index }));
   selectedFiles = [];
-  fileInfo.clear(); // forget the page counts and any passwords too
+  fileInfo.clear(); // forget the page counts and any passwords too (Undo keeps them for a few seconds)
   setStatus("");
   showList();
+  offerUndo(removed, removed.length === 1 ? "Removed " + removed[0].file.name : "Cleared " + removed.length + " files");
 });
 
 // Sort by file name. numeric: true puts "file2" before "file10", the way people expect.
@@ -1545,11 +1658,89 @@ sortButton.addEventListener("click", () => {
 // Clicking the drop area (or pressing Enter or Space on it) opens the file picker
 </script>
   <script>
+/* js/undo.js */
+// Undo for Remove (✕) and Clear all: a small bar at the bottom says "Removed report.pdf" with an Undo button.
+// (All the js/ files share one set of names; index.html loads them in order.)
+
+const undoBar = document.getElementById("undoBar");
+const undoMessage = document.getElementById("undoMessage");
+const undoButton = document.getElementById("undoButton");
+
+// What the last Remove or Clear all took away, so Undo can put it back (null when there's nothing to undo).
+// It's a list of { file, info, index }: the file, everything we knew about it
+// (password, pages, turn, tiny picture...), and where it was in the list.
+let lastRemoved = null;
+let undoTimer = null;
+
+// Show a message in the bar for some seconds, with or without the Undo button
+function showUndoBar(message, withButton, seconds) {
+  undoMessage.textContent = message; // the message area is "polite": screen readers read it out
+  undoButton.hidden = !withButton;
+  undoBar.classList.add("showing");
+  hideUndoBarLater(seconds);
+}
+
+function hideUndoBarLater(seconds) {
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndoBar, seconds * 1000);
+}
+
+// Hide the bar. After that, the removed files are forgotten for good.
+function hideUndoBar() {
+  clearTimeout(undoTimer);
+  lastRemoved = null;
+  undoMessage.textContent = "";
+  undoButton.hidden = true;
+  undoBar.classList.remove("showing");
+}
+
+// Called (from js/list.js) after files are taken out of the list. Only the latest one can be undone.
+function offerUndo(removed, message) {
+  lastRemoved = removed;
+  showUndoBar(message, true, 8);
+}
+
+// Put the removed files back where they were, with everything they had
+function undoRemove() {
+  if (!lastRemoved) return;
+  const removed = lastRemoved;
+  lastRemoved = null;
+  // From the top of the list down, each file goes back into its old spot
+  // (or at the end, if the list is shorter now)
+  for (const { file, info, index } of removed) {
+    selectedFiles.splice(Math.min(index, selectedFiles.length), 0, file);
+    fileInfo.set(file, info);
+  }
+  showList();
+  showUndoBar(removed.length === 1 ? removed[0].file.name + " is back" : removed.length + " files are back", false, 3);
+}
+
+undoButton.addEventListener("click", undoRemove);
+
+// Ctrl+Z (⌘Z on a Mac) also undoes, unless you're typing in a box (then it undoes your typing)
+document.addEventListener("keydown", (event) => {
+  const undoKeys = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z";
+  if (undoKeys && lastRemoved && !typingInTextBox()) {
+    event.preventDefault();
+    undoRemove();
+  }
+});
+
+// Keep the bar up while the mouse is over it or you've tabbed to the Undo button
+undoBar.addEventListener("mouseenter", () => clearTimeout(undoTimer));
+undoBar.addEventListener("focusin", () => clearTimeout(undoTimer));
+const keepGoing = () => {
+  if (undoBar.classList.contains("showing")) hideUndoBarLater(4);
+};
+undoBar.addEventListener("mouseleave", keepGoing);
+undoBar.addEventListener("focusout", keepGoing);
+</script>
+  <script>
 /* js/adding.js */
 // Adding files: the file picker, and dropping files anywhere on the page.
 // (All the js/ files share one set of names; index.html loads them in order.)
 
-// Add files to our list (skipping anything that isn't a PDF, JPG or PNG)
+// Add files to our list (skipping anything that isn't a PDF or a picture we can read)
 function addFiles(newFiles) {
   const skipped = [];
   for (const file of newFiles) {
@@ -1566,7 +1757,8 @@ function addFiles(newFiles) {
     inspectFile(file);
   }
   if (skipped.length > 0) {
-    setStatus("Skipped (only PDF, JPG and PNG files work): " + skipped.join(", "), true);
+    setStatus("Skipped " + skipped.join(", ") + ": only PDFs and pictures (JPG, PNG, WebP, GIF, BMP) can be added. " +
+      "Save " + (skipped.length === 1 ? "it" : "them") + " as one of those first, then add again.", true);
   } else {
     setStatus("");
   }
@@ -1616,6 +1808,39 @@ document.addEventListener("drop", (event) => {
   dragDepth = 0;
   dropzone.classList.remove("dragging");
   addFiles(event.dataTransfer.files);
+});
+
+// ---------- Pasting with Ctrl+V (or ⌘V on a Mac) ----------
+
+// Show the right keys in the drop area's hint
+if (/Mac|iPhone|iPad/.test(navigator.platform)) document.getElementById("pasteKeys").textContent = "⌘V";
+
+// Pasted screenshots have no real name (browsers call them "image.png"), so we number them
+let pastedCount = 0;
+const pictureExtensions = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif", "image/bmp": "bmp" };
+
+// Give a pasted file a friendly name if it doesn't have a real one: "Pasted image 1.png", "Pasted image 2.png"...
+function namePastedFile(file) {
+  const hasNoRealName = file.name === "" || /^image\.\w+$/i.test(file.name);
+  const extension = pictureExtensions[file.type];
+  if (!hasNoRealName || !extension) return file; // a copied file keeps its own name
+  pastedCount++;
+  return new File([file], "Pasted image " + pastedCount + "." + extension, { type: file.type, lastModified: file.lastModified });
+}
+
+// Pasting anywhere on the page adds the copied pictures or files to the list.
+// When you're typing in a box (like "Save as"), pasting works normally instead.
+document.addEventListener("paste", (event) => {
+  if (typingInTextBox() || !event.clipboardData) return;
+  let pasted = [...event.clipboardData.files];
+  if (pasted.length === 0) {
+    // Some browsers only list pasted files as "items"
+    pasted = [...event.clipboardData.items].filter((item) => item.kind === "file").map((item) => item.getAsFile());
+  }
+  pasted = pasted.filter((file) => file !== null);
+  if (pasted.length === 0) return; // just text was pasted: nothing for us to do
+  event.preventDefault();
+  addFiles(pasted.map(namePastedFile));
 });
 </script>
   <script>
@@ -1808,6 +2033,70 @@ async function convertImages() {
 }
 </script>
   <script>
+/* js/settings.js */
+// Remembering your settings (Output, page size, JPG quality, sharpness) for your next visit.
+// They're kept in this browser's "localStorage", a small notebook each website gets on your computer.
+// Files, file names, passwords and the "Save as" name are never stored.
+// (All the js/ files share one set of names; index.html loads them in order.)
+
+// The settings to remember, by the id of their control on the page.
+// To remember another setting, add its id here. (Never add anything private.)
+const REMEMBERED_SETTINGS = ["outputFormat", "pageSizeSelect", "qualityRange", "sharpnessSelect"];
+const SETTINGS_KEY = "pdfGlueSettings";
+
+// Read a control's value: checkboxes are true/false, everything else is text
+function settingValue(control) {
+  return control.type === "checkbox" ? control.checked : control.value;
+}
+
+// Write down every remembered setting
+function saveSettings() {
+  const values = {};
+  for (const id of REMEMBERED_SETTINGS) {
+    const control = document.getElementById(id);
+    if (control) values[id] = settingValue(control);
+  }
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(values));
+  } catch (error) {
+    // Some browsers don't allow storage (private windows, pages opened from a folder).
+    // That's fine: the page works the same, it just won't remember.
+  }
+}
+
+// Put back the settings from last time. main.js calls this before drawing the page.
+function restoreSettings() {
+  let values;
+  try {
+    values = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+  } catch (error) {
+    return; // no storage, or nothing sensible saved: keep the normal settings
+  }
+  for (const id of REMEMBERED_SETTINGS) {
+    const control = document.getElementById(id);
+    const value = values[id];
+    if (!control || value === undefined) continue;
+    if (control.type === "checkbox") {
+      control.checked = value === true;
+    } else if (control.tagName === "SELECT") {
+      // Only use a saved choice that's still in the list (a newer version might have changed the choices)
+      if ([...control.options].some((option) => option.value === value)) control.value = value;
+    } else {
+      control.value = String(value); // sliders keep the value within their own limits
+    }
+  }
+}
+
+// Save whenever one of them changes
+for (const id of REMEMBERED_SETTINGS) {
+  const control = document.getElementById(id);
+  if (control) {
+    control.addEventListener("change", saveSettings);
+    control.addEventListener("input", saveSettings); // sliders, while you drag them
+  }
+}
+</script>
+  <script>
 /* js/main.js */
 // The output choice and the main button. Loaded last, so everything else is ready.
 // (All the js/ files share one set of names; index.html loads them in order.)
@@ -1867,8 +2156,11 @@ combineButton.addEventListener("click", async () => {
   }
 });
 
-// Draw the list once at the start so the "No files yet" hint shows
-showList();
+// At the start: put back your settings from last time (see js/settings.js), then set up the
+// options to match and draw the list once, so the "No files yet" hint shows
+restoreSettings();
+qualityValue.textContent = qualityRange.value + "%";
+updateOutputOptions();
 </script>
 </body>
 </html>

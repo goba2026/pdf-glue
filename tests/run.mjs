@@ -173,6 +173,8 @@ for (const test of tests) {
   } catch (e) {
     error = e.message;
   } finally {
+    // Forget remembered settings (js/settings.js), so the next test starts with the normal ones
+    if (tab) await tab.run("try { localStorage.clear(); } catch (e) {}").catch(() => {});
     if (tab) await tab.close().catch(() => {});
   }
   const seconds = ((Date.now() - t0) / 1000).toFixed(1);
