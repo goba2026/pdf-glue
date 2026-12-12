@@ -18,6 +18,8 @@ The owner is learning to code: keep code simple, and write comments in plain Eng
   - `undo.js` the "Removed report.pdf · Undo" bar (also Ctrl/Cmd+Z)
   - `adding.js` the file picker, drag-and-drop and pasting (Ctrl/Cmd+V)
   - `outputs.js` combining, splitting, converting, downloading
+  - `pdf-options.js` "More options" for PDF results: make smaller, same page size, page numbers, watermark,
+    bookmarks, lock with a password. `finishPdf(doc)` applies them; outputs.js calls it instead of `doc.save()`
   - `pages.js` PDF thumbnails in the list, and the page view (untick, turn and reorder pages; writes the Pages box and `pageTurns`)
   - `settings.js` remembering settings in localStorage (list of control ids; never files, names or passwords)
   - `main.js` the Output choice and the main button

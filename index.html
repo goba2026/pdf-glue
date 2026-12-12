@@ -113,6 +113,66 @@
     </select>
   </p>
 
+  <!-- Extra choices for PDF results, folded away behind "More options" (see js/pdf-options.js).
+       Only shown for "One PDF" and "Separate PDFs". -->
+  <details class="pdf-options" id="pdfOptions">
+    <summary>More options <span class="summary-hint" id="pdfOptionsSummary"></span></summary>
+
+    <p class="setting">
+      <label for="compressSelect">Make smaller:</label>
+      <select id="compressSelect">
+        <option value="off">Off</option>
+        <option value="gentle">Gentle (keeps text selectable)</option>
+        <option value="strong">Strong (pages become pictures)</option>
+      </select>
+      <span class="hint" id="compressHint"></span>
+    </p>
+
+    <p class="setting">
+      <label for="samePageSizeSelect">Page sizes:</label>
+      <select id="samePageSizeSelect">
+        <option value="keep">Keep each page's size</option>
+        <option value="letter">Make every page US Letter</option>
+        <option value="a4">Make every page A4</option>
+      </select>
+    </p>
+
+    <p class="setting">
+      <label for="pageNumbersSelect">Page numbers:</label>
+      <select id="pageNumbersSelect">
+        <option value="off">Off</option>
+        <option value="center">Bottom center</option>
+        <option value="right">Bottom right</option>
+      </select>
+      <select id="pageNumberStyleSelect" aria-label="How page numbers look" hidden>
+        <option value="plain">1, 2, 3</option>
+        <option value="of">Page 1 of 9</option>
+      </select>
+    </p>
+
+    <p class="setting">
+      <label for="watermarkBox">Watermark:</label>
+      <input type="text" id="watermarkBox" maxlength="40" placeholder="e.g. DRAFT or CONFIDENTIAL" autocomplete="off">
+      <span class="hint" id="watermarkHint">Leave empty for none. Not remembered.</span>
+    </p>
+
+    <p class="setting" id="bookmarksRow">
+      <label class="check"><input type="checkbox" id="bookmarksCheckbox" checked> Add a bookmark for each file</label>
+      <span class="hint">They show in the PDF reader's sidebar, so you can jump to where each file starts.</span>
+    </p>
+
+    <p class="setting">
+      <label class="check"><input type="checkbox" id="lockCheckbox"> Lock with a password</label>
+    </p>
+    <p class="setting" id="lockRow" hidden>
+      <label for="lockPasswordBox">Password:</label>
+      <input type="password" id="lockPasswordBox" autocomplete="new-password" spellcheck="false">
+      <button type="button" class="small" id="lockShowButton" aria-pressed="false">Show</button>
+      <span class="hint">Anyone opening the PDF will need it. It's never stored, so keep it somewhere safe:
+        a forgotten password can't be recovered.</span>
+    </p>
+  </details>
+
   <p class="setting" id="longFormatRow" hidden>
     <label for="longFormatSelect">Picture type:</label>
     <select id="longFormatSelect">
@@ -238,6 +298,7 @@
   <script src="js/adding.js"></script>
   <script src="js/tiles.js"></script>
   <script src="js/outputs.js"></script>
+  <script src="js/pdf-options.js"></script>
   <script src="js/pages.js"></script>
   <script src="js/scan.js"></script>
   <script src="js/settings.js"></script>

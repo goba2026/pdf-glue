@@ -7,7 +7,10 @@
 // To remember another setting, add its id here. (Never add anything private.)
 // The split ranges box (splitRanges) is left out on purpose: ranges fit one particular PDF.
 const REMEMBERED_SETTINGS = ["outputFormat", "pageSizeSelect", "qualityRange", "sharpnessSelect", "longFormatSelect",
-  "splitModeSelect", "splitEvery"];
+  "splitModeSelect", "splitEvery",
+  // The PDF options (js/pdf-options.js). Not the watermark words or the lock: a lock without its password
+  // (which is never stored) would only get in the way next time.
+  "compressSelect", "samePageSizeSelect", "pageNumbersSelect", "pageNumberStyleSelect", "bookmarksCheckbox"];
 const SETTINGS_KEY = "pdfGlueSettings";
 
 // Read a control's value: checkboxes are true/false, everything else is text

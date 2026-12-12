@@ -87,9 +87,12 @@ async function getPdfReaderReady(doneWord) {
 
 // 1. Glue all the PDFs and images into one PDF
 async function combineToPdf() {
+  if (!(await pdfOptionsReady())) return; // the "More options" choices (js/pdf-options.js)
   const combined = await PDFLib.PDFDocument.create(); // a new, empty PDF
   const problems = [];
+  const sources = []; // where each file starts, for bookmarks
   for (const file of selectedFiles) {
+    sources.push({ title: baseNameOf(file), pageIndex: combined.getPageCount() });
     // "try" means: attempt this, and if something goes wrong, jump to "catch"
     try {
       await addFileToDocument(combined, file);
@@ -101,9 +104,10 @@ async function combineToPdf() {
     setStatus("Nothing was combined. " + problems.join(" "), true);
     return;
   }
-  const bytes = await combined.save();
+  const bytes = await finishPdf(combined, sources); // apply the "More options" and save
   download(new Blob([bytes], { type: "application/pdf" }), cleanFileName(outputName.value, ".pdf"));
   setStatus("Done! Your download should start.");
+  showPdfReport(); // e.g. "4.2 MB → 1.1 MB"
 }
 
 // 2. Split: make separate PDFs. Each picture becomes one PDF. Each PDF's chosen pages (its Pages box)
@@ -114,6 +118,7 @@ async function splitToPdfs() {
     setStatus("Nothing was split. " + choiceProblem, true);
     return;
   }
+  if (!(await pdfOptionsReady())) return; // the "More options" choices (js/pdf-options.js)
   const results = [];
   const problems = [];
   const usedNames = new Set();
@@ -124,7 +129,7 @@ async function splitToPdfs() {
       if (info.kind === "image") {
         const doc = await PDFLib.PDFDocument.create();
         await addFileToDocument(doc, file);
-        const bytes = await doc.save();
+        const bytes = await finishPdf(doc);
         results.push({ name: uniqueName(baseName + ".pdf", usedNames), blob: new Blob([bytes], { type: "application/pdf" }) });
       } else {
         const pdf = await openPdf(file);
@@ -137,7 +142,7 @@ async function splitToPdfs() {
         for (const group of groups) {
           const doc = await PDFLib.PDFDocument.create();
           await addPdfPages(doc, pdf, group, info.rotation, info.pageTurns);
-          const bytes = await doc.save();
+          const bytes = await finishPdf(doc);
           const name = splitFileName(baseName, group, total);
           results.push({ name: uniqueName(name, usedNames), blob: new Blob([bytes], { type: "application/pdf" }) });
         }
@@ -147,6 +152,7 @@ async function splitToPdfs() {
     }
   }
   await deliverResults(results, problems, "split");
+  showPdfReport(); // e.g. "4.2 MB → 1.1 MB"
 }
 
 // Before splitting: does the "Split each PDF" choice make sense? Returns what's wrong, or "" if it's fine.
