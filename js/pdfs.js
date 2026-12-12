@@ -11,13 +11,16 @@ async function openPdf(file) {
   return PDFLib.PDFDocument.load(await file.arrayBuffer(), { password });
 }
 
-// Copy the chosen pages (a list of positions) from a PDF into a new document, turning them if asked
-async function addPdfPages(doc, pdf, indexes, rotation) {
+// Copy the chosen pages (a list of positions) from a PDF into a new document, turning them if asked.
+// rotation turns every page (the row's ↻); pageTurns adds turns for single pages (from the page view),
+// like { 2: 90 }. Both go on top of the turn already saved in the page.
+async function addPdfPages(doc, pdf, indexes, rotation, pageTurns = {}) {
   const pages = await doc.copyPages(pdf, indexes);
-  for (const page of pages) {
-    if (rotation) page.setRotation(PDFLib.degrees((page.getRotation().angle + rotation) % 360));
+  pages.forEach((page, i) => {
+    const turn = (rotation + (pageTurns[indexes[i]] || 0)) % 360;
+    if (turn) page.setRotation(PDFLib.degrees((page.getRotation().angle + turn) % 360));
     doc.addPage(page);
-  }
+  });
 }
 
 // Add everything from one file (all its chosen pages, or the picture on a page) to a PDF document
@@ -29,7 +32,7 @@ async function addFileToDocument(doc, file) {
   } else {
     const pdf = await openPdf(file);
     const indexes = parsePageRange(info.pageRange, pdf.getPageCount());
-    await addPdfPages(doc, pdf, indexes, info.rotation);
+    await addPdfPages(doc, pdf, indexes, info.rotation, info.pageTurns);
   }
 }
 
@@ -85,7 +88,8 @@ const MAX_PIXELS = 16000000;
 const MAX_SIDE = 16000;
 
 // Open a PDF with pdf.js and hand over its chosen pages (from the "Pages" box), one at a time.
-// usePage(page, rotation, pageIndex, pageCount) runs for each page; rotation is the page's own turn plus yours.
+// usePage(page, rotation, pageIndex, pageCount) runs for each page; rotation is the page's own turn plus
+// yours (the row's ↻ and that page's ↻ from the page view).
 async function forEachPdfJsPage(file, usePage) {
   const info = fileInfo.get(file);
   const pdfjs = await loadPdfJs();
@@ -101,7 +105,7 @@ async function forEachPdfJsPage(file, usePage) {
     const pageCount = pdf.numPages;
     for (const index of parsePageRange(info.pageRange, pageCount)) {
       const page = await pdf.getPage(index + 1); // pdf.js counts pages from 1
-      const rotation = (page.rotate + info.rotation) % 360;
+      const rotation = (page.rotate + turnForPage(info, index)) % 360;
       await usePage(page, rotation, index, pageCount);
       page.cleanup();
     }

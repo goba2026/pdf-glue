@@ -18,7 +18,7 @@ The owner is learning to code: keep code simple, and write comments in plain Eng
   - `undo.js` the "Removed report.pdf · Undo" bar (also Ctrl/Cmd+Z)
   - `adding.js` the file picker, drag-and-drop and pasting (Ctrl/Cmd+V)
   - `outputs.js` combining, splitting, converting, downloading
-  - `pages.js` PDF thumbnails in the list, and the page view (untick and reorder pages; writes the Pages box)
+  - `pages.js` PDF thumbnails in the list, and the page view (untick, turn and reorder pages; writes the Pages box and `pageTurns`)
   - `settings.js` remembering settings in localStorage (list of control ids; never files, names or passwords)
   - `main.js` the Output choice and the main button
 - `lib/`: third-party libraries, stored locally so the page works offline: `pdf-lib.min.js` (@cantoo/pdf-lib,
