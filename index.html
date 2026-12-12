@@ -42,6 +42,20 @@
   <!-- hidden; multiple = allow several files; accept = only show PDFs and the pictures we can read -->
   <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp" multiple hidden>
 
+  <!-- Scanning paper with the camera: a photo of a page becomes a straight, clean "scan" (see js/scan.js) -->
+  <div class="scan-row">
+    <button id="scanButton" type="button" class="secondary">📷 Scan paper</button>
+    <span class="scan-hint">
+      <span class="desktop-only">Choose a photo of a paper page: it comes out straight and clean, like a scan.</span>
+      <span class="touch-only">Take a photo of a paper page: it comes out straight and clean, like a scan.
+        Or <button id="scanSavedButton" type="button" class="link">choose a saved photo</button>.</span>
+    </span>
+  </div>
+  <!-- capture="environment" asks phones to open the back camera straight away. Computers ignore it
+       and show the normal file picker. The second box is the same without the camera (photo library). -->
+  <input type="file" id="scanInput" accept="image/*" capture="environment" multiple hidden>
+  <input type="file" id="scanSavedInput" accept="image/*" multiple hidden>
+
   <ul id="fileList"></ul>
 
   <!-- The "Removed report.pdf · Undo" bar (see js/undo.js). It's always here but empty until needed,
@@ -128,6 +142,55 @@
     </div>
   </dialog>
 
+  <!-- The scan window (js/scan.js): first place the 4 corners of the page on the photo,
+       then pick how the straightened page looks. -->
+  <dialog id="scanEditor" aria-labelledby="scanTitle" aria-describedby="scanHint">
+    <div class="scan-top">
+      <h2 id="scanTitle">Scan</h2>
+      <button id="scanClose" type="button" class="small secondary" aria-label="Cancel this scan">✕</button>
+    </div>
+    <p class="hint" id="scanHint"></p>
+    <div id="scanStage">
+      <div id="scanFrame" hidden>
+        <canvas id="scanPhoto" aria-hidden="true"></canvas>
+        <!-- The outline of the page, and a dark veil over the rest of the photo -->
+        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+          <path id="scanShade" fill-rule="evenodd"/>
+          <polygon id="scanOutline"/>
+        </svg>
+        <!-- The 4 dots you drag onto the page's corners (or move with the arrow keys) -->
+        <button type="button" class="scan-corner" aria-label="Top-left corner" aria-describedby="scanCornerHelp"></button>
+        <button type="button" class="scan-corner" aria-label="Top-right corner" aria-describedby="scanCornerHelp"></button>
+        <button type="button" class="scan-corner" aria-label="Bottom-right corner" aria-describedby="scanCornerHelp"></button>
+        <button type="button" class="scan-corner" aria-label="Bottom-left corner" aria-describedby="scanCornerHelp"></button>
+      </div>
+      <canvas id="scanMagnifier" width="240" height="240" aria-hidden="true" hidden></canvas>
+      <canvas id="scanPreview" role="img" aria-label="Preview of the straightened page" hidden></canvas>
+    </div>
+    <p id="scanCornerHelp" hidden>Use the arrow keys to move this corner. Hold Shift to move it further.</p>
+    <div id="scanCornerTools" class="buttons">
+      <button id="scanWhole" type="button" class="secondary">Use whole photo</button>
+      <button id="scanReset" type="button" class="secondary">Reset</button>
+      <button id="scanNext" type="button">Next</button>
+    </div>
+    <div id="scanLookTools" hidden>
+      <fieldset class="scan-looks">
+        <legend>Look</legend>
+        <label><input type="radio" name="scanLook" value="original">Original</label>
+        <label><input type="radio" name="scanLook" value="document">Document</label>
+        <label><input type="radio" name="scanLook" value="bw" aria-label="Black and white">B&amp;W</label>
+        <label><input type="radio" name="scanLook" value="gray">Gray</label>
+      </fieldset>
+      <div class="buttons">
+        <button id="scanBack" type="button" class="secondary">← Corners</button>
+        <button id="scanTurn" type="button" class="secondary" aria-label="Turn 90° clockwise">↻ Turn</button>
+        <button id="scanAnother" type="button" class="secondary">Add another page</button>
+        <button id="scanDone" type="button">Done</button>
+      </div>
+    </div>
+    <p id="scanStatus" role="status" aria-live="polite"></p>
+  </dialog>
+
   <footer>
     Everything runs in your browser. Built with the open-source libraries
     <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> and
@@ -156,6 +219,7 @@
   <script src="js/tiles.js"></script>
   <script src="js/outputs.js"></script>
   <script src="js/pages.js"></script>
+  <script src="js/scan.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/main.js"></script>
 </body>
