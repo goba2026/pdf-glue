@@ -17,6 +17,7 @@ The owner is learning to code: keep code simple, and write comments in plain Eng
   - `list.js` the file list UI, Clear all, Sort
   - `adding.js` the file picker and drag-and-drop
   - `outputs.js` combining, splitting, converting, downloading
+  - `pages.js` PDF thumbnails in the list, and the page view (untick and reorder pages; writes the Pages box)
   - `main.js` the Output choice and the main button
 - `lib/`: third-party libraries, stored locally so the page works offline: `pdf-lib.min.js` (@cantoo/pdf-lib,
   can open password-protected PDFs), `fflate.min.js` (zip), `pdfjs/` (Mozilla pdf.js, loaded only when needed).
