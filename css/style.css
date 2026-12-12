@@ -205,6 +205,28 @@ li .extra input.pages { width: 9em; }
 .setting input[type="range"] { width: 160px; }
 .setting .hint { color: var(--muted); font-size: 0.85em; flex-basis: 100%; }
 
+/* "More options" for PDF results (js/pdf-options.js): a folded card under the Save as name */
+.pdf-options {
+  background: var(--card);
+  border-radius: 8px;
+  margin: 12px 0;
+  padding: 0 14px;
+}
+.pdf-options summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.pdf-options[open] { padding-bottom: 4px; }
+.pdf-options[open] summary { border-bottom: 1px solid var(--bg); margin-bottom: 4px; }
+.pdf-options .summary-hint { color: var(--muted); font-weight: normal; font-size: 0.9em; }
+.pdf-options .setting { margin: 10px 0 14px; }
+.pdf-options .hint.warning { color: var(--error); }
+.setting label.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.setting input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.setting input[type="password"], .pdf-options .setting input[type="text"] { width: 200px; }
+
 /* Buttons */
 button {
   background: var(--accent);
@@ -221,7 +243,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 button.small:disabled { opacity: 0.35; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 
-button:focus-visible, input:focus-visible, select:focus-visible, .dropzone:focus-visible, .tile:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible, .dropzone:focus-visible, .tile:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
@@ -331,7 +354,8 @@ footer a { color: inherit; }
 @media (max-width: 560px) {
   body { margin: 16px auto; }
   h1 { font-size: 1.6rem; margin-top: 0; }
-  .setting input[type="text"] { flex: 1; width: auto; min-width: 0; }
+  .setting input[type="text"], .setting input[type="password"] { flex: 1; width: auto; min-width: 0; }
+  .pdf-options .setting input[type="text"], .pdf-options .setting input[type="password"] { flex: 1; width: auto; min-width: 0; }
   .setting select { max-width: 100%; }
   .buttons #combineButton { order: -1; flex: 1 1 100%; }
 }

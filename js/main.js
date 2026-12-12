@@ -30,6 +30,7 @@ function updateOutputOptions() {
     long: "Make one long picture",
   }[mode];
   markChosenTile(); // light up the matching "What do you want to do?" tile (js/tiles.js)
+  updatePdfOptions(); // the "More options" for PDF results (js/pdf-options.js)
   setStatus("");
   showList();
 }
