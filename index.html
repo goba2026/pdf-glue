@@ -38,6 +38,7 @@
       <option value="split">Separate PDFs (one per page or image, in a .zip)</option>
       <option value="png">PNG images (one per picture or PDF page)</option>
       <option value="jpg">JPG images (one per picture or PDF page)</option>
+      <option value="long">One long picture (everything stacked top to bottom)</option>
     </select>
   </p>
 
@@ -53,6 +54,14 @@
       <option value="letter">US Letter</option>
       <option value="a4">A4</option>
       <option value="image">Same size as the image</option>
+    </select>
+  </p>
+
+  <p class="setting" id="longFormatRow" hidden>
+    <label for="longFormatSelect">Picture type:</label>
+    <select id="longFormatSelect">
+      <option value="jpg">JPG (smaller file)</option>
+      <option value="png">PNG (sharpest, bigger file)</option>
     </select>
   </p>
 
