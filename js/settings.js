@@ -1,11 +1,11 @@
-// Remembering your settings (Output, page size, JPG quality, sharpness) for your next visit.
+// Remembering your settings (Output, page size, JPG quality, sharpness, skip preview) for your next visit.
 // They're kept in this browser's "localStorage", a small notebook each website gets on your computer.
 // Files, file names, passwords and the "Save as" name are never stored.
 // (All the js/ files share one set of names; index.html loads them in order.)
 
 // The settings to remember, by the id of their control on the page.
 // To remember another setting, add its id here. (Never add anything private.)
-const REMEMBERED_SETTINGS = ["outputFormat", "pageSizeSelect", "qualityRange", "sharpnessSelect", "longFormatSelect"];
+const REMEMBERED_SETTINGS = ["outputFormat", "pageSizeSelect", "qualityRange", "sharpnessSelect", "longFormatSelect", "skipPreview"];
 const SETTINGS_KEY = "pdfGlueSettings";
 
 // Read a control's value: checkboxes are true/false, everything else is text

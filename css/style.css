@@ -327,6 +327,75 @@ footer a { color: inherit; }
 .page-moves { display: flex; justify-content: space-between; gap: 4px; }
 .page-moves button { flex: 1; }
 
+/* Small notes at the top: "new version ready", "Install PDF Glue", and the iPhone tip (js/app.js) */
+.notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 8px 8px 14px;
+}
+.notice-text { flex: 1 1 200px; }
+.notice button.dismiss { background: transparent; color: var(--muted); }
+.share-icon { vertical-align: -3px; color: var(--accent-text); }
+
+/* A tick box with its words, like "Download straight away" */
+label.checkbox { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+label.checkbox input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+
+/* The result panel: a preview of what was made, with Download, Print and Close (js/results.js) */
+.result {
+  background: var(--card);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 16px 0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+.result-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.result h2 { margin: 0; font-size: 1.1em; overflow-wrap: anywhere; }
+.result-details { color: var(--muted); font-size: 0.9em; }
+.result-preview {
+  margin-top: 12px;
+  max-height: min(60vh, 560px);
+  overflow-y: auto;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.result-preview:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.result-page, .result-picture {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+}
+.result-note { margin: 0; color: var(--muted); font-size: 0.9em; text-align: center; }
+.result-files { margin: 0; width: 100%; }
+.result-files li { margin-bottom: 6px; padding: 6px 10px; }
+.result-files .thumb img, .result-files .thumb canvas { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; }
+.result .buttons { margin: 12px 0 0; }
+@media (max-width: 560px) { .result .buttons button { flex: 1; } } /* three equal buttons on phones */
+
+/* Printing a result: the frame for PDFs sits out of sight, and the print area only shows on paper */
+.print-frame { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
+#printArea { display: none; }
+@media print {
+  body.printing-result { margin: 0; max-width: none; padding: 0; background: #fff; }
+  body.printing-result > *:not(#printArea) { display: none !important; }
+  body.printing-result #printArea { display: block; }
+  #printArea img { display: block; max-width: 100%; max-height: 100vh; margin: 0 auto; break-after: page; }
+  #printArea img.tall { max-height: none; width: 100%; }
+  #printArea img:last-child { break-after: auto; }
+}
+
 /* Phones and other narrow screens */
 @media (max-width: 560px) {
   body { margin: 16px auto; }

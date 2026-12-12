@@ -47,7 +47,8 @@ function describeProblem(file, error) {
   return file.name + " couldn't be read. It may be damaged or not a real " + (info.kind === "image" ? "image." : "PDF.");
 }
 
-// Hand over a list of results: one file downloads by itself, several are put in a .zip.
+// Hand over a list of results: one file by itself, several put in a .zip.
+// (handOver, in js/results.js, then downloads it or shows the preview.)
 // If anything went wrong earlier, explain and stop, so you never get a result with files missing.
 async function deliverResults(results, problems, doneWord) {
   if (problems.length > 0) {
@@ -55,7 +56,7 @@ async function deliverResults(results, problems, doneWord) {
     return;
   }
   if (results.length === 1) {
-    download(results[0].blob, results[0].name);
+    handOver(results[0].blob, results[0].name);
   } else {
     // fflate wants { "file name": bytes }. level: 0 means "just store them"; the files are already compressed.
     const entries = {};
@@ -63,9 +64,8 @@ async function deliverResults(results, problems, doneWord) {
       entries[result.name] = new Uint8Array(await result.blob.arrayBuffer());
     }
     const zipBytes = fflate.zipSync(entries, { level: 0 });
-    download(new Blob([zipBytes], { type: "application/zip" }), cleanFileName(outputName.value, ".zip"));
+    handOver(new Blob([zipBytes], { type: "application/zip" }), cleanFileName(outputName.value, ".zip"), { files: results });
   }
-  setStatus("Done! Your download should start.");
 }
 
 // PDFs are drawn as pictures by pdf.js, so load it first (only if there is a PDF in the list).
@@ -102,8 +102,7 @@ async function combineToPdf() {
     return;
   }
   const bytes = await combined.save();
-  download(new Blob([bytes], { type: "application/pdf" }), cleanFileName(outputName.value, ".pdf"));
-  setStatus("Done! Your download should start.");
+  handOver(new Blob([bytes], { type: "application/pdf" }), cleanFileName(outputName.value, ".pdf"));
 }
 
 // 2. Make a separate PDF for every chosen PDF page and every image
@@ -304,8 +303,6 @@ async function makeLongPicture() {
     return;
   }
 
-  download(blob, cleanFileName(outputName.value, "." + format));
-  setStatus(shrink < 1
-    ? "Done! It was very long, so it was made smaller to fit. Your download should start."
-    : "Done! Your download should start.");
+  handOver(blob, cleanFileName(outputName.value, "." + format),
+    { note: shrink < 1 ? "It was very long, so it was made smaller to fit." : "" });
 }

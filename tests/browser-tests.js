@@ -29,9 +29,23 @@ if (!window.__T) {
       return realClick.call(this);
     };
 
+    // Results download straight away, like before the preview panel existed.
+    // Tests of the preview itself call h.usePreview() to see the panel instead.
+    skipPreview.checked = true;
+
     const h = {
       sleep,
       downloads,
+      base, // the test server's address, like http://127.0.0.1:12345
+      usePreview() { skipPreview.checked = false; },
+      // Wait (up to `seconds`) until check() is true; fail with a message naming `what` if it never is
+      async waitFor(check, what, seconds = 10) {
+        for (let i = 0; i < seconds * 20; i++) {
+          if (await check()) return;
+          await sleep(50);
+        }
+        throw new Error("Gave up waiting for " + what);
+      },
 
       // --- Checks. Each one stops the test with a clear message if it fails. ---
       ok(condition, message) { if (!condition) throw new Error(message); },

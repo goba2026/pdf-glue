@@ -194,7 +194,7 @@ if (!window.__extraLoaded_inputsQol) {
     change(sharpnessSelect, "300");
     change(qualityRange, "70", "input");
     const saved = localStorage.getItem("pdfGlueSettings");
-    h.equal(JSON.parse(saved), { outputFormat: "jpg", pageSizeSelect: "a4", qualityRange: "70", sharpnessSelect: "300", longFormatSelect: "jpg" }, "what is stored");
+    h.equal(JSON.parse(saved), { outputFormat: "jpg", pageSizeSelect: "a4", qualityRange: "70", sharpnessSelect: "300", longFormatSelect: "jpg", skipPreview: true }, "what is stored"); // the tests tick skipPreview (browser-tests.js)
     h.ok(!saved.includes("secret"), "file names and the Save as name must never be stored");
 
     const again = await visitAgain(h);

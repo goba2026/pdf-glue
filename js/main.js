@@ -47,6 +47,7 @@ combineButton.addEventListener("click", async () => {
     return;
   }
 
+  closeResult({ quietly: true }); // put away the last result's preview (js/results.js)
   setStatus("Working...");
   combineButton.disabled = true; // stop double-clicks while working
   try {
