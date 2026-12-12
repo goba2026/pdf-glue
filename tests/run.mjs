@@ -139,7 +139,10 @@ async function openTab(url) {
 
 // ---------- 3. Run the tests ----------
 
-const testCode = fs.readFileSync(path.join(root, "tests", "browser-tests.js"), "utf8");
+// browser-tests.js has the helpers and the main tests; each tests/*.test.js file adds more tests
+const extraTestFiles = fs.readdirSync(path.join(root, "tests")).filter((name) => name.endsWith(".test.js")).sort();
+const testCode = [path.join(root, "tests", "browser-tests.js"), ...extraTestFiles.map((name) => path.join(root, "tests", name))]
+  .map((file) => fs.readFileSync(file, "utf8")).join("\n;\n");
 const pages = {
   index: `${base}/index.html`,                                            // the website version
   single: pathToFileURL(path.join(root, "dist", "pdf-combiner.html")).href, // single file, double-clicked

@@ -1,6 +1,8 @@
 // The tests themselves. tests/run.mjs runs each one in a fresh copy of the app inside Chrome.
 //
 // Add a test with:   test("what it checks", async (h) => { ... });
+// Tests for a new feature can go in their own file, tests/<feature>.test.js (run.mjs loads every *.test.js).
+// Wrap such a file in   if (!window.__extraLoaded_<feature>) { window.__extraLoaded_<feature> = true; ... }
 // Optional third argument { page: "single" } runs it in the single-file version opened from a folder,
 // { page: "indexFile" } in index.html opened straight from the folder. The default is the website version.
 // `h` (helpers, below) adds files, clicks the main button, reads the downloads and checks results.
@@ -10,6 +12,7 @@
 if (!window.__T) {
   const tests = [];
   const test = (name, fn, options = {}) => tests.push({ name, fn, page: options.page || "index" });
+  window.test = test; // so tests/*.test.js files can add tests too
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   // ---------- Helpers available to every test as `h` ----------

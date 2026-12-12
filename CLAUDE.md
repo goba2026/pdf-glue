@@ -39,5 +39,6 @@ python3 build.py        # rebuild the single-file version (the tests use it too)
 node tests/run.mjs      # run every test in Chrome (about 5 seconds); --only <text> runs some
 ```
 
-Add a test to `tests/browser-tests.js` for every new feature or fix (see the helpers at the top of that file).
+Add tests for every new feature or fix, in a new `tests/<feature>.test.js` file (copy `tests/example.test.js`;
+the helpers `h` are documented at the top of `tests/browser-tests.js`).
 All tests must pass before committing.
