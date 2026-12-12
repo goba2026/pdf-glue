@@ -23,6 +23,7 @@ function updateOutputOptions() {
     png: "Convert to PNG",
     jpg: "Convert to JPG",
   }[mode];
+  markChosenTile(); // light up the matching "What do you want to do?" tile (js/tiles.js)
   setStatus("");
   showList();
 }
