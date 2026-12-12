@@ -105,6 +105,15 @@ function buildExtraLine(file, info, item) {
   return null;
 }
 
+// The picture shown when the list is empty: two dotted outlines of pages waiting to be filled,
+// and a drop of glue. It's SVG (shapes described in text), so no image file is needed.
+const EMPTY_PICTURE =
+  '<svg class="empty-picture" viewBox="0 0 96 64" aria-hidden="true">' +
+  '<rect x="18" y="8" width="30" height="40" rx="4" transform="rotate(-8 33 28)"/>' +
+  '<rect x="48" y="12" width="30" height="40" rx="4" transform="rotate(6 63 32)"/>' +
+  '<path class="drop" d="M48 22c-4 5.5-6 8.5-6 11.5a6 6 0 0 0 12 0c0-3-2-6-6-11.5z"/>' +
+  '</svg>';
+
 // Redraw the visible list from selectedFiles
 function showList() {
   // Redrawing wipes the page, so remember if you were typing in a box
@@ -122,7 +131,8 @@ function showList() {
   if (selectedFiles.length === 0) {
     const hint = document.createElement("li");
     hint.className = "empty";
-    hint.textContent = "No files yet. Add PDFs or images (JPG, PNG, WebP, GIF, BMP) to get started.";
+    // A small picture (EMPTY_PICTURE, below) above the words
+    hint.innerHTML = EMPTY_PICTURE + "<span>No files yet. Add PDFs or images (JPG, PNG, WebP, GIF, BMP) to get started.</span>";
     fileList.append(hint);
   }
 

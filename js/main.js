@@ -29,6 +29,7 @@ function updateOutputOptions() {
     jpg: "Convert to JPG",
     long: "Make one long picture",
   }[mode];
+  markChosenTile(); // light up the matching "What do you want to do?" tile (js/tiles.js)
   setStatus("");
   showList();
 }

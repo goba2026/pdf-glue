@@ -45,7 +45,9 @@ body {
   margin: 40px auto;
   padding: 0 16px;
 }
-h1 { color: var(--accent-text); }
+h1 { color: var(--accent-text); display: flex; align-items: center; gap: 12px; }
+h1 .logo { flex: none; } /* the app icon next to the title */
+h2 { font-size: 1.15em; margin: 24px 0 10px; }
 [hidden] { display: none !important; }
 
 .privacy {
@@ -53,6 +55,69 @@ h1 { color: var(--accent-text); }
   border-radius: 8px;
   padding: 12px 16px;
 }
+
+/* The "What do you want to do?" tiles (made by js/tiles.js). Two side by side on wide screens,
+   one per line on phones: the grid fits as many 240px-wide tiles as there's room for. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+}
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  background: var(--card);
+  color: var(--text);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+.tile:hover { border-color: var(--border); }
+/* The chosen tile: blue border, pale blue background and a tick in the corner */
+.tile[aria-checked="true"] {
+  border-color: var(--accent-text);
+  background: var(--accent-soft);
+  position: relative;
+}
+.tile[aria-checked="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  color: var(--card);
+  font-size: 13px;
+  font-weight: bold;
+  line-height: 20px;
+  text-align: center;
+}
+.tile-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tile-icon .paper { fill: var(--card); }
+.tile-icon .tag { fill: var(--accent-text); stroke: none; }
+.tile-icon text {
+  fill: var(--card);
+  stroke: none;
+  font: bold 7.5px system-ui, sans-serif;
+}
+.tile-icon circle { fill: var(--accent-text); stroke: none; }
+.tile-words { min-width: 0; padding-right: 18px; } /* room for the tick */
+.tile-title { display: block; font-weight: 600; }
+.tile-text { display: block; color: var(--muted); font-size: 0.85em; margin-top: 2px; }
 
 /* The drop area. On touch screens (phones) we show "Tap" instead of "Drag". */
 .dropzone {
@@ -85,7 +150,17 @@ li {
   align-items: center;
   gap: 8px;
 }
-li.empty { justify-content: center; color: var(--muted); background: transparent; }
+li.empty {
+  flex-direction: column;
+  justify-content: center;
+  color: var(--muted);
+  background: transparent;
+  text-align: center;
+}
+/* The little picture of empty pages above the "No files yet" words */
+.empty-picture { width: 96px; height: 64px; }
+.empty-picture rect { fill: var(--card); stroke: var(--border); stroke-width: 2; stroke-dasharray: 5 4; }
+.empty-picture .drop { fill: var(--accent-soft); stroke: var(--accent-text); stroke-width: 2; }
 li.draggable { cursor: grab; }
 li.dragging { opacity: 0.4; }
 li.drop-target { outline: 2px solid var(--accent); }
@@ -146,7 +221,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 button.small:disabled { opacity: 0.35; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
 
-button:focus-visible, input:focus-visible, select:focus-visible, .dropzone:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible, .dropzone:focus-visible, .tile:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
