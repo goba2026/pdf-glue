@@ -1,11 +1,39 @@
-// Working with JPG and PNG pictures: straightening, turning, and putting them on PDF pages.
+// Working with pictures (JPG, PNG, WebP, GIF, BMP): straightening, turning, and putting them on PDF pages.
 // (All the js/ files share one set of names; index.html loads them in order.)
 
 // ---------- Working with images ----------
 
-// Is this file's data a PNG? (Every PNG starts with the same 4 bytes.) Otherwise we treat it as a JPG.
+// Is this file's data a PNG? (Every PNG starts with the same 4 bytes.)
 function looksLikePng(bytes) {
   return bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+}
+
+// Is it a JPG? (Every JPG starts with the bytes FF D8 FF.)
+function looksLikeJpg(bytes) {
+  return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+}
+
+// Is it a WebP? (They start with "RIFF", then 4 bytes of size, then "WEBP".)
+function looksLikeWebp(bytes) {
+  return String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+}
+
+// Does a picture have any see-through (transparent) parts? The browser draws it on an
+// invisible canvas, and we look at the "alpha" (how solid it is) of every pixel.
+async function hasSeeThroughParts(file) {
+  const picture = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = picture.width;
+  canvas.height = picture.height;
+  const context = canvas.getContext("2d");
+  context.drawImage(picture, 0, 0);
+  picture.close();
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data; // red, green, blue, alpha, red, ...
+  canvas.width = canvas.height = 0; // free the memory
+  for (let i = 3; i < pixels.length; i += 4) {
+    if (pixels[i] < 255) return true;
+  }
+  return false;
 }
 
 // Phone photos are often stored sideways, with a hidden note ("EXIF orientation") saying how to turn them.
@@ -90,10 +118,21 @@ async function embedImage(doc, file, rotation) {
     const turned = await renderImage(file, rotation, "image/png", 1, false);
     return doc.embedPng(new Uint8Array(await turned.arrayBuffer()));
   }
-  if (rotation === 0 && jpegOrientation(data) <= 1) return doc.embedJpg(data);
-  // Sideways phone photo or turned by you: redraw it, then save as a fresh JPG
-  const fixed = await renderImage(file, rotation, "image/jpeg", 0.92, true);
-  return doc.embedJpg(new Uint8Array(await fixed.arrayBuffer()));
+  if (looksLikeJpg(data)) {
+    if (rotation === 0 && jpegOrientation(data) <= 1) return doc.embedJpg(data);
+    // Sideways phone photo or turned by you: redraw it, then save as a fresh JPG
+    const fixed = await renderImage(file, rotation, "image/jpeg", 0.92, true);
+    return doc.embedJpg(new Uint8Array(await fixed.arrayBuffer()));
+  }
+  // WebP, GIF and BMP: the PDF library can't read these, so the browser redraws them as a PNG
+  // (sharp, keeps see-through parts). (An animated GIF gives its first picture.)
+  // WebP pictures are usually photos, so a solid one becomes a JPG instead: much smaller, and looks the same.
+  if (looksLikeWebp(data) && !(await hasSeeThroughParts(file))) {
+    const photo = await renderImage(file, rotation, "image/jpeg", 0.92, true);
+    return doc.embedJpg(new Uint8Array(await photo.arrayBuffer()));
+  }
+  const redrawn = await renderImage(file, rotation, "image/png", 1, false);
+  return doc.embedPng(new Uint8Array(await redrawn.arrayBuffer()));
 }
 
 // Put one image on its own new page in a PDF.

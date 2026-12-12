@@ -15,9 +15,11 @@ The owner is learning to code: keep code simple, and write comments in plain Eng
   - `images.js` pictures: straightening, turning, putting them on PDF pages
   - `pdfs.js` PDFs: pdf-lib for copying pages, pdf.js for drawing pages as pictures
   - `list.js` the file list UI, Clear all, Sort
-  - `adding.js` the file picker and drag-and-drop
+  - `undo.js` the "Removed report.pdf · Undo" bar (also Ctrl/Cmd+Z)
+  - `adding.js` the file picker, drag-and-drop and pasting (Ctrl/Cmd+V)
   - `outputs.js` combining, splitting, converting, downloading
   - `pages.js` PDF thumbnails in the list, and the page view (untick and reorder pages; writes the Pages box)
+  - `settings.js` remembering settings in localStorage (list of control ids; never files, names or passwords)
   - `main.js` the Output choice and the main button
 - `lib/`: third-party libraries, stored locally so the page works offline: `pdf-lib.min.js` (@cantoo/pdf-lib,
   can open password-protected PDFs), `fflate.min.js` (zip), `pdfjs/` (Mozilla pdf.js, loaded only when needed).
@@ -42,4 +44,4 @@ node tests/run.mjs      # run every test in Chrome (about 5 seconds); --only <te
 
 Add tests for every new feature or fix, in a new `tests/<feature>.test.js` file (copy `tests/example.test.js`;
 the helpers `h` are documented at the top of `tests/browser-tests.js`).
-All tests must pass before committing.
+All tests must pass before committing. `run.mjs` clears localStorage after each test, so remembered settings don't leak between tests.

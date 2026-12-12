@@ -1,0 +1,61 @@
+// Remembering your settings (Output, page size, JPG quality, sharpness) for your next visit.
+// They're kept in this browser's "localStorage", a small notebook each website gets on your computer.
+// Files, file names, passwords and the "Save as" name are never stored.
+// (All the js/ files share one set of names; index.html loads them in order.)
+
+// The settings to remember, by the id of their control on the page.
+// To remember another setting, add its id here. (Never add anything private.)
+const REMEMBERED_SETTINGS = ["outputFormat", "pageSizeSelect", "qualityRange", "sharpnessSelect", "longFormatSelect"];
+const SETTINGS_KEY = "pdfGlueSettings";
+
+// Read a control's value: checkboxes are true/false, everything else is text
+function settingValue(control) {
+  return control.type === "checkbox" ? control.checked : control.value;
+}
+
+// Write down every remembered setting
+function saveSettings() {
+  const values = {};
+  for (const id of REMEMBERED_SETTINGS) {
+    const control = document.getElementById(id);
+    if (control) values[id] = settingValue(control);
+  }
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(values));
+  } catch (error) {
+    // Some browsers don't allow storage (private windows, pages opened from a folder).
+    // That's fine: the page works the same, it just won't remember.
+  }
+}
+
+// Put back the settings from last time. main.js calls this before drawing the page.
+function restoreSettings() {
+  let values;
+  try {
+    values = JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+  } catch (error) {
+    return; // no storage, or nothing sensible saved: keep the normal settings
+  }
+  for (const id of REMEMBERED_SETTINGS) {
+    const control = document.getElementById(id);
+    const value = values[id];
+    if (!control || value === undefined) continue;
+    if (control.type === "checkbox") {
+      control.checked = value === true;
+    } else if (control.tagName === "SELECT") {
+      // Only use a saved choice that's still in the list (a newer version might have changed the choices)
+      if ([...control.options].some((option) => option.value === value)) control.value = value;
+    } else {
+      control.value = String(value); // sliders keep the value within their own limits
+    }
+  }
+}
+
+// Save whenever one of them changes
+for (const id of REMEMBERED_SETTINGS) {
+  const control = document.getElementById(id);
+  if (control) {
+    control.addEventListener("change", saveSettings);
+    control.addEventListener("input", saveSettings); // sliders, while you drag them
+  }
+}

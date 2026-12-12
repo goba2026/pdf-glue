@@ -65,5 +65,8 @@ combineButton.addEventListener("click", async () => {
   }
 });
 
-// Draw the list once at the start so the "No files yet" hint shows
-showList();
+// At the start: put back your settings from last time (see js/settings.js), then set up the
+// options to match and draw the list once, so the "No files yet" hint shows
+restoreSettings();
+qualityValue.textContent = qualityRange.value + "%";
+updateOutputOptions();

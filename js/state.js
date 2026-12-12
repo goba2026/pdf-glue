@@ -41,12 +41,25 @@ function setStatus(text, isError = false) {
   status.className = isError ? "error" : "";
 }
 
+// The kinds of pictures we accept. Browsers can show all of these; WebP, GIF and BMP are
+// redrawn as PNG or JPG when they go into a PDF (see embedImage in js/images.js).
+const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/x-ms-bmp"];
+
 // Is this file a PDF, an image we support, or something else (null)?
 function fileKind(file) {
   const name = file.name.toLowerCase();
   if (file.type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
-  if (file.type === "image/jpeg" || file.type === "image/png" || /\.(jpe?g|png)$/.test(name)) return "image";
+  if (PICTURE_TYPES.includes(file.type) || /\.(jpe?g|png|webp|gif|bmp)$/.test(name)) return "image";
   return null;
+}
+
+// Is the cursor in a box you type into? (Then Ctrl+V and Ctrl+Z should do their normal thing.)
+function typingInTextBox() {
+  const element = document.activeElement;
+  if (!element) return false;
+  if (element.isContentEditable || element.tagName === "TEXTAREA") return true;
+  // Sliders, checkboxes and buttons are inputs too, but you can't type in them
+  return element.tagName === "INPUT" && !["range", "checkbox", "radio", "button", "file"].includes(element.type);
 }
 
 // Are we making pictures (PNG or JPG output)?
