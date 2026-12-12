@@ -47,6 +47,34 @@ for tag, label, library_file, license_file in libraries:
         + library
         + "\n</script>\n"
     )
+# pdf.js is a "module" (a newer kind of script) and is only started when needed, so it's stored
+# as plain text here; the page turns it back into code when you first convert a PDF to pictures.
+import base64
+
+pdfjs_license = (here / "lib/pdfjs/LICENSE.txt").read_text(encoding="utf-8")
+for element_id, library_file in (("inline-pdfjs", "lib/pdfjs/pdf.min.mjs"),
+                                 ("inline-pdfjs-worker", "lib/pdfjs/pdf.worker.min.mjs")):
+    code = (here / library_file).read_text(encoding="utf-8")
+    for bad in ("</script", "<script", "<!--"):
+        if bad in code.lower():
+            raise SystemExit(f"{library_file} contains {bad!r}, so it can't be pasted into a page safely.")
+    inline += f'  <script type="text/plain" id="{element_id}">\n{code}\n</script>\n'
+
+# Helper files pdf.js asks for (decoders for scanned pages, and form checkmark fonts), stored as base64 text
+for helper in ("wasm/jbig2.wasm", "wasm/openjpeg.wasm",
+               "standard_fonts/FoxitSymbol.pfb", "standard_fonts/FoxitDingbats.pfb"):
+    data = base64.b64encode((here / "lib/pdfjs" / helper).read_bytes()).decode("ascii")
+    inline += f'  <script type="text/plain" data-helper="{helper}">{data}</script>\n'
+
+# Licenses for pdf.js and its helper files (Apache 2.0, BSD), kept with the code as the licenses ask
+licenses = pdfjs_license
+for license_file in ("wasm/LICENSE_PDFJS_JBIG2", "wasm/LICENSE_JBIG2", "wasm/LICENSE_PDFJS_OPENJPEG",
+                     "wasm/LICENSE_OPENJPEG", "standard_fonts/LICENSE_FOXIT"):
+    licenses += f"\n\n===== {license_file} =====\n" + (here / "lib/pdfjs" / license_file).read_text(encoding="utf-8")
+if "</script" in licenses.lower():
+    raise SystemExit("A license file contains </script.")
+inline += f'  <script type="text/plain" id="pdfjs-licenses">\npdf.js 6.5.438 by Mozilla and its helper files:\n\n{licenses}\n</script>\n'
+
 inline = inline.rstrip("\n")
 
 out = here / "dist" / "pdf-combiner.html"

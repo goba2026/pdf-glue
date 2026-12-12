@@ -198,8 +198,8 @@
     <select id="outputFormat">
       <option value="pdf">One PDF (glue everything together)</option>
       <option value="split">Separate PDFs (one per page or image, in a .zip)</option>
-      <option value="png">PNG images (convert each image)</option>
-      <option value="jpg">JPG images (convert each image)</option>
+      <option value="png">PNG images (one per picture or PDF page)</option>
+      <option value="jpg">JPG images (one per picture or PDF page)</option>
     </select>
   </p>
 
@@ -215,6 +215,14 @@
       <option value="letter">US Letter</option>
       <option value="a4">A4</option>
       <option value="image">Same size as the image</option>
+    </select>
+  </p>
+
+  <p class="setting" id="sharpnessRow" hidden>
+    <label for="sharpnessSelect">PDF page sharpness:</label>
+    <select id="sharpnessSelect">
+      <option value="150">Normal (for screens and email)</option>
+      <option value="300">High (for printing, bigger files)</option>
     </select>
   </p>
 
@@ -235,7 +243,8 @@
   <footer>
     Everything runs in your browser. Built with the open-source libraries
     <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> and
-    <a href="https://github.com/101arrowz/fflate">fflate</a> (MIT license).
+    <a href="https://github.com/101arrowz/fflate">fflate</a> (MIT license) and
+    <a href="https://mozilla.github.io/pdf.js/">pdf.js</a> by Mozilla (Apache 2.0 license).
   </footer>
 
   <!-- The library: @cantoo/pdf-lib (pdf-lib plus the ability to open password-protected PDFs).
@@ -244,6 +253,8 @@
   <script src="lib/pdf-lib.min.js"></script>
   <!-- fflate: a small library for making .zip files (used when there are several results) -->
   <script src="lib/fflate.min.js"></script>
+  <!-- pdf.js (Mozilla's PDF reader) draws PDF pages as pictures. It's big, so it's only loaded
+       the first time you turn a PDF into images (see loadPdfJs below). -->
 
   <!-- JavaScript: the behavior of the page -->
   <script>
@@ -259,6 +270,8 @@
     const outputHint = document.getElementById("outputHint");
     const pageSizeRow = document.getElementById("pageSizeRow");
     const qualityRow = document.getElementById("qualityRow");
+    const sharpnessRow = document.getElementById("sharpnessRow");
+    const sharpnessSelect = document.getElementById("sharpnessSelect");
     const qualityRange = document.getElementById("qualityRange");
     const qualityValue = document.getElementById("qualityValue");
     const dropzone = document.getElementById("dropzone");
@@ -291,7 +304,7 @@
       return null;
     }
 
-    // Are we converting pictures (PNG or JPG output)? In that case PDFs can't take part.
+    // Are we making pictures (PNG or JPG output)?
     function convertsToImages() {
       return outputFormat.value === "png" || outputFormat.value === "jpg";
     }
@@ -326,6 +339,8 @@
       const message = String(error.message);
       // With the empty password, the library says "NEEDS PASSWORD" when the file really does need one
       if (message.includes("NEEDS PASSWORD")) return "locked";
+      // pdf.js (used for PDF -> picture) reports passwords its own way: code 2 means "wrong password"
+      if (error.name === "PasswordException") return error.code === 2 ? "wrongPassword" : "locked";
       if (message.includes("Password incorrect")) return hadPassword ? "wrongPassword" : "locked";
       if (message.includes("encrypted")) return hadPassword ? "wrongPassword" : "locked";
       return "unreadable";
@@ -436,15 +451,6 @@
     function buildExtraLine(file, info, item) {
       const line = document.createElement("div");
       line.className = "extra";
-
-      if (convertsToImages() && info.kind === "pdf") {
-        // We only convert pictures, so a PDF can't be part of an image output
-        const text = document.createElement("span");
-        text.className = "note wrong";
-        text.textContent = "PDFs can't be converted to images. Remove it, or switch Output back to a PDF option.";
-        line.append(text);
-        return line;
-      }
 
       if (info.state === "locked" || info.state === "wrongPassword") {
         const note = document.createElement("span");
@@ -876,6 +882,103 @@
       }
     }
 
+    // ---------- Turning PDF pages into pictures (pdf.js) ----------
+
+    // pdf-lib can copy and glue pages, but it can't DRAW them. pdf.js (the PDF viewer inside Firefox) can.
+    // It comes in two parts: the main part, and a "worker" that reads the PDF in the background so
+    // the page doesn't freeze. It's big, so we only load it the first time it's needed.
+    let pdfjsLoading = null;
+    function loadPdfJs() {
+      if (!pdfjsLoading) {
+        pdfjsLoading = (async () => {
+          let mainUrl, workerUrl;
+          const inlineMain = document.getElementById("inline-pdfjs");
+          if (inlineMain) {
+            // Single-file version: the code is stored inside this page, so turn it into a temporary "file"
+            const asFile = (element) => URL.createObjectURL(new Blob([element.textContent], { type: "text/javascript" }));
+            mainUrl = asFile(inlineMain);
+            workerUrl = asFile(document.getElementById("inline-pdfjs-worker"));
+          } else {
+            // Normal version: the files are in the lib/pdfjs folder
+            mainUrl = new URL("lib/pdfjs/pdf.min.mjs", location.href).href;
+            workerUrl = new URL("lib/pdfjs/pdf.worker.min.mjs", location.href).href;
+          }
+          const pdfjs = await import(mainUrl);
+          pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+          return pdfjs;
+        })();
+        pdfjsLoading.catch(() => { pdfjsLoading = null; }); // if it failed, try again next time
+      }
+      return pdfjsLoading;
+    }
+
+    // pdf.js asks for a few helper files: decoders for scanned pages (JBIG2/fax and JPEG 2000 pictures)
+    // and the Symbol/Dingbats fonts (used for checkmarks in forms). This hands them over.
+    const helperFolders = { wasmUrl: "wasm/", standardFontDataUrl: "standard_fonts/" };
+    class HelperFiles {
+      async fetch({ kind, filename }) {
+        const folder = helperFolders[kind];
+        if (!folder) throw new Error("Not included: " + filename);
+        // Single-file version: stored inside the page as text (base64)
+        const inline = [...document.querySelectorAll("script[data-helper]")].find((el) => el.dataset.helper === folder + filename);
+        if (inline) return Uint8Array.from(atob(inline.textContent.trim()), (c) => c.charCodeAt(0));
+        // Normal version: read it from lib/pdfjs
+        const response = await fetch("lib/pdfjs/" + folder + filename);
+        if (!response.ok) throw new Error("Missing " + filename);
+        return new Uint8Array(await response.arrayBuffer());
+      }
+    }
+
+    // Browsers can't make enormous pictures (phones especially), so giant pages get shrunk to fit these
+    const MAX_PIXELS = 16000000;
+    const MAX_SIDE = 16000;
+
+    // Draw the chosen pages of a PDF as pictures, one at a time.
+    // For each page, beforePage() runs first (to update the progress message),
+    // then gotPicture(blob, pageIndex, pageCount) receives the finished picture.
+    async function pdfToPictures(file, type, quality, beforePage, gotPicture) {
+      const info = fileInfo.get(file);
+      const pdfjs = await loadPdfJs();
+      const loading = pdfjs.getDocument({
+        data: new Uint8Array(await file.arrayBuffer()),
+        password: info.password || undefined, // copy-protected PDFs open by themselves
+        BinaryDataFactory: HelperFiles,
+        useWorkerFetch: false, // ask HelperFiles for helper files
+        verbosity: 0,          // only report real errors
+      });
+      try {
+        const pdf = await loading.promise;
+        const pageCount = pdf.numPages;
+        for (const index of parsePageRange(info.pageRange, pageCount)) {
+          beforePage();
+          const page = await pdf.getPage(index + 1); // pdf.js counts pages from 1
+          const rotation = (page.rotate + info.rotation) % 360; // the page's own turn plus yours
+
+          // Sharpness is in "dots per inch"; PDF sizes are in points (72 per inch)
+          const pageSize = page.getViewport({ scale: 1, rotation });
+          const scale = Math.min(
+            Number(sharpnessSelect.value) / 72,
+            Math.sqrt(MAX_PIXELS / (pageSize.width * pageSize.height)),
+            MAX_SIDE / pageSize.width,
+            MAX_SIDE / pageSize.height
+          );
+          const viewport = page.getViewport({ scale, rotation });
+
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.floor(viewport.width));
+          canvas.height = Math.max(1, Math.floor(viewport.height));
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport, background: "#ffffff" }).promise;
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+          canvas.width = canvas.height = 0; // free the memory straight away
+          page.cleanup();
+          if (blob === null) throw new Error("The browser could not save this page as a picture.");
+          await gotPicture(blob, index, pageCount);
+        }
+      } finally {
+        await loading.destroy(); // close the PDF and stop its background worker
+      }
+    }
+
     // ---------- Saving results ----------
 
     // Turn what you typed into a safe file name ending in the extension you give (".pdf" or ".zip")
@@ -999,33 +1102,62 @@
       await deliverResults(results, problems, "split");
     }
 
-    // 3 and 4. Convert every image to PNG or JPG
+    // 3 and 4. Turn every picture, and every chosen PDF page, into a PNG or JPG
     async function convertImages() {
       const format = outputFormat.value; // "png" or "jpg"
+      const type = format === "jpg" ? "image/jpeg" : "image/png";
+      const quality = format === "jpg" ? Number(qualityRange.value) / 100 : 1;
+      const results = [];
       const problems = [];
+      const usedNames = new Set();
 
-      // We can't turn PDFs into pictures, so refuse before doing any work
-      for (const file of selectedFiles) {
-        if (fileInfo.get(file).kind === "pdf") {
-          problems.push(file.name + " is a PDF, and PDFs can't be converted to images.");
+      // PDFs need pdf.js, so load it first (only if there is a PDF in the list)
+      if (selectedFiles.some((file) => fileInfo.get(file).kind === "pdf")) {
+        setStatus("Getting the PDF reader ready...");
+        try {
+          await loadPdfJs();
+        } catch (error) {
+          setStatus("Nothing was converted. The part that turns PDF pages into pictures couldn't load. " +
+            "If you opened index.html straight from a folder, use the website or the single-file version instead.", true);
+          return;
         }
       }
-      if (problems.length > 0) {
-        setStatus("Nothing was converted. " + problems.join(" ") + " Remove them, or switch Output to a PDF option.", true);
-        return;
-      }
 
-      const results = [];
-      const usedNames = new Set();
+      // Count the pictures we'll make, so we can say "picture 3 of 12" while working
+      let total = 0;
       for (const file of selectedFiles) {
+        const info = fileInfo.get(file);
         try {
-          const rotation = fileInfo.get(file).rotation;
-          const blob = format === "jpg"
-            ? await renderImage(file, rotation, "image/jpeg", Number(qualityRange.value) / 100, true)
-            : await renderImage(file, rotation, "image/png", 1, false);
-          results.push({ name: uniqueName(baseNameOf(file) + "." + format, usedNames), blob });
+          total += info.kind === "pdf" ? parsePageRange(info.pageRange, info.pages).length : 1;
+        } catch {
+          total += 1; // a problem with this file will be explained at the end
+        }
+      }
+      let done = 0;
+      const nextPicture = () => {
+        done++;
+        setStatus("Working... picture " + Math.min(done, total) + " of " + total);
+      };
+
+      for (const file of selectedFiles) {
+        const info = fileInfo.get(file);
+        const baseName = baseNameOf(file);
+        try {
+          if (info.kind === "pdf") {
+            await pdfToPictures(file, type, quality, nextPicture, (blob, index, pageCount) => {
+              const digits = String(pageCount).length; // page 2 of 12 is called "02" so files sort nicely
+              const name = baseName + "-page-" + String(index + 1).padStart(digits, "0") + "." + format;
+              results.push({ name: uniqueName(name, usedNames), blob });
+            });
+          } else {
+            nextPicture();
+            const blob = await renderImage(file, info.rotation, type, quality, format === "jpg");
+            results.push({ name: uniqueName(baseName + "." + format, usedNames), blob });
+          }
         } catch (error) {
-          problems.push(file.name + " couldn't be converted. It may be damaged or too large.");
+          problems.push(info.kind === "pdf"
+            ? describeProblem(file, error)
+            : file.name + " couldn't be converted. It may be damaged or too large.");
         }
       }
       await deliverResults(results, problems, "converted");
@@ -1039,12 +1171,13 @@
       const makesPdf = mode === "pdf" || mode === "split";
       pageSizeRow.hidden = !makesPdf;
       qualityRow.hidden = mode !== "jpg";
+      sharpnessRow.hidden = !convertsToImages();
       outputExtension.textContent = mode === "pdf" ? ".pdf" : ".zip";
       outputHint.textContent = {
         pdf: "",
         split: "(used for 2 or more results; a single result keeps its own name)",
-        png: "(used for 2 or more images; one image keeps its own name)",
-        jpg: "(used for 2 or more images; one image keeps its own name)",
+        png: "(used for 2 or more pictures; a single picture keeps its own name)",
+        jpg: "(used for 2 or more pictures; a single picture keeps its own name)",
       }[mode];
       combineButton.textContent = {
         pdf: "Combine into one PDF",
