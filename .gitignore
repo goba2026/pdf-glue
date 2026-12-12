@@ -2,3 +2,6 @@ dist/site/
 .DS_Store
 # test downloads that land in this folder
 combined.pdf
+
+# Local Netlify folder
+.netlify
