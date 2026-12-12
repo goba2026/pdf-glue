@@ -38,11 +38,32 @@ function jpegOrientation(bytes) {
   return 1;
 }
 
+// Open a picture so it can be drawn. The browser applies a phone photo's hidden "turn me" note
+// as it opens it, so sideways photos come out straight. Call .close() on it when finished.
+function openPicture(file) {
+  return createImageBitmap(file, { imageOrientation: "from-image" });
+}
+
+// Draw a picture turned clockwise by `rotation` degrees (0, 90, 180 or 270), stretched to fill
+// the box at x, y with this width and height. The box is the size the picture has AFTER turning.
+function drawTurned(context, picture, rotation, x, y, width, height) {
+  const sideways = rotation === 90 || rotation === 270;
+  // Before turning, a sideways picture's width and height are swapped
+  const drawWidth = sideways ? height : width;
+  const drawHeight = sideways ? width : height;
+  context.save();
+  // Turn around the middle of the box, then draw the picture centered there
+  context.translate(x + width / 2, y + height / 2);
+  context.rotate((rotation * Math.PI) / 180);
+  context.drawImage(picture, -drawWidth / 2, -drawHeight / 2, drawWidth, drawHeight);
+  context.restore(); // undo the turn so later drawing isn't affected
+}
+
 // Redraw an image on an invisible canvas, turned clockwise by `rotation` degrees, and save it.
-// The browser applies a phone photo's hidden "turn me" note as it draws, so this also straightens sideways photos.
+// This also straightens sideways phone photos (see openPicture).
 // type is "image/png" or "image/jpeg"; quality (0 to 1) only matters for JPG.
 async function renderImage(file, rotation, type, quality, whiteBackground) {
-  const picture = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const picture = await openPicture(file);
   const sideways = rotation === 90 || rotation === 270;
   const canvas = document.createElement("canvas");
   canvas.width = sideways ? picture.height : picture.width;
@@ -53,10 +74,7 @@ async function renderImage(file, rotation, type, quality, whiteBackground) {
     context.fillStyle = "#ffffff";
     context.fillRect(0, 0, canvas.width, canvas.height);
   }
-  // Turn around the middle of the canvas, then draw the picture centered
-  context.translate(canvas.width / 2, canvas.height / 2);
-  context.rotate((rotation * Math.PI) / 180);
-  context.drawImage(picture, -picture.width / 2, -picture.height / 2);
+  drawTurned(context, picture, rotation, 0, 0, canvas.width, canvas.height);
   picture.close();
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, type, quality));
   if (blob === null) throw new Error("The browser could not save this image.");
