@@ -142,6 +142,7 @@
           <button id="sortButton" class="secondary plain"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h8M4 18h5M18 5v14m-4-4 4 4 4-4"/></svg>Sort A–Z</button>
           <button id="clearButton" class="secondary plain"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></svg>Clear all</button>
         </div>
+        <span class="sr-only" id="pageRangeHelp">Leave empty to use all pages, or enter page numbers and ranges, for example 1-3, 5, 8-. A final dash means through the last page.</span>
         <ul id="fileList" aria-label="Selected files"></ul>
       </section>
 
@@ -155,7 +156,7 @@
             <option value="split" data-icon="split" data-title="Split into separate PDFs" data-description="Save each page or image as its own PDF.">Separate PDFs (one per page or image, in a .zip)</option>
             <option value="png" data-icon="png" data-title="Make PNG pictures" data-description="Turn each page into a crisp PNG image.">PNG images (one per picture or PDF page)</option>
             <option value="jpg" data-icon="jpg" data-title="Make JPG pictures" data-description="Smaller images for photos and email.">JPG images (one per picture or PDF page)</option>
-            <option value="long" data-icon="long" data-title="One long picture" data-description="Stack pages and images from top to bottom.">One long picture (everything stacked top to bottom)</option>
+            <option value="long" data-icon="long" data-title="One long picture" data-description="Stack pages and images vertically.">One long picture (everything stacked top to bottom)</option>
           </select>
         </p>
         <p class="setting">
@@ -257,9 +258,11 @@
           <span class="hint">Higher looks better but makes bigger files.</span>
         </p>
         <p class="setting skip-row"><label class="checkbox"><input type="checkbox" id="skipPreview"> Download straight away (skip preview)</label></p>
+        <!-- The toast can sit above this whole bar, even when there's a long error. -->
         <div class="run">
           <div class="buttons"><button id="combineButton" disabled>Combine into one PDF</button></div>
-          <p id="status" role="status" aria-live="polite"></p>
+          <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+          <div id="undoBar" class="undo-bar"><span id="undoMessage" role="status" aria-live="polite"></span><button id="undoButton" type="button" hidden>Undo</button></div>
         </div>
       </section>
     </div>
@@ -270,12 +273,12 @@
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
         <div><h2 id="resultName"></h2><span id="resultDetails" class="result-details"></span></div>
       </div>
-      <div class="buttons">
+      <div class="buttons" role="group" aria-label="Result actions">
         <button id="resultDownload"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Download</button>
         <button id="resultPrint" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 11h1"/></svg>Print</button>
         <button id="resultClose" class="secondary">Close</button>
       </div>
-      <div id="resultPreview" class="result-preview" tabindex="0" aria-label="Preview"></div>
+      <div id="resultPreview" class="result-preview" tabindex="0" role="region" aria-label="Preview"></div>
     </section>
 
     <p class="notice" id="installNote" hidden>
@@ -290,86 +293,103 @@
     </p>
   </main>
 
-  <div id="undoBar" class="undo-bar"><span id="undoMessage" role="status" aria-live="polite"></span><button id="undoButton" type="button" hidden>Undo</button></div>
   <div id="printArea"></div>
 
   <!-- Choose pages, rotate them and change their order. -->
-  <dialog id="pageView" aria-labelledby="pageViewTitle">
-    <h2 id="pageViewTitle">Pages</h2>
-    <p class="hint">
-      <span class="desktop-only">Click a page (or untick it) to leave it out, and again to use it. ↻ turns a page. Drag pages, or use ← →, to change the order.</span>
-      <span class="touch-only">Tap a page to leave it out, and again to use it. ↻ turns a page. Use ← → to change the order.</span>
-    </p>
-    <p class="hint warning" id="pageViewWarning" hidden></p>
+  <dialog id="pageView" aria-labelledby="pageViewTitle" aria-describedby="pageViewHelp">
+    <div class="dialog-header">
+      <div class="dialog-title">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="8" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 17 2.5 2.5L21 15"/></svg>
+        <h2 id="pageViewTitle">Pages</h2>
+      </div>
+      <p class="hint" id="pageViewHelp">
+        <span class="desktop-only">Click a page to include or leave it out. Drag pages or use ← → to reorder them. Use ↻ to turn a page.</span>
+        <span class="touch-only">Tap a page to include or leave it out. Use ← → to reorder pages and ↻ to turn them.</span>
+      </p>
+      <p class="hint warning" id="pageViewWarning" hidden></p>
+    </div>
     <ol id="pageGrid"></ol>
-    <p id="pageViewSummary" role="status" aria-live="polite"></p>
-    <div class="buttons">
-      <button id="pageViewReset" class="secondary">Use all, in order</button>
-      <button id="pageViewCancel" class="secondary">Cancel</button>
-      <button id="pageViewDone">Done</button>
+    <div class="dialog-footer">
+      <p id="pageViewSummary" role="status" aria-live="polite"></p>
+      <div class="buttons">
+        <button id="pageViewReset" class="secondary">Use all, in order</button>
+        <button id="pageViewCancel" class="secondary">Cancel</button>
+        <button id="pageViewDone">Done</button>
+      </div>
     </div>
   </dialog>
 
   <!-- The scanner first finds the paper, then lets you choose a look. -->
   <dialog id="scanEditor" aria-labelledby="scanTitle" aria-describedby="scanHint">
-    <div class="scan-top">
-      <h2 id="scanTitle">Scan</h2>
-      <button id="scanClose" type="button" class="small secondary" aria-label="Cancel this scan">✕</button>
-    </div>
-    <p class="hint" id="scanHint"></p>
-    <div id="scanStage">
-      <div id="scanFrame" hidden>
-        <canvas id="scanPhoto" aria-hidden="true"></canvas>
-        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-          <path id="scanShade" fill-rule="evenodd"/>
-          <polygon id="scanOutline"/>
-        </svg>
-        <button type="button" class="scan-corner" aria-label="Top-left corner" aria-describedby="scanCornerHelp"></button>
-        <button type="button" class="scan-corner" aria-label="Top-right corner" aria-describedby="scanCornerHelp"></button>
-        <button type="button" class="scan-corner" aria-label="Bottom-right corner" aria-describedby="scanCornerHelp"></button>
-        <button type="button" class="scan-corner" aria-label="Bottom-left corner" aria-describedby="scanCornerHelp"></button>
+    <div class="dialog-header">
+      <div class="scan-top">
+        <div class="dialog-title">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3M3 12h18M7 9V7h10v2m0 6v2H7v-2"/></svg>
+          <h2 id="scanTitle">Scan</h2>
+        </div>
+        <button id="scanClose" type="button" class="small secondary" aria-label="Cancel this scan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
       </div>
-      <canvas id="scanMagnifier" width="240" height="240" aria-hidden="true" hidden></canvas>
-      <canvas id="scanPreview" role="img" aria-label="Preview of the straightened page" hidden></canvas>
+      <p class="hint" id="scanHint"></p>
+    </div>
+    <div class="scan-mat">
+      <div id="scanStage">
+        <div id="scanFrame" hidden>
+          <canvas id="scanPhoto" aria-hidden="true"></canvas>
+          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+            <path id="scanShade" fill-rule="evenodd"/>
+            <polygon id="scanOutline"/>
+          </svg>
+          <button type="button" class="scan-corner" aria-label="Top-left corner" aria-describedby="scanCornerHelp"></button>
+          <button type="button" class="scan-corner" aria-label="Top-right corner" aria-describedby="scanCornerHelp"></button>
+          <button type="button" class="scan-corner" aria-label="Bottom-right corner" aria-describedby="scanCornerHelp"></button>
+          <button type="button" class="scan-corner" aria-label="Bottom-left corner" aria-describedby="scanCornerHelp"></button>
+        </div>
+        <canvas id="scanMagnifier" width="240" height="240" aria-hidden="true" hidden></canvas>
+        <canvas id="scanPreview" role="img" aria-label="Preview of the straightened page" hidden></canvas>
+      </div>
     </div>
     <p id="scanCornerHelp" hidden>Use the arrow keys to move this corner. Hold Shift to move it further.</p>
-    <div id="scanCornerTools" class="buttons">
-      <button id="scanWhole" type="button" class="secondary">Use whole photo</button>
-      <button id="scanReset" type="button" class="secondary">Reset</button>
-      <button id="scanNext" type="button">Next</button>
-    </div>
-    <div id="scanLookTools" hidden>
-      <fieldset class="scan-looks">
-        <legend>Look</legend>
-        <label><input type="radio" name="scanLook" value="original">Original</label>
-        <label><input type="radio" name="scanLook" value="document">Document</label>
-        <label><input type="radio" name="scanLook" value="bw" aria-label="Black and white">B&amp;W</label>
-        <label><input type="radio" name="scanLook" value="gray">Gray</label>
-      </fieldset>
-      <div class="buttons">
-        <button id="scanBack" type="button" class="secondary">← Corners</button>
-        <button id="scanTurn" type="button" class="secondary" aria-label="Turn 90° clockwise">↻ Turn</button>
-        <button id="scanAnother" type="button" class="secondary">Add another page</button>
-        <button id="scanDone" type="button">Done</button>
+    <div class="dialog-footer">
+      <p id="scanStatus" role="status" aria-live="polite"></p>
+      <div id="scanCornerTools" class="buttons">
+        <button id="scanWhole" type="button" class="secondary">Use whole photo</button>
+        <button id="scanReset" type="button" class="secondary">Reset</button>
+        <button id="scanNext" type="button">Next</button>
+      </div>
+      <div id="scanLookTools" hidden>
+        <fieldset class="scan-looks">
+          <legend>Look</legend>
+          <label><input type="radio" name="scanLook" value="original">Original</label>
+          <label><input type="radio" name="scanLook" value="document">Document</label>
+          <label><input type="radio" name="scanLook" value="bw" aria-label="Black and white">B&amp;W</label>
+          <label><input type="radio" name="scanLook" value="gray">Gray</label>
+        </fieldset>
+        <div class="buttons">
+          <button id="scanBack" type="button" class="secondary">← Corners</button>
+          <button id="scanTurn" type="button" class="secondary" aria-label="Turn 90° clockwise">↻ Turn</button>
+          <button id="scanAnother" type="button" class="secondary">Add another page</button>
+          <button id="scanDone" type="button">Done</button>
+        </div>
       </div>
     </div>
-    <p id="scanStatus" role="status" aria-live="polite"></p>
   </dialog>
 
   <!-- Signatures, text, dates and the PDF's own form fields. -->
   <dialog id="editor" aria-labelledby="editorTitle">
     <div class="editor-top">
-      <h2 id="editorTitle">Sign / fill in</h2>
+      <div class="dialog-heading">
+        <h2 id="editorTitle">Sign / fill in</h2>
+        <span class="zoom" role="group" aria-label="Page zoom">
+          <button id="zoomOut" class="small" aria-label="Zoom out" title="Zoom out">−</button>
+          <span id="zoomLabel" aria-live="polite">100%</span>
+          <button id="zoomIn" class="small" aria-label="Zoom in" title="Zoom in">+</button>
+        </span>
+      </div>
       <div class="editor-tools" role="toolbar" aria-label="Add to the pages">
         <button id="addSignature" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM13 20h8"/></svg>Signature<img alt="" hidden></button>
         <button id="changeSignature" class="small" aria-label="Change signature" title="Make a new signature" hidden>Change…</button>
         <button id="addText" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V4h14v3M12 4v16m-4 0h8"/></svg>Text</button>
         <button id="addDate" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg>Date</button>
-        <span class="zoom">
-          <button id="zoomOut" class="small" aria-label="Zoom out" title="Zoom out">−</button>
-          <span id="zoomLabel" aria-live="polite">100%</span>
-          <button id="zoomIn" class="small" aria-label="Zoom in" title="Zoom in">+</button>
-        </span>
       </div>
       <p class="item-text" id="itemTextRow" hidden>
         <label for="itemText">Text:</label>
@@ -377,7 +397,7 @@
       </p>
       <p id="editorHint" class="hint" role="status" aria-live="polite"></p>
     </div>
-    <div id="editorPages" class="editor-pages"></div>
+    <div id="editorPages" class="editor-pages" role="region" aria-label="PDF pages" tabindex="0"></div>
     <div class="editor-bottom">
       <label class="flatten" id="flattenRow" hidden><input type="checkbox" id="flattenBox"> Make the form answers permanent (they can't be changed later)</label>
       <p id="editorMessage" role="status" aria-live="polite"></p>
@@ -391,39 +411,48 @@
 
   <!-- The signature is saved on this device only when the user opts in. -->
   <dialog id="signaturePad" aria-labelledby="signaturePadTitle">
-    <h2 id="signaturePadTitle">Your signature</h2>
-    <div class="sig-saved" id="sigSaved" hidden>
-      <img id="sigSavedPicture" alt="Your saved signature">
-      <button id="sigUseSaved">Use my saved signature</button>
-      <button id="sigForget" class="small">Forget it</button>
+    <div class="dialog-header">
+      <div class="dialog-title">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM13 20h8"/></svg>
+        <h2 id="signaturePadTitle">Your signature</h2>
+      </div>
     </div>
-    <div class="sig-ways" role="tablist" aria-label="How to make your signature">
-      <button role="tab" id="sigTabDraw" data-way="draw" aria-controls="sigDraw">Draw</button>
-      <button role="tab" id="sigTabType" data-way="type" aria-controls="sigType">Type</button>
-      <button role="tab" id="sigTabPicture" data-way="picture" aria-controls="sigPicture">Picture</button>
+    <div class="sig-body">
+      <div class="sig-saved" id="sigSaved" hidden>
+        <img id="sigSavedPicture" alt="Your saved signature">
+        <button id="sigUseSaved">Use my saved signature</button>
+        <button id="sigForget" class="small">Forget it</button>
+      </div>
+      <div class="sig-ways" role="tablist" aria-label="How to make your signature">
+        <button role="tab" id="sigTabDraw" data-way="draw" aria-controls="sigDraw">Draw</button>
+        <button role="tab" id="sigTabType" data-way="type" aria-controls="sigType">Type</button>
+        <button role="tab" id="sigTabPicture" data-way="picture" aria-controls="sigPicture">Picture</button>
+      </div>
+      <div id="sigDraw" class="sig-panel" role="tabpanel" aria-labelledby="sigTabDraw">
+        <canvas id="sigCanvas" role="img" aria-label="Drawing area for your signature"></canvas>
+        <p class="sig-row"><span class="hint">Sign above with your mouse, finger or pen.</span><button id="sigClear" class="small">Clear</button></p>
+      </div>
+      <div id="sigType" class="sig-panel" role="tabpanel" aria-labelledby="sigTabType" hidden>
+        <p class="sig-row"><label for="sigName">Your name:</label><input type="text" id="sigName" maxlength="60" autocomplete="name"></p>
+        <div id="sigStyles" class="sig-styles" role="radiogroup" aria-label="Handwriting style"></div>
+      </div>
+      <div id="sigPicture" class="sig-panel" role="tabpanel" aria-labelledby="sigTabPicture" hidden>
+        <p class="sig-row"><button id="sigChoose" class="secondary">Choose a picture…</button>
+          <input type="file" id="sigFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
+          <label><input type="checkbox" id="sigSeeThrough" checked> Make a white background see-through</label></p>
+        <div class="sig-preview"><img id="sigPreview" alt="Your signature picture" hidden></div>
+      </div>
+      <p class="sig-row" id="sigInkRow" role="radiogroup" aria-label="Ink color">Ink:
+        <label><input type="radio" name="sigInk" value="#111111" checked> Black</label>
+        <label><input type="radio" name="sigInk" value="#1d3a9e"> Blue</label></p>
+      <p class="sig-row"><label><input type="checkbox" id="sigRemember"> Remember my signature on this device</label></p>
     </div>
-    <div id="sigDraw" class="sig-panel" role="tabpanel" aria-labelledby="sigTabDraw">
-      <canvas id="sigCanvas" role="img" aria-label="Drawing area for your signature"></canvas>
-      <p class="sig-row"><span class="hint">Sign above with your mouse, finger or pen.</span><button id="sigClear" class="small">Clear</button></p>
-    </div>
-    <div id="sigType" class="sig-panel" role="tabpanel" aria-labelledby="sigTabType" hidden>
-      <p class="sig-row"><label for="sigName">Your name:</label><input type="text" id="sigName" maxlength="60" autocomplete="name"></p>
-      <div id="sigStyles" class="sig-styles" role="radiogroup" aria-label="Handwriting style"></div>
-    </div>
-    <div id="sigPicture" class="sig-panel" role="tabpanel" aria-labelledby="sigTabPicture" hidden>
-      <p class="sig-row"><button id="sigChoose" class="secondary">Choose a picture…</button>
-        <input type="file" id="sigFile" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
-        <label><input type="checkbox" id="sigSeeThrough" checked> Make a white background see-through</label></p>
-      <div class="sig-preview"><img id="sigPreview" alt="Your signature picture" hidden></div>
-    </div>
-    <p class="sig-row" id="sigInkRow" role="radiogroup" aria-label="Ink color">Ink:
-      <label><input type="radio" name="sigInk" value="#111111" checked> Black</label>
-      <label><input type="radio" name="sigInk" value="#1d3a9e"> Blue</label></p>
-    <p class="sig-row"><label><input type="checkbox" id="sigRemember"> Remember my signature on this device</label></p>
-    <p id="sigMessage" role="status" aria-live="polite"></p>
-    <div class="buttons">
-      <button id="sigCancel" class="secondary">Cancel</button>
-      <button id="sigUse">Use this signature</button>
+    <div class="dialog-footer">
+      <p id="sigMessage" role="status" aria-live="polite"></p>
+      <div class="buttons">
+        <button id="sigCancel" class="secondary">Cancel</button>
+        <button id="sigUse">Use this signature</button>
+      </div>
     </div>
   </dialog>
 

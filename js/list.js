@@ -63,22 +63,26 @@ function buildExtraLine(file, info, item) {
   if (info.kind === "pdf" && info.state === "ok") {
     const label = document.createElement("span");
     label.className = "note";
-    label.textContent = "Pages:";
+    label.textContent = "Pages";
 
     const box = makeTextBox(file, "pages", "text", item);
     box.className = "pages";
     box.placeholder = "all";
     box.value = info.pageRange;
     box.setAttribute("aria-label", "Pages to use from " + file.name);
+    box.setAttribute("aria-describedby", "pageRangeHelp");
+    box.spellcheck = false;
 
     // Mark the box red while what's typed doesn't make sense for this PDF
     const check = () => {
       try {
         parsePageRange(box.value, info.pages);
         box.classList.remove("invalid");
-        box.title = "";
+        box.removeAttribute("aria-invalid");
+        box.title = "Leave empty for all pages, or enter a range such as 1-3, 5, 8-.";
       } catch (error) {
         box.classList.add("invalid");
+        box.setAttribute("aria-invalid", "true");
         box.title = error.message;
       }
     };
@@ -87,7 +91,14 @@ function buildExtraLine(file, info, item) {
 
     const total = document.createElement("span");
     total.className = "note";
-    total.textContent = "of " + info.pages + "  (e.g. 1-3, 5, 8-)";
+    total.textContent = "of " + info.pages;
+    // Only show an example that fits the actual PDF.
+    if (info.pages > 1) {
+      const example = document.createElement("span");
+      example.className = "range-example";
+      example.textContent = "e.g. " + (info.pages >= 8 ? "1-3, 5, 8-" : info.pages >= 5 ? "1-3, 5" : info.pages >= 3 ? "1, 3" : "2, 1");
+      total.append(example);
+    }
 
     // Opens the page view, where you can see the pages, untick some and reorder them (js/pages.js)
     const choose = document.createElement("button");
@@ -99,7 +110,13 @@ function buildExtraLine(file, info, item) {
     choose.addEventListener("click", () => openPageView(file));
 
     // Opens the sign / fill in window (js/editor.js)
-    line.append(label, box, total, choose, makeEditButton(file));
+    const range = document.createElement("label");
+    range.className = "page-range";
+    range.append(label, box, total);
+    const tools = document.createElement("div");
+    tools.className = "pdf-tools";
+    tools.append(choose, makeEditButton(file));
+    line.append(range, tools);
     return line;
   }
 
@@ -176,6 +193,7 @@ function showList() {
     handle.className = "handle";
     handle.textContent = "⠿";
     handle.title = "Drag to reorder";
+    handle.setAttribute("aria-hidden", "true");
 
     let thumb;
     if (info.thumb) {
@@ -208,7 +226,8 @@ function showList() {
     let sizeText = "";
     if (info.pages) sizeText = info.pages + (info.pages === 1 ? " page" : " pages") + " · ";
     if (info.width) sizeText = info.width + "×" + info.height + " px · ";
-    sizeText += (file.size / 1024 / 1024).toFixed(2) + " MB";
+    sizeText += friendlySize(file.size);
+    if (info.state === "unreadable") sizeText += " · Unreadable file";
     if (info.rotation) sizeText += " · turned " + info.rotation + "°";
     const turnedPages = turnedPageCount(info); // single pages turned in the page view
     if (turnedPages) sizeText += " · " + turnedPages + (turnedPages === 1 ? " page turned" : " pages turned");
@@ -225,6 +244,8 @@ function showList() {
     rotate.disabled = info.state !== "ok";
     const actions = document.createElement("div");
     actions.className = "row-actions";
+    actions.setAttribute("role", "group");
+    actions.setAttribute("aria-label", "Actions for " + file.name);
     actions.append(up, down, rotate, remove);
 
     text.append(name, size);

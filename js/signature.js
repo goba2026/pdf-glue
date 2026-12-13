@@ -76,6 +76,7 @@ signaturePad.addEventListener("paste", (event) => event.stopPropagation());
 document.getElementById("sigUse").addEventListener("click", () => {
   const picture = makeSignaturePicture();
   if (!picture) {
+    sigMessage.classList.remove("success");
     sigMessage.textContent = {
       draw: "Draw your signature in the box first.",
       type: "Type your name first.",
@@ -99,6 +100,7 @@ document.getElementById("sigForget").addEventListener("click", () => {
   rememberSignature(null);
   sigSaved.hidden = true;
   sigRemember.checked = false;
+  sigMessage.classList.add("success");
   sigMessage.textContent = "Your saved signature was forgotten on this device.";
 });
 
@@ -325,6 +327,7 @@ sigFile.addEventListener("change", async () => {
   } catch (error) {
     sigUploaded = null;
     sigPreview.hidden = true;
+    sigMessage.classList.remove("success");
     sigMessage.textContent = "That picture couldn't be opened. Try a PNG or JPG file.";
   }
 });
