@@ -2,3 +2,26 @@
 # There is nothing to build: index.html and the lib/ folder are served exactly as they are.
 [build]
   publish = "."
+
+# The offline helper (sw.js) must always be checked for a newer copy, or updates would be slow to arrive
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Content-Type = "text/javascript; charset=utf-8"
+
+# The app manifest: the type browsers expect, and also always checked for a newer copy
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Content-Type = "application/manifest+json"
+
+# "Share → PDF Glue" on Android is normally handled by sw.js without the internet. If sw.js isn't
+# running yet, the shared files would come here instead: send the browser to the app, which then
+# explains that the files didn't arrive.
+[[redirects]]
+  from = "/share-target"
+  to = "/?shared=0"
+  status = 302
+  force = true

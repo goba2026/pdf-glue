@@ -1,4 +1,4 @@
-// Remembering your settings (Output, page size, JPG quality, sharpness) for your next visit.
+// Remembering your settings (Output, page size, JPG quality, sharpness, skip preview) for your next visit.
 // They're kept in this browser's "localStorage", a small notebook each website gets on your computer.
 // Files, file names, passwords and the "Save as" name are never stored.
 // (All the js/ files share one set of names; index.html loads them in order.)
@@ -10,7 +10,9 @@ const REMEMBERED_SETTINGS = ["outputFormat", "pageSizeSelect", "qualityRange", "
   "splitModeSelect", "splitEvery",
   // The PDF options (js/pdf-options.js). Not the watermark words or the lock: a lock without its password
   // (which is never stored) would only get in the way next time.
-  "compressSelect", "samePageSizeSelect", "pageNumbersSelect", "pageNumberStyleSelect", "bookmarksCheckbox"];
+  "compressSelect", "samePageSizeSelect", "pageNumbersSelect", "pageNumberStyleSelect", "bookmarksCheckbox",
+  // "Download straight away, without a preview" (js/results.js)
+  "skipPreview"];
 const SETTINGS_KEY = "pdfGlueSettings";
 
 // Read a control's value: checkboxes are true/false, everything else is text

@@ -30,8 +30,24 @@ const types = {
   ".json": "application/json", ".txt": "text/plain", ".pfb": "application/octet-stream",
   ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json",
 };
+// Two switches the tests can flip (tests/app-preview.test.js), both reset after every test:
+//   /__test/offline?on=1   the server stops answering, as if the internet were cut (?on=0 turns it back on)
+//   /__test/new-version    sw.js gets an extra line, as if a new version of the app had been published
+let offline = false;
+let swExtra = "";
 const server = http.createServer((request, response) => {
-  const urlPath = decodeURIComponent(new URL(request.url, "http://x").pathname);
+  const address = new URL(request.url, "http://x");
+  const urlPath = decodeURIComponent(address.pathname);
+  if (urlPath === "/__test/offline" || urlPath === "/__test/new-version") {
+    if (urlPath === "/__test/offline") offline = address.searchParams.get("on") === "1";
+    else swExtra = "\n// A pretend new version for the tests: " + Date.now() + "\n";
+    response.writeHead(200, { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" }).end("ok");
+    return;
+  }
+  if (offline) {
+    request.socket.destroy(); // no answer at all, like having no internet
+    return;
+  }
   const file = path.join(root, urlPath.endsWith("/") ? urlPath + "index.html" : urlPath);
   if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
     response.writeHead(404, { "Access-Control-Allow-Origin": "*" }).end("Not found");
@@ -42,6 +58,10 @@ const server = http.createServer((request, response) => {
     "Access-Control-Allow-Origin": "*", // lets file:// pages (the single-file version) read test files
     "Cache-Control": "no-store",
   });
+  if (urlPath === "/sw.js" && swExtra) {
+    response.end(fs.readFileSync(file, "utf8") + swExtra);
+    return;
+  }
   fs.createReadStream(file).pipe(response);
 });
 await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -219,6 +239,8 @@ for (const [number, test] of tests.entries()) {
   } catch (e) {
     error = e.message;
   } finally {
+    offline = false; // the test-server switches (see the top of this file) go back to normal
+    swExtra = "";
     // Forget remembered settings (js/settings.js), so the next test starts with the normal ones
     if (tab) await withTimeout(tab.run("try { localStorage.clear(); } catch (e) {}"), 5000, "Clearing").catch(() => {});
     if (tab) await withTimeout(tab.close(), 5000, "Closing the tab").catch(() => {});

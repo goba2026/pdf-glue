@@ -80,6 +80,15 @@ inline = inline.rstrip("\n")
 page = page.replace(old_section, inline)
 
 
+# The installable-app link (manifest) only works on the website, so the single file leaves it out.
+# (Its icons are already written into the page, and js/app.js skips the offline helper on file://.)
+manifest_link = '<link rel="manifest" href="manifest.webmanifest">'
+if page.count(manifest_link) != 1:
+    raise SystemExit("Could not find the manifest link in index.html.")
+page = re.sub(r"\n[ \t]*<!-- The app manifest:.*?-->", "", page, flags=re.S)
+page = re.sub(r"\n[ \t]*" + re.escape(manifest_link), "", page)
+
+
 # Our own files: the look (css folder) and the behavior (js folder)
 def paste_css(match):
     css = (here / match.group(1)).read_text(encoding="utf-8")
@@ -111,3 +120,33 @@ site = here / "dist" / "site" / "index.html"
 site.parent.mkdir(exist_ok=True)
 site.write_text(page, encoding="utf-8")
 print(f"Wrote {out} ({out.stat().st_size / 1024:.0f} KB)")
+
+
+# ---------- The offline copy list in sw.js (the website's service worker) ----------
+# sw.js saves a copy of every file below so the website works with no internet. Its VERSION is a
+# fingerprint of all those files: when any of them changes, VERSION changes, and that's how
+# browsers know a new version is ready. So run this script after changing any app file.
+import hashlib
+
+app_files = ["./", "manifest.webmanifest"]
+for folder, pattern in (("css", "*.css"), ("js", "*.js"), ("lib", "*.js"), ("lib/pdfjs", "*.mjs"),
+                        ("lib/pdfjs/wasm", "*.wasm"), ("lib/pdfjs/standard_fonts", "*.pfb"), ("icons", "*.png")):
+    app_files += sorted(f"{folder}/{file.name}" for file in (here / folder).glob(pattern))
+
+fingerprint = hashlib.sha256()
+for name in app_files:
+    data = (here / ("index.html" if name == "./" else name)).read_bytes()
+    fingerprint.update(name.encode("utf-8") + b"\n" + data + b"\n")
+version = fingerprint.hexdigest()[:12]
+
+sw_file = here / "sw.js"
+sw = sw_file.read_text(encoding="utf-8")
+start_marker = "// ---- build.py writes the lines below."
+end_marker = "// ---- end of the lines build.py writes ----"
+first = sw.index("\n", sw.index(start_marker)) + 1
+last = sw.index(end_marker)
+listing = "".join(f'  "{name}",\n' for name in app_files)
+new_sw = sw[:first] + f'const VERSION = "{version}";\nconst FILES = [\n{listing}];\n' + sw[last:]
+if new_sw != sw:
+    sw_file.write_text(new_sw, encoding="utf-8")
+print(f"sw.js: version {version}, {len(app_files)} files saved for offline use")
