@@ -9,7 +9,7 @@
 // the same version, so old and new files never get mixed.
 
 // ---- build.py writes the lines below. Don't edit them by hand: run  python3 build.py  ----
-const VERSION = "ad30ed734191";
+const VERSION = "0b242d8ed261";
 const FILES = [
   "./",
   "manifest.webmanifest",
@@ -41,6 +41,7 @@ const FILES = [
   "lib/pdfjs/wasm/openjpeg.wasm",
   "lib/pdfjs/standard_fonts/FoxitDingbats.pfb",
   "lib/pdfjs/standard_fonts/FoxitSymbol.pfb",
+  "icons/apple-touch-icon.png",
   "icons/icon-192.png",
   "icons/icon-512.png",
   "icons/icon-maskable-512.png",

@@ -4,17 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>PDF Glue — Free, private PDF and image tools</title>
-  <meta name="description" content="Combine, split, sign and fill in PDFs, scan paper, or convert PDFs and images for free. PDF Glue works entirely in your browser, without uploading your files.">
+  <meta name="description" content="Combine, split, convert, sign and fill in PDFs for free. Scan paper or turn pictures into PDFs right in your browser. No uploads, no sign-up. Works offline.">
   <meta name="theme-color" content="#6841d9">
   <meta property="og:title" content="PDF Glue — Free, private PDF and image tools">
-  <meta property="og:description" content="Combine, split, convert, sign and fill in PDFs right in your browser. Your files never leave your computer.">
+  <meta property="og:description" content="Combine, split, convert and sign PDFs right in your browser. Nothing is uploaded. No sign-up required, and it works offline.">
   <meta property="og:type" content="website">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:site_name" content="PDF Glue">
+  <meta property="og:url" content="https://pdf-glue.netlify.app/">
+  <meta property="og:image" content="https://pdf-glue.netlify.app/icons/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="PDF Glue: free, private PDF tools that work in your browser">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://pdf-glue.netlify.app/icons/share.png">
   <meta name="twitter:title" content="PDF Glue — Free, private PDF and image tools">
-  <meta name="twitter:description" content="Work with PDFs and pictures without uploading them. Free, private and entirely in your browser.">
+  <meta name="twitter:description" content="Combine, split, convert and sign PDFs without uploading your files. Free, private and entirely in your browser.">
   <!-- Two sheets joined by a drop of glue. The icon lives in the file, not on a server. -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%236841d9'/%3E%3Crect x='10' y='10' width='29' height='39' rx='5' fill='%23c9b8ff' transform='rotate(-12 24.5 29.5)'/%3E%3Cg transform='rotate(9 39 35)'%3E%3Cpath d='M28 14h17l10 10v26a5 5 0 0 1-5 5H28a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5z' fill='white'/%3E%3Cpath d='M45 14v7a3 3 0 0 0 3 3h7z' fill='%23d8ccff'/%3E%3Cpath d='M39 26c-4.8 6.2-7.4 10-7.4 13a7.4 7.4 0 1 0 14.8 0c0-3-2.6-6.8-7.4-13z' fill='%236841d9'/%3E%3Cpath d='M35 39a4 4 0 0 0 4 4' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%236841d9'/%3E%3Crect x='10' y='10' width='29' height='39' rx='5' fill='%23c9b8ff' transform='rotate(-12 24.5 29.5)'/%3E%3Crect x='24' y='15' width='30' height='39' rx='5' fill='white' transform='rotate(9 39 35)'/%3E%3Cpath d='M39 25c-5 7-7.5 10-7.5 14a7.5 7.5 0 0 0 15 0c0-4-2.5-7-7.5-14z' fill='%236841d9'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="PDF Glue">
   <link rel="stylesheet" href="css/style.css">
@@ -45,14 +52,22 @@
         </button>
       </div>
     </div>
+
+    <!-- The browser opens and closes these panels without extra JavaScript. -->
     <section class="info-pop" id="privacyInfo" popover aria-labelledby="privacyTitle">
-      <h2 id="privacyTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>Private by design</h2>
+      <div class="pop-heading">
+        <h2 id="privacyTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>Private by design</h2>
+        <button type="button" class="small close-icon" popovertarget="privacyInfo" popovertargetaction="hide" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
       <p><strong>Your files never leave your computer.</strong> Everything happens right here in your browser. Nothing is uploaded anywhere.</p>
       <p>Passwords are used only to open or lock your PDFs. They are never stored or sent.</p>
       <p>PDF Glue remembers your settings on this device. It only remembers a signature if you ask it to.</p>
     </section>
     <section class="info-pop" id="helpInfo" popover aria-labelledby="helpTitle">
-      <h2 id="helpTitle">How it works</h2>
+      <div class="pop-heading">
+        <h2 id="helpTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 0 1 5.5.5c0 2-2.8 2.3-2.8 4.2M12 17h.01"/></svg>How it works</h2>
+        <button type="button" class="small close-icon" popovertarget="helpInfo" popovertargetaction="hide" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+      </div>
       <ol>
         <li><strong>Choose a tool.</strong> Pick the kind of file you want to make.</li>
         <li><strong>Add your files.</strong> Choose PDFs or pictures, or scan a paper page. You can change their order, choose pages, sign and fill in PDFs.</li>
@@ -69,6 +84,19 @@
       <button id="updateLater" class="small dismiss" aria-label="Not now">✕</button>
     </p>
     <noscript><p class="notice">PDF Glue needs JavaScript turned on to work.</p></noscript>
+
+    <!-- A quick introduction for people opening a shared link. -->
+    <section class="intro" aria-labelledby="introTitle">
+      <div class="intro-copy">
+        <h2 class="intro-title" id="introTitle">Free, private <span>PDF tools</span><svg class="rays" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 19 9 7M12 23 23 12M17 29l12-3" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></h2>
+        <p>Combine, split, convert and sign PDFs.<span class="intro-extra"> Scan paper and fill in forms.</span></p>
+      </div>
+      <ul class="trust-points" aria-label="Why use PDF Glue">
+        <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>Nothing is uploaded</li>
+        <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7.5" r="3.5"/><path d="M2.5 20v-1a6.5 6.5 0 0 1 10.3-5.3M15 16l2.3 2.3L22 13.5"/></svg>No sign-up</li>
+        <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M8.7 5.5A17.6 17.6 0 0 1 22 8.7M2 8.7a17 17 0 0 1 3.2-2M5.3 12a11.2 11.2 0 0 1 3.9-2M13.9 10a11 11 0 0 1 4.8 2M8.5 15.4A5.7 5.7 0 0 1 12 14M12 19h.01"/></svg>Works offline</li>
+      </ul>
+    </section>
 
     <!-- The output select below supplies the titles and choices for these cards. -->
     <section class="tasks" id="tasks" hidden>
@@ -91,7 +119,7 @@
         </div>
         <span class="sr-only" id="scanHelp">Take or choose a photo of a paper page. It comes out straight and clean, like a scan.</span>
 
-        <!-- The purple file-picker label is part of the drop area's single accessible button. -->
+        <!-- The file-picker label is part of the drop area's single accessible button. -->
         <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose files: PDFs or images" aria-describedby="formats">
           <svg class="drop-border" aria-hidden="true"><rect x="1" y="1" width="99.6%" height="99.3%" rx="15"/></svg>
           <svg class="drop-illustration" viewBox="0 0 210 114" width="202" height="108" aria-hidden="true">
@@ -193,7 +221,7 @@
           <summary>More options <span class="summary-hint" id="pdfOptionsSummary"></span></summary>
           <p class="setting">
             <label for="compressSelect">Make smaller</label>
-            <select id="compressSelect">
+            <select id="compressSelect" aria-describedby="compressHint">
               <option value="off">Off</option>
               <option value="gentle">Gentle (keeps text selectable)</option>
               <option value="strong">Strong (pages become pictures)</option>
@@ -232,9 +260,9 @@
           <p class="setting"><label class="check"><input type="checkbox" id="lockCheckbox"> Lock with a password</label></p>
           <p class="setting" id="lockRow" hidden>
             <label for="lockPasswordBox">Password</label>
-            <input type="password" id="lockPasswordBox" autocomplete="new-password" spellcheck="false">
+            <input type="password" id="lockPasswordBox" autocomplete="new-password" spellcheck="false" aria-describedby="lockHelp">
             <button type="button" class="small" id="lockShowButton" aria-pressed="false">Show</button>
-            <span class="hint">Anyone opening the PDF will need it. It's never stored, so keep it somewhere safe: a forgotten password can't be recovered.</span>
+            <span class="hint" id="lockHelp">Anyone opening the PDF will need it. It's never stored, so keep it somewhere safe: a forgotten password can't be recovered.</span>
           </p>
         </details>
         <p class="setting" id="longFormatRow" hidden>
@@ -303,7 +331,7 @@
         <h2 id="pageViewTitle">Pages</h2>
       </div>
       <p class="hint" id="pageViewHelp">
-        <span class="desktop-only">Click a page to include or leave it out. Drag pages or use ← → to reorder them. Use ↻ to turn a page.</span>
+        <span class="desktop-only">Click a page to include or leave it out. Drag or use ← → to reorder. Use ↻ to turn a page.</span>
         <span class="touch-only">Tap a page to include or leave it out. Use ← → to reorder pages and ↻ to turn them.</span>
       </p>
       <p class="hint warning" id="pageViewWarning" hidden></p>
@@ -327,7 +355,7 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3M3 12h18M7 9V7h10v2m0 6v2H7v-2"/></svg>
           <h2 id="scanTitle">Scan</h2>
         </div>
-        <button id="scanClose" type="button" class="small secondary" aria-label="Cancel this scan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+        <button id="scanClose" type="button" class="small secondary close-icon" aria-label="Cancel this scan"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
       </div>
       <p class="hint" id="scanHint"></p>
     </div>
@@ -337,6 +365,8 @@
           <canvas id="scanPhoto" aria-hidden="true"></canvas>
           <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
             <path id="scanShade" fill-rule="evenodd"/>
+            <!-- Reuse the moving outline to draw a contrasting white edge beneath it. -->
+            <use class="scan-keyline" href="#scanOutline"/>
             <polygon id="scanOutline"/>
           </svg>
           <button type="button" class="scan-corner" aria-label="Top-left corner" aria-describedby="scanCornerHelp"></button>
@@ -409,7 +439,7 @@
     </div>
   </dialog>
 
-  <!-- The signature is saved on this device only when the user opts in. -->
+  <!-- A signature is saved on this device only when the user opts in. -->
   <dialog id="signaturePad" aria-labelledby="signaturePadTitle">
     <div class="dialog-header">
       <div class="dialog-title">
@@ -424,16 +454,16 @@
         <button id="sigForget" class="small">Forget it</button>
       </div>
       <div class="sig-ways" role="tablist" aria-label="How to make your signature">
-        <button role="tab" id="sigTabDraw" data-way="draw" aria-controls="sigDraw">Draw</button>
-        <button role="tab" id="sigTabType" data-way="type" aria-controls="sigType">Type</button>
-        <button role="tab" id="sigTabPicture" data-way="picture" aria-controls="sigPicture">Picture</button>
+        <button role="tab" id="sigTabDraw" data-way="draw" aria-controls="sigDraw" aria-selected="true">Draw</button>
+        <button role="tab" id="sigTabType" data-way="type" aria-controls="sigType" aria-selected="false" tabindex="-1">Type</button>
+        <button role="tab" id="sigTabPicture" data-way="picture" aria-controls="sigPicture" aria-selected="false" tabindex="-1">Picture</button>
       </div>
       <div id="sigDraw" class="sig-panel" role="tabpanel" aria-labelledby="sigTabDraw">
         <canvas id="sigCanvas" role="img" aria-label="Drawing area for your signature"></canvas>
         <p class="sig-row"><span class="hint">Sign above with your mouse, finger or pen.</span><button id="sigClear" class="small">Clear</button></p>
       </div>
       <div id="sigType" class="sig-panel" role="tabpanel" aria-labelledby="sigTabType" hidden>
-        <p class="sig-row"><label for="sigName">Your name:</label><input type="text" id="sigName" maxlength="60" autocomplete="name"></p>
+        <p class="sig-row"><label for="sigName">Your name</label><input type="text" id="sigName" maxlength="60" autocomplete="name"></p>
         <div id="sigStyles" class="sig-styles" role="radiogroup" aria-label="Handwriting style"></div>
       </div>
       <div id="sigPicture" class="sig-panel" role="tabpanel" aria-labelledby="sigTabPicture" hidden>
@@ -461,29 +491,11 @@
     <span>Built with <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> and <a href="https://github.com/101arrowz/fflate">fflate</a> (MIT license) and <a href="https://mozilla.github.io/pdf.js/">pdf.js</a> by Mozilla (Apache 2.0 license).</span>
   </footer>
 
-  <!-- Make the new inline app artwork a PNG for the iPhone Home Screen. -->
-  <script>
-    (() => {
-      const icon = new Image();
-      icon.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = canvas.height = 180;
-        const context = canvas.getContext('2d');
-        if (!context) return;
-        context.fillStyle = '#6841d9';
-        context.fillRect(0, 0, 180, 180);
-        context.drawImage(icon, 0, 0, 180, 180);
-        document.querySelector('link[rel="apple-touch-icon"]').href = canvas.toDataURL('image/png');
-      };
-      icon.src = document.querySelector('link[rel="icon"]').href;
-    })();
-  </script>
-
   <!-- The library: @cantoo/pdf-lib (pdf-lib plus the ability to open password-protected PDFs).
        Copies live in the "lib" folder next to this file, so no internet is needed.
        Keep the "lib" folder beside index.html if you move the page. -->
   <script src="lib/pdf-lib.min.js"></script>
-  <!-- fflate: a small library for making .zip files (used when there are several results) -->
+  <!-- fflate makes .zip files when there are several results. -->
   <script src="lib/fflate.min.js"></script>
   <script src="js/state.js"></script>
   <script src="js/files.js"></script>

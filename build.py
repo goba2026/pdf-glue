@@ -131,7 +131,8 @@ import hashlib
 app_files = ["./", "manifest.webmanifest"]
 for folder, pattern in (("css", "*.css"), ("js", "*.js"), ("lib", "*.js"), ("lib/pdfjs", "*.mjs"),
                         ("lib/pdfjs/wasm", "*.wasm"), ("lib/pdfjs/standard_fonts", "*.pfb"), ("icons", "*.png")):
-    app_files += sorted(f"{folder}/{file.name}" for file in (here / folder).glob(pattern))
+    app_files += sorted(f"{folder}/{file.name}" for file in (here / folder).glob(pattern)
+                        if file.name != "share.png")  # the link-preview picture isn't needed offline
 
 fingerprint = hashlib.sha256()
 for name in app_files:

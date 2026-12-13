@@ -871,8 +871,8 @@ async function startNextPhoto() {
   scan.found = findPageCorners(photo.small);
   scan.corners = (scan.found || insetCorners()).map((corner) => corner.slice());
   scanHint.textContent = scan.found
-    ? "We found the page. Drag the blue dots if its corners aren't quite right."
-    : "We couldn't find the page's edges. Drag the 4 blue dots onto the corners of the page.";
+    ? "We found the page. Drag the purple dots if its corners aren't quite right."
+    : "We couldn't find the page's edges. Drag the 4 purple dots onto the corners of the page.";
   showScanStep("corners");
   scanNextButton.focus();
 }
@@ -951,7 +951,7 @@ function showMagnifier(k) {
   context.fillRect(0, 0, size, size);
   context.drawImage(full, x * full.width - region / 2, y * full.height - region / 2, region, region, 0, 0, size, size);
   // Cross hairs in the middle: that's exactly where the corner is
-  context.strokeStyle = "#3b82f6";
+  context.strokeStyle = "#7042e5";
   context.lineWidth = 3;
   context.beginPath();
   context.moveTo(size / 2, size / 2 - 22); context.lineTo(size / 2, size / 2 + 22);
@@ -1036,7 +1036,7 @@ scanNextButton.addEventListener("click", () => {
 });
 
 scanBackButton.addEventListener("click", () => {
-  scanHint.textContent = "Drag the blue dots onto the corners of the page.";
+  scanHint.textContent = "Drag the purple dots onto the corners of the page.";
   setScanStatus("");
   showScanStep("corners");
   scanNextButton.focus();
