@@ -24,6 +24,9 @@ const itemText = document.getElementById("itemText");
 const flattenRow = document.getElementById("flattenRow");
 const flattenBox = document.getElementById("flattenBox");
 const editorDone = document.getElementById("editorDone");
+const cancelPlacement = document.getElementById("cancelPlacement");
+const editorClear = document.getElementById("editorClear");
+const editorCancel = document.getElementById("editorCancel");
 
 // How much bigger than "fit the width" the pages can be shown
 const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3];
@@ -43,6 +46,9 @@ let placing = null;           // what the next click on a page puts there: "sign
 let currentSignature = null;  // the signature to put on pages: { picture, aspect (width ÷ height) }
 let zoomStep = ZOOMS.indexOf(1);
 let flattenTouched = false;   // did you change the "make permanent" box yourself?
+let openingEdits = null; // the work present when this editing session began
+let savingEdits = false;
+let preparingSignature = false;
 let pageObserver = null;      // notices pages scrolling into view, to draw them
 let drawingQueue = Promise.resolve(); // pages are drawn one at a time
 let justDragged = false;      // stops the click at the end of a drag from unselecting the item
@@ -64,6 +70,7 @@ function makeEditButton(file) {
 // ---------- Opening ----------
 
 async function openEditor(file) {
+  if (jobRunning) return;
   clearEditor();
   const run = editRun;
   const info = fileInfo.get(file);
@@ -97,11 +104,13 @@ async function openEditor(file) {
       verbosity: 0,
     });
     const pdf = await editLoading.promise;
+    const included = includedPageIndexes(info);
     for (let index = 0; index < pdf.numPages && run === editRun; index++) {
       const page = await pdf.getPage(index + 1);
-      // The page's own turn plus yours (↻), so you see it the way it will come out
-      const view = page.getViewport({ scale: 1, rotation: (page.rotate + info.rotation) % 360 });
-      editPages.push({ page, view, box: null, picture: null, drawnWidth: 0 });
+      if (run !== editRun) return;
+      // This same viewport converts positions back to PDF points in collectEdits.
+      const view = page.getViewport({ scale: 1, rotation: (page.rotate + turnForPage(info, index)) % 360 });
+      editPages.push({ page, view, included: included.has(index), box: null, picture: null, drawnWidth: 0 });
     }
     if (run !== editRun) return;
     editFields = await readFormFields(file);
@@ -126,6 +135,8 @@ async function openEditor(file) {
     flattenBox.checked = info.edits ? info.edits.flatten : false;
     flattenTouched = Boolean(info.edits);
   }
+  // Compare only the editable content, not zoom, focus or the selected tool.
+  openingEdits = JSON.stringify(collectEdits());
   setTools(true);
   showTools();
   layoutPages();
@@ -146,7 +157,7 @@ async function openEditor(file) {
 
 // Turn the add buttons on or off
 function setTools(on) {
-  for (const button of [addSignatureButton, changeSignatureButton, addTextButton, addDateButton, zoomOutButton, zoomInButton, editorDone]) {
+  for (const button of [addSignatureButton, changeSignatureButton, addTextButton, addDateButton, zoomOutButton, zoomInButton, editorDone, editorClear]) {
     button.disabled = !on;
   }
 }
@@ -169,9 +180,10 @@ function setHint(text, isProblem = false) {
 }
 
 // The message next to Done/Cancel (for problems when saving)
-function setEditorMessage(text) {
+// kind is "error" (red, the usual) or "warning" (a gentler note)
+function setEditorMessage(text, kind = "error") {
   editorMessage.textContent = text;
-  editorMessage.className = text ? "error" : "";
+  editorMessage.className = text ? kind : "";
 }
 
 // ---------- The pages ----------
@@ -183,6 +195,17 @@ function makePageBox(page, index) {
   box._pageIndex = index;
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Page " + (index + 1) + " of " + editPages.length);
+  // A separate caption keeps the warning off the paper and out of its coordinates.
+  if (!page.included) {
+    box.classList.add("left-out");
+    const note = document.createElement("span");
+    note.className = "editor-exclusion";
+    note.id = "excludedPage" + index;
+    note.textContent = "Page " + (index + 1) + " · Left out — won't be in your " +
+      (outputFormat.value === "pdf" || outputFormat.value === "split" ? "PDF" : "pictures");
+    box.setAttribute("aria-describedby", note.id);
+    editorPages.append(note);
+  }
   const picture = document.createElement("img");
   picture.alt = "";
   picture.draggable = false;
@@ -322,11 +345,23 @@ addDateButton.addEventListener("click", () => startPlacing("date", false));
 
 // Make a new signature in the signature window. Returns false if you cancelled.
 async function newSignature() {
-  const picture = await chooseSignature();
-  if (!picture) return false;
-  await useSignature(picture);
-  showTools();
-  return true;
+  const run = editRun;
+  preparingSignature = true;
+  editorDone.disabled = true;
+  try {
+    const picture = await chooseSignature();
+    if (!picture || run !== editRun || !editor.open) return false;
+    await useSignature(picture);
+    if (run !== editRun || !editor.open) return false;
+    showTools();
+    if (!currentSignature) setHint("Your signature couldn't be opened. Please make another one.", true);
+    return Boolean(currentSignature);
+  } finally {
+    if (run === editRun) {
+      preparingSignature = false;
+      editorDone.disabled = false;
+    }
+  }
 }
 
 // Use this signature picture from now on (we need its shape, so wait for the browser to read it)
@@ -343,9 +378,15 @@ async function useSignature(picture) {
 
 // Get ready to put something on a page with the next click or tap
 function startPlacing(kind, rightAway) {
+  if (savingEdits) return;
+  if (placing) stopPlacing(); // switching to another tool just changes what the next tap places
   selectItem(null);
   placing = kind;
   editor.classList.add("placing");
+  cancelPlacement.hidden = false;
+  setEditorMessage("");
+  // While placing, a tap on an item you already placed must not grab it instead
+  for (const item of editItems) item.element.inert = true;
   if (kind === "signature") {
     itemTextRow.hidden = true;
     if (rightAway) {
@@ -353,23 +394,38 @@ function startPlacing(kind, rightAway) {
       placeItem("signature", spot.page, spot.x, spot.y, true);
       return;
     }
-    setHint("Click or tap the page where your signature should go. (Esc to stop.)");
+    setHint("Tap the document to place your signature.");
   } else {
     // Text and dates: type (or check) the words first
     itemTextRow.hidden = false;
     if (kind === "date") itemText.value = todaysDate();
     else if (itemText.value === todaysDate()) itemText.value = "";
-    setHint("Type the " + (kind === "date" ? "date" : "text") + ", then click or tap the page where it should go " +
-      "(or press Enter to put it in the middle of this page). Esc to stop.");
+    setHint("Type the " + kind + ", then tap the document to place it. Press Enter to place it in the middle.");
     itemText.focus();
     itemText.select();
   }
 }
 
 function stopPlacing() {
+  const wasPlacing = Boolean(placing);
   placing = null;
   editor.classList.remove("placing");
+  cancelPlacement.hidden = true;
+  if (wasPlacing) {
+    for (const item of editItems) item.element.inert = false;
+    setEditorMessage("");
+  }
 }
+
+function cancelPendingItem() {
+  const tool = placing === "signature" ? addSignatureButton : placing === "date" ? addDateButton : addTextButton;
+  stopPlacing();
+  itemTextRow.hidden = true;
+  itemText.value = "";
+  setHint("Stopped. Add a signature, text or date with the buttons above.");
+  tool.focus();
+}
+cancelPlacement.addEventListener("click", cancelPendingItem);
 
 // Today's date, written the way this device writes dates (like 12/11/2026 or 11/12/2026)
 function todaysDate() {
@@ -405,11 +461,14 @@ function placeItem(kind, pageIndex, x, y, centered = false) {
   keepOnPage(item);
   layoutItem(item);
   stopPlacing();
-  // With a form, signing makes the answers permanent, unless you've chosen yourself
-  if (kind === "signature" && !flattenRow.hidden && !flattenTouched) flattenBox.checked = true;
+  // With a form, signing makes the answers permanent (so they can't be changed after you signed),
+  // unless you've chosen yourself. We say so, because it's easy to miss.
+  const madePermanent = kind === "signature" && !flattenRow.hidden && !flattenTouched && !flattenBox.checked;
+  if (madePermanent) flattenBox.checked = true;
   selectItem(item);
   item.element.focus({ preventScroll: true });
   setHint(placedHelp(item));
+  if (madePermanent) setEditorMessage("Because you signed, the form answers will be made permanent in the new copy. Untick “Make form answers permanent” to keep them editable.", "warning");
 }
 
 // What to tell you after placing or selecting an item
@@ -778,6 +837,29 @@ flattenBox.addEventListener("change", () => { flattenTouched = true; });
 
 // ---------- Done, Cancel, Start over ----------
 
+// Saved edits can be present without any new changes in this session.
+function editorChanged() {
+  return openingEdits !== null && JSON.stringify(collectEdits()) !== openingEdits;
+}
+
+// An answer can appear in several places. Warn only if none of its boxes is included.
+function hasExcludedEdits() {
+  return editItems.some((item) => !editPages[item.page].included) ||
+    editFields.some((field) => field.answer !== field.original &&
+      field.widgets.every((widget) => !editPages[widget.page].included));
+}
+
+// Freeze the editor while writing the copy, so late taps cannot change the saved work.
+function setEditorSaving(saving) {
+  savingEdits = saving;
+  editorDone.disabled = saving;
+  editorCancel.disabled = saving;
+  editorClear.disabled = saving;
+  editorPages.inert = saving;
+  editor.querySelector(".editor-top").inert = saving;
+  flattenBox.disabled = saving;
+}
+
 // Gather everything into the form saved in info.edits (see js/edits.js)
 function collectEdits() {
   const items = editItems.map((item) => {
@@ -797,52 +879,74 @@ function collectEdits() {
 }
 
 editorDone.addEventListener("click", async () => {
+  if (savingEdits || preparingSignature || openingEdits === null) return;
+  if (placing) {
+    setEditorMessage("Tap the document to place your " + placing + ", or choose Cancel placement before pressing Done.");
+    return;
+  }
+  if (hasExcludedEdits() && !window.confirm("Some edits are only on pages you left out. They won’t appear in the new copy. Choose Cancel to check the pages, or OK to keep these edits for later.")) return;
+  if (!editorChanged()) {
+    editor.close(); // no new edit object, so a current preview stays current
+    return;
+  }
   const file = editFile;
   const run = editRun;
   const info = fileInfo.get(file);
-  const before = info.edits;
   const edits = collectEdits();
-  if (hasEdits(edits)) info.edits = edits;
-  else delete info.edits;
-  if (!info.edits) delete info.editedBytes; // nothing to keep
-
-  // Write the edits into the PDF now, so any problem shows up here (and outputs are quick later)
-  editorDone.disabled = true;
+  setEditorSaving(true);
   setEditorMessage("");
   editorHint.textContent = "Saving your changes...";
   try {
-    if (info.edits) await pdfBytesFor(file);
+    // Don't publish half-saved edits to the list or invalidate a preview on failure.
+    if (hasEdits(edits)) {
+      const bytes = await applyEdits(file, edits);
+      if (run !== editRun) return;
+      info.edits = edits;
+      info.editedBytes = { edits, making: Promise.resolve(bytes) };
+    } else {
+      delete info.edits;
+      delete info.editedBytes;
+    }
   } catch (error) {
-    if (before) info.edits = before;
-    else delete info.edits;
     if (run === editRun) {
-      editorDone.disabled = false;
+      setEditorSaving(false);
       editorHint.textContent = "";
       setEditorMessage("Your changes couldn't be saved. " + error.message);
     }
     return;
   }
-  if (run !== editRun) return; // closed meanwhile
+  if (run !== editRun) return;
+  setEditorSaving(false);
   editor.close();
+  const hadResult = Boolean(currentResult);
   showList();
-  queuePdfThumbnail(file); // the row's small picture shows the signature too
-  setStatus(info.edits ? file.name + ": " + editsSummary(info.edits).replace("✍ ", "") + "." : "");
-});
-
-// Cancel (or Escape, which the browser turns into "cancel"): close without changing anything
-document.getElementById("editorCancel").addEventListener("click", () => editor.close());
-editor.addEventListener("cancel", (event) => {
-  // While you're about to place something, Escape only stops that
-  if (placing) {
-    event.preventDefault();
-    stopPlacing();
-    itemTextRow.hidden = true;
-    setHint("Stopped. Add a signature, text or date with the buttons above.");
+  queuePdfThumbnail(file);
+  if (!jobPlan().problem) {
+    const next = outputFormat.value === "pdf" ? "Create your PDF to download it."
+      : "Press “" + combineButton.textContent + "” to download the result.";
+    setStatus("Changes applied. " + next + (hadResult ? " " + STALE_RESULT_MESSAGE : ""));
   }
 });
 
+// Ask before discarding work, not just because a window was opened.
+function cancelEditing() {
+  if (savingEdits) return;
+  if (editorChanged() && !window.confirm("Discard your changes to the new copy? Your original PDF stays unchanged. Choose Cancel to keep editing.")) return;
+  editor.close();
+}
+editorCancel.addEventListener("click", cancelEditing);
+editor.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  if (savingEdits) return;
+  // Escape stops placement first; a second Escape requests closing the editor.
+  if (placing) cancelPendingItem();
+  else cancelEditing();
+});
+
 // Start over: take everything off the pages and put the form answers back as they were
-document.getElementById("editorClear").addEventListener("click", () => {
+editorClear.addEventListener("click", () => {
+  if (savingEdits || openingEdits === null) return;
+  if (hasEdits(collectEdits()) && !window.confirm("Start over on the new copy? This removes added items and restores the original form answers. Your original PDF stays unchanged. Choose Cancel to keep editing.")) return;
   for (const item of [...editItems]) item.element.remove();
   editItems = [];
   selectItem(null);
@@ -851,6 +955,8 @@ document.getElementById("editorClear").addEventListener("click", () => {
   for (const field of editFields) setAnswer(field, field.original);
   flattenBox.checked = false;
   flattenTouched = false;
+  itemText.value = "";
+  setEditorMessage("");
   setHint("Everything you added was taken off. Click Done to keep the PDF as it was, or add something new.");
 });
 
@@ -870,6 +976,9 @@ editor.addEventListener("close", () => {
 // Forget everything the window was showing, and stop any work still going on
 function clearEditor() {
   editRun++;
+  openingEdits = null;
+  preparingSignature = false;
+  setEditorSaving(false);
   if (pageObserver) pageObserver.disconnect();
   pageObserver = null;
   for (const page of editPages) {

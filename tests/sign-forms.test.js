@@ -495,7 +495,15 @@ if (!window.__extraLoaded_signForms) {
     await drawSignature(h);
     clickPage(0, 0.5, 0.5);
     h.type(fieldInput("name"), "Ada");
+    // Cancel asks first, because there's work to lose. Saying no keeps the window open...
+    const realConfirm = window.confirm;
+    window.confirm = () => false;
     document.getElementById("editorCancel").click();
+    h.ok(editor.open && editItems.length === 1, "answering no keeps your work");
+    // ...and saying yes throws the changes away
+    window.confirm = () => true;
+    document.getElementById("editorCancel").click();
+    window.confirm = realConfirm;
     h.ok(!editor.open, "closed");
     await h.sleep(20); // the window tidies up just after it closes
     h.ok(!fileInfo.get(selectedFiles[0]).edits, "no edits kept");

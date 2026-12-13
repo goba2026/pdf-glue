@@ -9,6 +9,26 @@
 const tasksSection = document.getElementById("tasks");
 const taskTiles = document.getElementById("taskTiles");
 const outputFormatRow = document.getElementById("outputFormatRow");
+const changeToolButton = document.getElementById("changeTool");
+const currentTool = document.getElementById("currentTool");
+
+// CSS shows this shorter version only on narrow screens with files.
+function updateToolSummary() {
+  currentTool.textContent = outputFormat.selectedOptions[0].dataset.title;
+  if (!selectedFiles.length) setToolChoicesOpen(false);
+}
+function setToolChoicesOpen(open) {
+  tasksSection.classList.toggle("choosing-tool", open);
+  changeToolButton.setAttribute("aria-expanded", String(open));
+  changeToolButton.setAttribute("aria-label", open ? "Close tool choices" : "Change tool");
+  changeToolButton.textContent = open ? "Close" : "Change";
+}
+changeToolButton.addEventListener("click", () => {
+  if (jobRunning) return;
+  const open = !tasksSection.classList.contains("choosing-tool");
+  setToolChoicesOpen(open);
+  if (open) taskTiles.querySelector('[aria-checked="true"]').focus();
+});
 
 // Little pictures for the tiles, drawn with SVG (shapes described in text, so no image files).
 // An <option> picks one with data-icon="name". "page" is used when there's no match.
@@ -80,7 +100,14 @@ function makeTile(option, number) {
   tile.querySelector(".tile-text").textContent = description;
   tile.querySelector(".tile-text").id = "tileText" + number;
 
-  tile.addEventListener("click", () => chooseTile(tile));
+  tile.addEventListener("click", () => {
+    if (jobRunning) return;
+    chooseTile(tile);
+    if (changeToolButton.offsetWidth) {
+      setToolChoicesOpen(false);
+      changeToolButton.focus();
+    }
+  });
   return tile;
 }
 
@@ -106,6 +133,7 @@ function markChosenTile() {
 
 // Pick the choice a tile stands for
 function chooseTile(tile) {
+  if (jobRunning) return;
   if (outputFormat.value !== tile.dataset.value) {
     outputFormat.value = tile.dataset.value;
     // Tell the rest of the page, just like picking from the list does
@@ -117,6 +145,12 @@ function chooseTile(tile) {
 // Arrow keys move to the next or previous tile and pick it (like normal radio buttons).
 // Home and End jump to the first and last tile.
 taskTiles.addEventListener("keydown", (event) => {
+  if (jobRunning) return;
+  if (event.key === "Escape" && changeToolButton.offsetWidth) {
+    setToolChoicesOpen(false);
+    changeToolButton.focus();
+    return;
+  }
   const tiles = [...taskTiles.children];
   const current = tiles.indexOf(document.activeElement);
   if (current === -1) return;

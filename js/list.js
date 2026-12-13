@@ -5,12 +5,20 @@
 
 // Which row is being dragged right now (null when none)
 let draggedIndex = null;
+const listNews = document.getElementById("listNews");
+
+// Announce the new position without replacing progress or error messages.
+function announceMove(file, position) {
+  listNews.textContent = file.name + " moved to position " + (position + 1) + " of " + selectedFiles.length + ".";
+}
 
 // Move a file from one position to another (used by drag and drop)
 function moveFileTo(from, to) {
+  if (jobRunning || from === to) return;
   const [file] = selectedFiles.splice(from, 1); // take it out...
   selectedFiles.splice(to, 0, file);            // ...and put it in the new spot
   showList();
+  announceMove(file, to);
 }
 
 // Make a text box that belongs to a file's row. Redrawing the list wipes the page, so each
@@ -23,7 +31,7 @@ function makeTextBox(file, field, type, item) {
   box._field = field;
   // A draggable row would stop you selecting text inside the box
   box.addEventListener("focus", () => { item.draggable = false; });
-  box.addEventListener("blur", () => { item.draggable = true; });
+  box.addEventListener("blur", () => { item.draggable = !jobRunning && selectedFiles.length > 1; });
   return box;
 }
 
@@ -70,8 +78,15 @@ function buildExtraLine(file, info, item) {
     box.placeholder = "all";
     box.value = info.pageRange;
     box.setAttribute("aria-label", "Pages to use from " + file.name);
-    box.setAttribute("aria-describedby", "pageRangeHelp");
+    const help = document.createElement("span");
+    help.className = "range-help";
+    help.id = "rangeHelp" + selectedFiles.indexOf(file);
+    help.setAttribute("role", "status");
+    box.setAttribute("aria-describedby", help.id);
     box.spellcheck = false;
+    const exampleText = info.pages >= 3 ? "1, 3 for pages 1 and 3. Leave blank for all."
+      : info.pages === 2 ? "2, 1 for page 2 then page 1. Leave blank for all."
+      : "Type 1 or leave blank to include this page.";
 
     // Mark the box red while what's typed doesn't make sense for this PDF
     const check = () => {
@@ -79,14 +94,23 @@ function buildExtraLine(file, info, item) {
         parsePageRange(box.value, info.pages);
         box.classList.remove("invalid");
         box.removeAttribute("aria-invalid");
-        box.title = "Leave empty for all pages, or enter a range such as 1-3, 5, 8-.";
+        box.title = exampleText;
+        help.textContent = exampleText;
+        help.classList.remove("wrong");
       } catch (error) {
         box.classList.add("invalid");
         box.setAttribute("aria-invalid", "true");
         box.title = error.message;
+        help.textContent = error.message + " Correct the entry or leave it blank for all pages.";
+        help.classList.add("wrong");
       }
     };
-    box.addEventListener("input", () => { info.pageRange = box.value; check(); });
+    box.addEventListener("input", () => {
+      if (jobRunning) return;
+      info.pageRange = box.value;
+      check();
+      updateAction(); // no redraw while typing
+    });
     check();
 
     const total = document.createElement("span");
@@ -112,7 +136,7 @@ function buildExtraLine(file, info, item) {
     // Opens the sign / fill in window (js/editor.js)
     const range = document.createElement("label");
     range.className = "page-range";
-    range.append(label, box, total);
+    range.append(label, box, total, help);
     const tools = document.createElement("div");
     tools.className = "pdf-tools";
     tools.append(choose, makeEditButton(file));
@@ -143,9 +167,9 @@ function showList() {
 
   fileList.innerHTML = "";
   document.getElementById("fileCount").textContent = String(selectedFiles.length);
-  combineButton.disabled = selectedFiles.length === 0;
-  sortButton.disabled = selectedFiles.length < 2; // nothing to sort with 0 or 1 files
-  clearButton.disabled = selectedFiles.length === 0;
+  sortButton.hidden = selectedFiles.length < 2;
+  sortButton.disabled = jobRunning || selectedFiles.length < 2;
+  clearButton.disabled = jobRunning || selectedFiles.length === 0;
 
   if (selectedFiles.length === 0) {
     const hint = document.createElement("li");
@@ -163,8 +187,9 @@ function showList() {
     // Make the whole row draggable so you can reorder by dragging
     item.className = "draggable";
     item.dataset.state = info.state;
-    item.draggable = true;
+    item.draggable = !jobRunning && selectedFiles.length > 1;
     item.addEventListener("dragstart", (event) => {
+      if (jobRunning) { event.preventDefault(); return; }
       draggedIndex = index;
       event.dataTransfer.effectAllowed = "move";
       event.dataTransfer.setData("text/plain", ""); // Firefox needs some data to start a drag
@@ -239,9 +264,20 @@ function showList() {
     const rotate = makeButton("↻", "Turn 90° clockwise", () => rotateFile(index));
     const remove = makeButton("✕", "Remove", () => removeFile(index));
     // Can't move the first file up or the last file down; can't turn a file that isn't readable
-    up.disabled = index === 0;
-    down.disabled = index === selectedFiles.length - 1;
-    rotate.disabled = info.state !== "ok";
+    up.disabled = jobRunning || index === 0;
+    down.disabled = jobRunning || index === selectedFiles.length - 1;
+    rotate.disabled = jobRunning || info.state !== "ok";
+    remove.disabled = jobRunning;
+    // Remember the file, not its changing row number, for keyboard focus.
+    for (const button of [up, down, rotate, remove]) {
+      button._file = file;
+      button._field = button.getAttribute("aria-label");
+      boxes.push(button);
+    }
+    if (["unreadable", "locked", "wrongPassword"].includes(info.state) || (info.kind === "pdf" && info.state === "ok" && !info.pages)) {
+      remove.classList.add("remove-problem");
+      remove.textContent = "Remove";
+    }
     const actions = document.createElement("div");
     actions.className = "row-actions";
     actions.setAttribute("role", "group");
@@ -254,6 +290,7 @@ function showList() {
       const note = document.createElement("span");
       note.className = "edits-note";
       note.textContent = editsSummary(info.edits);
+      note._file = file;
       text.append(note);
     }
     item.append(main, actions);
@@ -261,18 +298,42 @@ function showList() {
     const extra = buildExtraLine(file, info, item);
     if (extra) {
       item.append(extra);
+      if (jobRunning) for (const control of extra.querySelectorAll("input, button")) control.disabled = true;
       boxes.push(...extra.querySelectorAll("input, button"));
     }
     fileList.append(item);
   });
 
-  // Put the cursor back where it was
-  if (keep) {
-    const box = boxes.find((candidate) => candidate._file === keep.file && candidate._field === keep.field);
-    if (box) {
+  updateOutputOptions();
+
+  // At an end of the list the opposite arrow is the useful one, just like in page view.
+  if (keep && !jobRunning) {
+    let box = boxes.find((candidate) => candidate._file === keep.file && candidate._field === keep.field);
+    if (box?.disabled && (keep.field === "Move up" || keep.field === "Move down")) {
+      const other = keep.field === "Move up" ? "Move down" : "Move up";
+      box = boxes.find((candidate) => candidate._file === keep.file && candidate._field === other);
+    }
+    if (box && !box.disabled) {
       box.focus();
       try { box.setSelectionRange(keep.start, keep.end); } catch (error) { /* some boxes don't allow it */ }
     }
+  }
+}
+
+// Refresh this note when a page choice changes without rebuilding the row.
+function updateEditNotes() {
+  for (const note of fileList.querySelectorAll(".edits-note")) {
+    const info = fileInfo.get(note._file);
+    const included = includedPageIndexes(info);
+    const items = info.edits.items.filter((item) => included.has(item.page));
+    const omitted = items.length !== info.edits.items.length;
+    const summary = editsSummary({ ...info.edits, items });
+    note.textContent = summary + (omitted ? (summary ? " · " : "") + "Some edits are on left-out pages. Choose pages to include them." : "");
+    note.classList.toggle("excluded-edits", omitted);
+  }
+  for (const box of fileList.querySelectorAll("input.pages")) {
+    const ranges = outputFormat.value === "split" && splitModeSelect.value === "ranges";
+    box.setAttribute("aria-label", (ranges ? "Pages to include from " : "Pages to use from ") + box._file.name);
   }
 }
 
@@ -289,42 +350,55 @@ function makeButton(symbol, tooltip, onClick) {
 
 // Take the file out of the list
 function removeFile(index) {
+  if (jobRunning) return;
   const [removed] = selectedFiles.splice(index, 1); // splice(where, how many) deletes items
   const info = fileInfo.get(removed);
   fileInfo.delete(removed);
   showList();
   offerUndo([{ file: removed, info, index }], "Removed " + removed.name); // see js/undo.js
+  const neighbor = fileList.children[Math.min(index, selectedFiles.length - 1)];
+  const next = neighbor?.querySelector('.row-actions button[aria-label="Remove"]');
+  (next || dropzone).focus();
 }
 
 // Swap a file with its neighbor: direction is -1 (up) or 1 (down)
 function moveFile(index, direction) {
   const other = index + direction;
-  [selectedFiles[index], selectedFiles[other]] = [selectedFiles[other], selectedFiles[index]];
-  showList();
+  if (jobRunning || other < 0 || other >= selectedFiles.length) return;
+  moveFileTo(index, other);
 }
 
 // Turn a file a quarter-turn clockwise (0, 90, 180, 270, then back to 0)
 function rotateFile(index) {
-  const info = fileInfo.get(selectedFiles[index]);
+  if (jobRunning) return;
+  const file = selectedFiles[index];
+  const info = fileInfo.get(file);
   info.rotation = (info.rotation + 90) % 360;
   showList();
+  listNews.textContent = file.name + " turned " + info.rotation + "° clockwise.";
 }
 
 // Empty the list (this only clears the page's list; your files on disk are untouched)
 clearButton.addEventListener("click", () => {
+  if (jobRunning) return;
   // Remember every file, what we knew about it and where it was, so Undo can put them back
   const removed = selectedFiles.map((file, index) => ({ file, info: fileInfo.get(file), index }));
   selectedFiles = [];
   fileInfo.clear(); // forget the page counts and any passwords too (Undo keeps them for a few seconds)
   setStatus("");
   showList();
+  dropzone.focus();
   offerUndo(removed, removed.length === 1 ? "Removed " + removed[0].file.name : "Cleared " + removed.length + " files");
 });
 
 // Sort by file name. numeric: true puts "file2" before "file10", the way people expect.
 sortButton.addEventListener("click", () => {
+  if (jobRunning) return;
+  const before = selectedFiles.slice();
   selectedFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (before.every((file, index) => selectedFiles[index] === file)) return;
   showList();
+  offerSortUndo(before);
 });
 
 // Clicking the drop area (or pressing Enter or Space on it) opens the file picker

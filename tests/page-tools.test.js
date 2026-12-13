@@ -195,7 +195,7 @@ if (!window.__extraLoaded_pageTools) {
     h.ok(!splitEveryRow.hidden && splitRangesRow.hidden, "the number box for Every few pages");
     splitBy("ranges", "");
     h.ok(splitEveryRow.hidden && !splitRangesRow.hidden, "the ranges box for By page ranges");
-    h.ok(splitHint.textContent.includes("original PDF"), "the hint says which page numbers, got: " + splitHint.textContent);
+    h.ok(splitHint.textContent.includes("original page numbers"), "the hint says which page numbers, got: " + splitHint.textContent);
     h.output("png");
     h.ok(splitModeRow.hidden, "hidden for PNG");
   });
@@ -256,7 +256,7 @@ if (!window.__extraLoaded_pageTools) {
     h.ok(splitRanges.classList.contains("invalid"), "the ranges box turns red for abc");
     await refused("abc", '"abc" isn\'t a page or range');
     splitBy("ranges", "1-2, 4-9");
-    h.ok(!splitRanges.classList.contains("invalid"), "4-9 is written correctly, so the box isn't red");
+    h.ok(splitRanges.classList.contains("invalid"), "4-9 doesn't fit a 5-page PDF, so the box turns red straight away");
     await refused("4-9 of 5 pages", "five.pdf: In the Ranges box, \"4-9\" doesn't fit this PDF, which has 5 pages.");
     splitBy("ranges", "3-1");
     await refused("backwards range", '"3-1" isn\'t a page or range');

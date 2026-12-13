@@ -39,6 +39,9 @@
   --faint: #838294;
   --line: #e3e2eb;
   --border: #cfcedb;
+  --control-line: #858398;
+  --instruction: max(14px, .875rem);
+  --run-height: 140px;
   --accent: #6841d9;
   --accent-hover: #5831c4;
   --accent-text: #5f36cc;
@@ -123,6 +126,7 @@
     --faint: #9a99ad;
     --line: #3b3a48;
     --border: #58576b;
+    --control-line: #9593aa;
     --accent: #7950e3;
     --accent-hover: #7041db;
     --accent-text: #c6b2ff;
@@ -342,7 +346,7 @@ main:has(#fileList .draggable) #tasksHeading .rays { display: inline; }
 .tile-words { display: block; min-width: 0; width: 100%; }
 .tile-title { display: block; font-size: 15.5px; line-height: 1.32; font-weight: 680; letter-spacing: -.027em; text-wrap: balance; }
 .tile-text { display: block; margin-top: 5px; font-size: 14px; color: var(--muted); line-height: 1.42; font-weight: 400; letter-spacing: -.005em; text-wrap: pretty; }
-.tile::after { content: ''; position: absolute; top: 16px; right: 16px; width: 19px; height: 19px; background: var(--field); border: 1.5px solid var(--border); border-radius: 50%; }
+.tile::after { content: ''; position: absolute; top: 16px; right: 16px; width: 19px; height: 19px; background: var(--field); border: 1.5px solid var(--control-line); border-radius: 50%; }
 .tile[aria-checked='true'] { background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow); }
 .tile[aria-checked='true'] .tile-title { color: var(--accent-text); }
 .tile[aria-checked='true']::after { background: var(--accent) var(--tick) center / 15px no-repeat; border-color: var(--accent); }
@@ -482,7 +486,7 @@ li.drop-target { outline: 2px solid var(--accent); outline-offset: 1px; backgrou
   width: 100%;
   min-height: var(--target);
   padding: 10px 13px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-line);
   border-radius: var(--radius);
   background-color: var(--field);
   color: var(--text);
@@ -496,7 +500,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 :where(input[type='text'], input[type='password'], input[type='number'], select):not(.form-field):focus-visible { outline-offset: 2px; }
 input.invalid:not(.form-field) { border-color: var(--error); background-color: var(--error-bg); outline-color: var(--error); }
 input[type='checkbox']:not(.form-field), input[type='radio']:not(.form-field) { width: 19px; height: 19px; flex: none; accent-color: var(--accent); cursor: pointer; }
-input[type='checkbox']:not(.form-field) { appearance: none; border: 1.5px solid var(--faint); border-radius: 5px; background: var(--field); }
+input[type='checkbox']:not(.form-field) { appearance: none; border: 1.5px solid var(--control-line); border-radius: 5px; background: var(--field); }
 input[type='checkbox']:not(.form-field):checked { border-color: var(--accent); background: var(--accent) var(--tick) center / 16px no-repeat; }
 label.check, label.checkbox, .flatten, .sig-row label { display: inline-flex; gap: 10px; align-items: center; min-height: var(--target); cursor: pointer; line-height: 1.4; }
 input[type='range'] { flex: 1; min-width: 70px; min-height: var(--target); cursor: pointer; accent-color: var(--accent); }
@@ -586,7 +590,7 @@ input[type='range'] { flex: 1; min-width: 70px; min-height: var(--target); curso
 .hint:empty, .summary-hint:empty { display: none; }
 .name-field { display: flex; align-items: stretch; min-width: 0; width: 100%; }
 #outputName { flex: 1; border-radius: var(--radius) 0 0 var(--radius); position: relative; }
-#outputExtension { display: flex; align-items: center; justify-content: center; min-width: 59px; padding: 0 13px; background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; font-size: 14px; font-weight: 500; }
+#outputExtension { display: flex; align-items: center; justify-content: center; min-width: 59px; padding: 0 13px; background: var(--surface); color: var(--muted); border: 1px solid var(--control-line); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; font-size: 14px; font-weight: 500; }
 .name-field:has(input:focus-visible) { outline: var(--focus); outline-offset: 2px; border-radius: var(--radius); }
 #outputName:focus-visible { outline: none; }
 #splitEvery { max-width: 120px; }
@@ -606,7 +610,7 @@ input[type='range'] { flex: 1; min-width: 70px; min-height: var(--target); curso
 .skip-row { margin-block: -9px -3px; }
 .run { min-width: 0; margin-top: auto; display: flex; flex-direction: column; gap: var(--s3); }
 #combineButton { width: 100%; min-height: 50px; gap: 11px; font-weight: 650; font-size: 16px; }
-#combineButton:disabled { opacity: 1; background: var(--disabled-bg); color: var(--disabled-text); box-shadow: none; }
+#combineButton:disabled, #combineButton[aria-disabled='true'] { opacity: 1; background: var(--disabled-bg); color: var(--disabled-text); box-shadow: none; }
 #combineButton::after { width: 18px; height: 18px; }
 
 /* Success, progress and problems have different icons as well as colors. */
@@ -642,8 +646,8 @@ input[type='range'] { flex: 1; min-width: 70px; min-height: var(--target); curso
   color: var(--error);
   border-color: var(--error-line);
 }
-.run:has(#combineButton:disabled) #status:not(.error):not(:empty), #scanStatus:not(.error):not(:empty) { color: var(--accent-text); background: var(--accent-soft); border-color: var(--accent-line); }
-.run:has(#combineButton:disabled) #status:not(.error)::before, #scanStatus:not(.error)::before { mask: none; background: none; border: 2px solid var(--accent-line); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
+.run:has(#combineButton[aria-busy='true']) #status:not(.error):not(:empty), #scanStatus:not(.error):not(:empty) { color: var(--accent-text); background: var(--accent-soft); border-color: var(--accent-line); }
+.run:has(#combineButton[aria-busy='true']) #status:not(.error)::before, #scanStatus:not(.error)::before { mask: none; background: none; border: 2px solid var(--accent-line); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
 
 /* The undo toast floats independently, or above the phone action bar. */
 .undo-bar { display: flex; align-items: center; gap: var(--s3); position: fixed; z-index: 10; left: 50%; bottom: calc(var(--s6) + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 32px); width: max-content; pointer-events: none; }
@@ -994,12 +998,10 @@ dialog .buttons button { min-width: 84px; }
   footer a { display: inline-flex; align-items: center; min-height: var(--target); margin-block: -10px; }
 }
 
-/* On phones, keep the main action in reach until the result opens. */
+/* The space below the page follows the actual size of the phone action bar. */
 @media (max-width: 560px) and (min-height: 511px) {
-  html:has(#fileList .draggable):has(#resultPanel[hidden]) { scroll-padding-bottom: calc(105px + env(safe-area-inset-bottom)); }
-  html:has(#fileList .draggable):has(#resultPanel[hidden]):has(#status:not(:empty)) { scroll-padding-bottom: calc(105px + 22dvh + env(safe-area-inset-bottom)); }
-  body:has(#fileList .draggable):has(#resultPanel[hidden]) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  body:has(#fileList .draggable):has(#resultPanel[hidden]):has(#status:not(:empty)) { padding-bottom: calc(94px + 22dvh + env(safe-area-inset-bottom)); }
+  html:has(#fileList .draggable):has(#resultPanel[hidden]) { scroll-padding-bottom: calc(var(--run-height) + 20px); }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) { padding-bottom: calc(var(--run-height) + 12px); }
   body:has(#fileList .draggable):has(#resultPanel[hidden]) .run {
     position: fixed;
     z-index: 5;
@@ -1013,7 +1015,8 @@ dialog .buttons button { min-width: 84px; }
     box-shadow: var(--dock-shadow);
     gap: 10px;
   }
-  body:has(#fileList .draggable):has(#resultPanel[hidden]) .run #status:not(:empty) { order: -1; max-height: 22dvh; overflow: auto; padding: 10px 12px; font-size: 13.5px; }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) .run .run-info { max-height: 32dvh; overflow: auto; overscroll-behavior: contain; padding: 3px; }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) .run #status:not(:empty) { padding: 10px 12px; font-size: var(--instruction); }
   body:has(#fileList .draggable):has(#resultPanel[hidden]) .undo-bar { position: absolute; bottom: calc(100% + 12px); }
   body:has(#fileList .draggable):has(#resultPanel[hidden]) .settings-panel { padding-bottom: 12px; }
   body:not(:has(#fileList .draggable)):has(#resultPanel[hidden]) #status.error:not(:empty) { position: fixed; z-index: 5; bottom: calc(12px + env(safe-area-inset-bottom)); left: max(var(--gutter), env(safe-area-inset-left)); right: max(var(--gutter), env(safe-area-inset-right)); max-height: 25dvh; overflow: auto; box-shadow: var(--lift); }
@@ -1121,6 +1124,129 @@ dialog .buttons button { min-width: 84px; }
   .editor-pages { min-height: 132px; }
   #scanStage, #scanEditor[data-step='look'] #scanStage { height: 42dvh; }
   #sigCanvas { height: 136px; }
+}
+
+/* The tool summary is the phone version of the same five cards, not a second picker. */
+.tool-summary { display: none; }
+.sign-tip { margin: 0 0 var(--s3); font-size: var(--instruction); }
+.files-panel:not(:has(.draggable)) .panel-heading { margin-bottom: var(--s3); }
+.draggable:only-child .handle { display: none; }
+.draggable:only-child { cursor: default; }
+
+/* Keep examples and actual errors beside their own page box, even without a mouse. */
+.page-range { flex-wrap: wrap; white-space: normal; }
+.page-range > .note { overflow-wrap: anywhere; }
+.page-range > .note:first-child { max-width: 100%; }
+.range-help, .field-error { display: block; flex: 1 0 100%; min-width: 0; line-height: 1.45; font-size: var(--instruction); overflow-wrap: anywhere; }
+.range-help { color: var(--muted); font-weight: 400; }
+.range-help:not(.wrong) { display: none; }
+.page-range:focus-within .range-help { display: block; }
+.page-range:focus-within .range-example { display: none; }
+.field-error, .range-help.wrong, .excluded-edits { color: var(--error); }
+.field-error:empty { display: none; }
+.name-field:has(#outputExtension[hidden]) #outputName { border-radius: var(--radius); }
+.draggable .row-actions button.remove-problem { width: auto; min-width: var(--target); height: auto; min-height: var(--target); padding: 8px 12px; color: var(--error); background: var(--error-bg); border: 1px solid var(--error-line); font-size: var(--instruction); }
+.row-actions button.remove-problem::before, .row-actions button.remove-problem::after { display: none; }
+.draggable[data-state='unreadable'] .row-actions button.remove-problem { background: var(--card); }
+#fileList .draggable:has(.remove-problem) .row-actions button:nth-child(3):disabled { display: none; }
+
+/* The warning and the skip-preview choice belong to the action, not the advanced panel. */
+.run-info { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.run-info > * { flex-shrink: 0; }
+.run .skip-row { margin: 0; }
+.run .skip-row .checkbox { font-size: var(--instruction); }
+#protectionNote { padding: var(--s3); border-radius: var(--radius); background: var(--accent-soft); border: 1px solid var(--accent-line); font-size: var(--instruction); color: var(--secondary); overflow-wrap: anywhere; }
+#protectionText { display: block; }
+#openLock { padding-inline: 0; margin-bottom: -6px; }
+#fixProblem { align-self: flex-start; color: var(--error); border-color: var(--error-line); }
+#resetOutputSettings { margin: 0 0 var(--s2); padding-inline: 0; color: var(--accent-text); }
+#jobHint { color: var(--accent-text); }
+#compressSelect:has(option[value='strong']:checked) + .hint { color: var(--error); }
+.settings-panel .hint, .summary-hint, .scan-hint, .extra, .size, .edits-note, .sig-row .hint, dialog .hint, .flatten, #pageViewSummary { font-size: var(--instruction); }
+.settings-panel :is(label, button), .range-help, .tile-words, .panel-title, .editor-tools button, .scan-looks label { overflow-wrap: anywhere; }
+.settings-panel :is(.setting, .split-extra, .run-info), .extra, .pdf-tools { max-width: 100%; }
+.settings-panel .setting > .hint, .split-extra, .split-extra .field-error { min-width: 0; }
+#outputExtension { flex: none; }
+
+/* Keep the cancel action visible while the next tap is waiting to place an item. */
+.placement-help { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.placement-help #editorHint { flex: 1 1 205px; min-width: 0; }
+#editor.placing .placement-help { margin-top: var(--s2); padding: 6px 10px; border-radius: var(--radius); background: var(--accent-soft); }
+#editor.placing #editorHint { margin-top: 0; font-weight: 550; }
+#cancelPlacement { color: var(--accent-text); border-color: var(--accent-line); }
+.editor-exclusion { position: sticky; left: 0; flex: none; width: 100%; padding: 8px 12px; margin-bottom: -6px; border-radius: var(--radius-sm); background: var(--error-bg); color: var(--error); border: 1px solid var(--error-line); font-size: var(--instruction); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.edit-page.left-out { outline: 2px dashed var(--error); outline-offset: 2px; }
+.edit-page.left-out > img { opacity: .68; }
+.edit-page-number { font-size: 13px; padding: 1px 5px; color: var(--paper-ink); background: var(--paper); border-radius: 4px; }
+#editor .form-field { border-color: #7955ba; }
+#sigCanvas, .sig-style, .scan-looks label { border-color: var(--control-line); }
+
+/* Small file columns need room for the complete Remove label and range explanation. */
+@container files (max-width: 510px) {
+  .pdf-tools button.small { font-size: var(--instruction); flex: 1 1 110px; min-width: 0; }
+  .pdf-tools { flex-wrap: wrap; }
+  .page-range { white-space: normal; }
+}
+@container files (max-width: 430px) {
+  .draggable:has(.remove-problem) .row-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .draggable .row-actions button.remove-problem { grid-column: 1 / -1; width: 100%; padding-inline: 3px; margin: 0; }
+  .page-range { font-size: var(--instruction); }
+  .page-range > .note:first-child { flex-shrink: 1; }
+  .page-range input.pages { flex: 1 1 62px; min-width: 58px; }
+  .page-range .range-help { flex-basis: 100%; }
+  .draggable:has(.range-help.wrong) .extra:has(.pages), .draggable:has(.pages:focus) .extra:has(.pages) { display: flex; grid-column: 1 / -1; grid-row: 3; flex-direction: column; align-items: stretch; }
+  .draggable:has(.range-help.wrong) .page-range, .draggable:has(.pages:focus) .page-range { flex: none; width: 100%; }
+  .draggable:has(.range-help.wrong) .pdf-tools, .draggable:has(.pages:focus) .pdf-tools { margin-top: 0; }
+}
+
+/* Keep all five tools available while making the first useful phone action easier to reach. */
+@media (max-width: 560px) {
+  .header-inner, .panel-heading, .result .buttons { flex-wrap: wrap; }
+  .header-actions { min-width: 0; }
+  .header-actions .privacy { min-height: var(--target); font-size: 14px; }
+  .header-actions .help { margin-right: 0; flex: none; }
+  .panel-heading { row-gap: var(--s3); }
+  .scan-row { margin-block: 0; max-width: 100%; }
+  #scanButton { white-space: normal; font-size: var(--instruction); }
+  .tiles { gap: 6px; }
+  .tile, .tile:nth-child(n+4), .tile:last-child { padding-block: 7px; min-height: 52px; gap: 10px; }
+  .tile-icon { width: 34px; height: 34px; }
+  .tile-title { font-size: max(15px, .9375rem); }
+  .tile-text { font-size: var(--instruction); }
+  /* Descriptions remain available to screen readers through aria-describedby. */
+  .tile:not([aria-checked='true']):not([data-value='pdf']) .tile-text { display: none; }
+  .tasks:has(.tool-summary) { margin-bottom: var(--s3); }
+  main:has(#fileList .draggable) { padding-top: var(--s3); }
+  main:has(#fileList .draggable) #tasksHeading { display: none; }
+  main:has(#fileList .draggable) .tool-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 6px 8px 6px 15px; border-radius: var(--radius-row); border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-text); }
+  #currentTool { min-width: 0; overflow-wrap: anywhere; font-size: max(15px, .9375rem); }
+  #changeTool { flex: none; color: var(--accent-text); }
+  main:has(#fileList .draggable) .tasks:not(.choosing-tool) .tiles { display: none; }
+  .tasks.choosing-tool .tiles { margin-top: var(--s2); }
+  .tasks.choosing-tool .tile .tile-text { display: block; }
+  .files-panel:not(:has(.draggable)) .dropzone { min-height: 0; flex: none; padding-block: var(--s3); }
+  .drop-illustration { width: 102px; height: 52px; margin: 0 0 3px; }
+  .drop-title { font-size: 17px; }
+  .formats { order: 2; font-size: var(--instruction); margin-top: var(--s2); }
+  .pick-files { order: 1; margin-top: var(--s2); min-width: min(161px, 100%); max-width: 100%; }
+  .sign-tip { margin-bottom: var(--s2); text-align: left; }
+  .scan-hint .link { max-width: 100%; }
+  .files-panel:has(.draggable) .dropzone { min-height: 64px; padding: 9px; }
+  .list-tools .plain, .result-details, .scan-looks label, .sig-row, .page-name { font-size: var(--instruction); }
+  .editor-tools, .editor-tools:has(#changeSignature:not([hidden])) { display: flex; flex-wrap: wrap; }
+  .editor-tools button, .editor-tools:has(#changeSignature:not([hidden])) button { flex: 1 1 auto; font-size: var(--instruction); min-width: var(--target); padding-inline: 7px; }
+  .editor-top, .editor-bottom { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .editor-top { max-height: 48dvh; overflow: auto; }
+  .editor-bottom { max-height: 38dvh; overflow: auto; }
+  .editor-top .dialog-heading { flex-wrap: wrap; }
+  .placement-help #editorHint { flex-basis: 155px; }
+  .scan-looks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #scanLookTools .buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result .buttons button { min-width: var(--target); }
+  .run .skip-row label { min-height: var(--target); }
+  .run-info { gap: var(--s1); }
+  .run-info #fixProblem { margin-top: var(--s1); }
+  .run-info #jobHint { font-size: var(--instruction); }
 }
 
 /* Short movements give feedback. Nothing depends on the animation finishing. */
@@ -1234,6 +1360,10 @@ dialog .buttons button { min-width: 84px; }
     <!-- The output select below supplies the titles and choices for these cards. -->
     <section class="tasks" id="tasks" hidden>
       <h2 id="tasksHeading">What do you want to do?<svg class="rays" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 19 9 7M12 23 23 12M17 29l12-3" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></h2>
+      <div class="tool-summary">
+        <strong id="currentTool"></strong>
+        <button id="changeTool" type="button" class="small secondary" aria-label="Change tool" aria-controls="taskTiles" aria-expanded="false">Change</button>
+      </div>
       <div class="tiles" id="taskTiles" role="radiogroup" aria-labelledby="tasksHeading"></div>
     </section>
 
@@ -1253,6 +1383,7 @@ dialog .buttons button { min-width: 84px; }
         <span class="sr-only" id="scanHelp">Take or choose a photo of a paper page. It comes out straight and clean, like a scan.</span>
 
         <!-- The file-picker label is part of the drop area's single accessible button. -->
+        <p class="sign-tip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM13 20h8"/></svg><span>You can <strong>sign and fill in PDFs</strong> after adding them.</span></p>
         <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose files: PDFs or images" aria-describedby="formats">
           <svg class="drop-border" aria-hidden="true"><rect x="1" y="1" width="99.6%" height="99.3%" rx="15"/></svg>
           <svg class="drop-illustration" viewBox="0 0 210 114" width="202" height="108" aria-hidden="true">
@@ -1296,8 +1427,7 @@ dialog .buttons button { min-width: 84px; }
         <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp" multiple hidden>
         <input type="file" id="scanInput" accept="image/*" capture="environment" multiple hidden>
         <input type="file" id="scanSavedInput" accept="image/*" multiple hidden>
-        <div class="scan-hint"><span class="touch-only">To scan an existing photo, <button id="scanSavedButton" type="button" class="link">choose a saved photo</button>.</span></div>
-        <p class="sign-tip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM13 20h8"/></svg><span>You can <strong>sign and fill in PDFs</strong> after adding them.</span></p>
+        <div class="scan-hint"><span class="touch-only">To scan an existing photo, <button id="scanSavedButton" type="button" class="link">choose a saved photo</button></span></div>
         <div class="list-tools buttons">
           <span class="reorder-hint desktop-only">Drag to reorder</span>
           <button id="sortButton" class="secondary plain"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h8M4 18h5M18 5v14m-4-4 4 4 4-4"/></svg>Sort A–Z</button>
@@ -1305,6 +1435,7 @@ dialog .buttons button { min-width: 84px; }
         </div>
         <span class="sr-only" id="pageRangeHelp">Leave empty to use all pages, or enter page numbers and ranges, for example 1-3, 5, 8-. A final dash means through the last page.</span>
         <ul id="fileList" aria-label="Selected files"></ul>
+        <span id="listNews" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
       </section>
 
       <!-- These native inputs are also the source of truth for remembered settings. -->
@@ -1313,7 +1444,7 @@ dialog .buttons button { min-width: 84px; }
         <p class="setting" id="outputFormatRow">
           <label for="outputFormat">Output:</label>
           <select id="outputFormat">
-            <option value="pdf" data-icon="combine" data-title="Combine into one PDF" data-description="Merge files in the order you choose.">One PDF (glue everything together)</option>
+            <option value="pdf" data-icon="combine" data-title="Make one PDF" data-description="Combine files, or sign and fill in a PDF.">One PDF (glue everything together)</option>
             <option value="split" data-icon="split" data-title="Split into separate PDFs" data-description="Save each page or image as its own PDF.">Separate PDFs (one per page or image, in a .zip)</option>
             <option value="png" data-icon="png" data-title="Make PNG pictures" data-description="Turn each page into a crisp PNG image.">PNG images (one per picture or PDF page)</option>
             <option value="jpg" data-icon="jpg" data-title="Make JPG pictures" data-description="Smaller images for photos and email.">JPG images (one per picture or PDF page)</option>
@@ -1337,8 +1468,9 @@ dialog .buttons button { min-width: 84px; }
             <input type="number" id="splitEvery" min="1" step="1" value="2" inputmode="numeric">
           </span>
           <span id="splitRangesRow" class="split-extra" hidden>
-            <label for="splitRanges">Ranges</label>
-            <input type="text" id="splitRanges" placeholder="1-3, 4-10, 11-" autocomplete="off" aria-describedby="splitHint">
+            <label for="splitRanges">How to divide them</label>
+            <input type="text" id="splitRanges" placeholder="1-3, 4-10, 11-" autocomplete="off" aria-describedby="splitHint splitError">
+            <span id="splitError" class="field-error" role="status"></span>
           </span>
           <span class="hint" id="splitHint"></span>
         </p>
@@ -1362,12 +1494,13 @@ dialog .buttons button { min-width: 84px; }
             <span class="hint" id="compressHint"></span>
           </p>
           <p class="setting">
-            <label for="samePageSizeSelect">Page sizes</label>
-            <select id="samePageSizeSelect">
+            <label for="samePageSizeSelect">Resize all PDF pages</label>
+            <select id="samePageSizeSelect" aria-describedby="resizeHint">
               <option value="keep">Keep each page's size</option>
               <option value="letter">Make every page US Letter</option>
               <option value="a4">Make every page A4</option>
             </select>
+            <span class="hint" id="resizeHint">Choose a size for every page in the finished PDF, including pictures.</span>
           </p>
           <p class="setting">
             <label for="pageNumbersSelect">Page numbers</label>
@@ -1388,7 +1521,7 @@ dialog .buttons button { min-width: 84px; }
           </p>
           <p class="setting" id="bookmarksRow">
             <label class="check"><input type="checkbox" id="bookmarksCheckbox" checked> Add a bookmark for each file</label>
-            <span class="hint">They show in the PDF reader's sidebar, so you can jump to where each file starts.</span>
+            <span class="hint">Original filenames without extensions become visible bookmark names in the PDF sidebar. Untick this to keep those names out.</span>
           </p>
           <p class="setting"><label class="check"><input type="checkbox" id="lockCheckbox"> Lock with a password</label></p>
           <p class="setting" id="lockRow" hidden>
@@ -1397,6 +1530,7 @@ dialog .buttons button { min-width: 84px; }
             <button type="button" class="small" id="lockShowButton" aria-pressed="false">Show</button>
             <span class="hint" id="lockHelp">Anyone opening the PDF will need it. It's never stored, so keep it somewhere safe: a forgotten password can't be recovered.</span>
           </p>
+          <button id="resetOutputSettings" type="button" class="small plain">Reset output settings</button>
         </details>
         <p class="setting" id="longFormatRow" hidden>
           <label for="longFormatSelect">Picture type</label>
@@ -1418,11 +1552,19 @@ dialog .buttons button { min-width: 84px; }
           <span id="qualityValue">92%</span>
           <span class="hint">Higher looks better but makes bigger files.</span>
         </p>
-        <p class="setting skip-row"><label class="checkbox"><input type="checkbox" id="skipPreview"> Download straight away (skip preview)</label></p>
-        <!-- The toast can sit above this whole bar, even when there's a long error. -->
+        <!-- Keep the download choice, warnings and next step together on phones too. -->
         <div class="run">
-          <div class="buttons"><button id="combineButton" disabled>Combine into one PDF</button></div>
-          <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+          <div class="run-info">
+            <div id="protectionNote" hidden>
+              <span id="protectionText"></span>
+              <button type="button" id="openLock" class="small link">Open password options</button>
+            </div>
+            <p class="setting skip-row"><label class="checkbox"><input type="checkbox" id="skipPreview"> Download straight away (skip preview)</label></p>
+            <p class="hint" id="jobHint" role="status"></p>
+            <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+            <button type="button" class="small secondary" id="fixProblem" hidden>Show file</button>
+          </div>
+          <div class="buttons"><button id="combineButton" disabled aria-describedby="jobHint status protectionText">Combine into one PDF</button></div>
           <div id="undoBar" class="undo-bar"><span id="undoMessage" role="status" aria-live="polite"></span><button id="undoButton" type="button" hidden>Undo</button></div>
         </div>
       </section>
@@ -1558,11 +1700,14 @@ dialog .buttons button { min-width: 84px; }
         <label for="itemText">Text:</label>
         <input type="text" id="itemText" maxlength="200" autocomplete="off">
       </p>
-      <p id="editorHint" class="hint" role="status" aria-live="polite"></p>
+      <div class="placement-help">
+        <p id="editorHint" class="hint" role="status" aria-live="polite"></p>
+        <button type="button" id="cancelPlacement" class="small secondary" hidden>Cancel placement</button>
+      </div>
     </div>
     <div id="editorPages" class="editor-pages" role="region" aria-label="PDF pages" tabindex="0"></div>
     <div class="editor-bottom">
-      <label class="flatten" id="flattenRow" hidden><input type="checkbox" id="flattenBox"> Make the form answers permanent (they can't be changed later)</label>
+      <label class="flatten" id="flattenRow" hidden><input type="checkbox" id="flattenBox"> Make form answers permanent in the new copy (they can’t be changed later)</label>
       <p id="editorMessage" role="status" aria-live="polite"></p>
       <div class="buttons">
         <button id="editorClear" class="secondary">Start over</button>
@@ -2273,6 +2418,8 @@ const fileList = document.getElementById("fileList");
 
 // Our own list of chosen files. The page's list is drawn from this.
 let selectedFiles = [];
+// A running job owns the list and settings until it finishes, even during a redraw.
+let jobRunning = false;
 
 // What we know about each file:
 //   kind        "pdf" or "image"
@@ -2390,11 +2537,12 @@ async function inspectFile(file) {
 
 // Called when you click Unlock (or press Enter) in a locked row
 function unlockFile(file) {
+  if (jobRunning) return;
   const info = fileInfo.get(file);
   info.password = info.typed;
   info.state = "checking";
+  info.check = inspectFile(file);
   showList();
-  inspectFile(file);
 }
 
 // ---------- Page ranges ("1-3, 5") ----------
@@ -2982,12 +3130,20 @@ function keepFormFields(doc, source, pages) {
 
 // Which row is being dragged right now (null when none)
 let draggedIndex = null;
+const listNews = document.getElementById("listNews");
+
+// Announce the new position without replacing progress or error messages.
+function announceMove(file, position) {
+  listNews.textContent = file.name + " moved to position " + (position + 1) + " of " + selectedFiles.length + ".";
+}
 
 // Move a file from one position to another (used by drag and drop)
 function moveFileTo(from, to) {
+  if (jobRunning || from === to) return;
   const [file] = selectedFiles.splice(from, 1); // take it out...
   selectedFiles.splice(to, 0, file);            // ...and put it in the new spot
   showList();
+  announceMove(file, to);
 }
 
 // Make a text box that belongs to a file's row. Redrawing the list wipes the page, so each
@@ -3000,7 +3156,7 @@ function makeTextBox(file, field, type, item) {
   box._field = field;
   // A draggable row would stop you selecting text inside the box
   box.addEventListener("focus", () => { item.draggable = false; });
-  box.addEventListener("blur", () => { item.draggable = true; });
+  box.addEventListener("blur", () => { item.draggable = !jobRunning && selectedFiles.length > 1; });
   return box;
 }
 
@@ -3047,8 +3203,15 @@ function buildExtraLine(file, info, item) {
     box.placeholder = "all";
     box.value = info.pageRange;
     box.setAttribute("aria-label", "Pages to use from " + file.name);
-    box.setAttribute("aria-describedby", "pageRangeHelp");
+    const help = document.createElement("span");
+    help.className = "range-help";
+    help.id = "rangeHelp" + selectedFiles.indexOf(file);
+    help.setAttribute("role", "status");
+    box.setAttribute("aria-describedby", help.id);
     box.spellcheck = false;
+    const exampleText = info.pages >= 3 ? "1, 3 for pages 1 and 3. Leave blank for all."
+      : info.pages === 2 ? "2, 1 for page 2 then page 1. Leave blank for all."
+      : "Type 1 or leave blank to include this page.";
 
     // Mark the box red while what's typed doesn't make sense for this PDF
     const check = () => {
@@ -3056,14 +3219,23 @@ function buildExtraLine(file, info, item) {
         parsePageRange(box.value, info.pages);
         box.classList.remove("invalid");
         box.removeAttribute("aria-invalid");
-        box.title = "Leave empty for all pages, or enter a range such as 1-3, 5, 8-.";
+        box.title = exampleText;
+        help.textContent = exampleText;
+        help.classList.remove("wrong");
       } catch (error) {
         box.classList.add("invalid");
         box.setAttribute("aria-invalid", "true");
         box.title = error.message;
+        help.textContent = error.message + " Correct the entry or leave it blank for all pages.";
+        help.classList.add("wrong");
       }
     };
-    box.addEventListener("input", () => { info.pageRange = box.value; check(); });
+    box.addEventListener("input", () => {
+      if (jobRunning) return;
+      info.pageRange = box.value;
+      check();
+      updateAction(); // no redraw while typing
+    });
     check();
 
     const total = document.createElement("span");
@@ -3089,7 +3261,7 @@ function buildExtraLine(file, info, item) {
     // Opens the sign / fill in window (js/editor.js)
     const range = document.createElement("label");
     range.className = "page-range";
-    range.append(label, box, total);
+    range.append(label, box, total, help);
     const tools = document.createElement("div");
     tools.className = "pdf-tools";
     tools.append(choose, makeEditButton(file));
@@ -3120,9 +3292,9 @@ function showList() {
 
   fileList.innerHTML = "";
   document.getElementById("fileCount").textContent = String(selectedFiles.length);
-  combineButton.disabled = selectedFiles.length === 0;
-  sortButton.disabled = selectedFiles.length < 2; // nothing to sort with 0 or 1 files
-  clearButton.disabled = selectedFiles.length === 0;
+  sortButton.hidden = selectedFiles.length < 2;
+  sortButton.disabled = jobRunning || selectedFiles.length < 2;
+  clearButton.disabled = jobRunning || selectedFiles.length === 0;
 
   if (selectedFiles.length === 0) {
     const hint = document.createElement("li");
@@ -3140,8 +3312,9 @@ function showList() {
     // Make the whole row draggable so you can reorder by dragging
     item.className = "draggable";
     item.dataset.state = info.state;
-    item.draggable = true;
+    item.draggable = !jobRunning && selectedFiles.length > 1;
     item.addEventListener("dragstart", (event) => {
+      if (jobRunning) { event.preventDefault(); return; }
       draggedIndex = index;
       event.dataTransfer.effectAllowed = "move";
       event.dataTransfer.setData("text/plain", ""); // Firefox needs some data to start a drag
@@ -3216,9 +3389,20 @@ function showList() {
     const rotate = makeButton("↻", "Turn 90° clockwise", () => rotateFile(index));
     const remove = makeButton("✕", "Remove", () => removeFile(index));
     // Can't move the first file up or the last file down; can't turn a file that isn't readable
-    up.disabled = index === 0;
-    down.disabled = index === selectedFiles.length - 1;
-    rotate.disabled = info.state !== "ok";
+    up.disabled = jobRunning || index === 0;
+    down.disabled = jobRunning || index === selectedFiles.length - 1;
+    rotate.disabled = jobRunning || info.state !== "ok";
+    remove.disabled = jobRunning;
+    // Remember the file, not its changing row number, for keyboard focus.
+    for (const button of [up, down, rotate, remove]) {
+      button._file = file;
+      button._field = button.getAttribute("aria-label");
+      boxes.push(button);
+    }
+    if (["unreadable", "locked", "wrongPassword"].includes(info.state) || (info.kind === "pdf" && info.state === "ok" && !info.pages)) {
+      remove.classList.add("remove-problem");
+      remove.textContent = "Remove";
+    }
     const actions = document.createElement("div");
     actions.className = "row-actions";
     actions.setAttribute("role", "group");
@@ -3231,6 +3415,7 @@ function showList() {
       const note = document.createElement("span");
       note.className = "edits-note";
       note.textContent = editsSummary(info.edits);
+      note._file = file;
       text.append(note);
     }
     item.append(main, actions);
@@ -3238,18 +3423,42 @@ function showList() {
     const extra = buildExtraLine(file, info, item);
     if (extra) {
       item.append(extra);
+      if (jobRunning) for (const control of extra.querySelectorAll("input, button")) control.disabled = true;
       boxes.push(...extra.querySelectorAll("input, button"));
     }
     fileList.append(item);
   });
 
-  // Put the cursor back where it was
-  if (keep) {
-    const box = boxes.find((candidate) => candidate._file === keep.file && candidate._field === keep.field);
-    if (box) {
+  updateOutputOptions();
+
+  // At an end of the list the opposite arrow is the useful one, just like in page view.
+  if (keep && !jobRunning) {
+    let box = boxes.find((candidate) => candidate._file === keep.file && candidate._field === keep.field);
+    if (box?.disabled && (keep.field === "Move up" || keep.field === "Move down")) {
+      const other = keep.field === "Move up" ? "Move down" : "Move up";
+      box = boxes.find((candidate) => candidate._file === keep.file && candidate._field === other);
+    }
+    if (box && !box.disabled) {
       box.focus();
       try { box.setSelectionRange(keep.start, keep.end); } catch (error) { /* some boxes don't allow it */ }
     }
+  }
+}
+
+// Refresh this note when a page choice changes without rebuilding the row.
+function updateEditNotes() {
+  for (const note of fileList.querySelectorAll(".edits-note")) {
+    const info = fileInfo.get(note._file);
+    const included = includedPageIndexes(info);
+    const items = info.edits.items.filter((item) => included.has(item.page));
+    const omitted = items.length !== info.edits.items.length;
+    const summary = editsSummary({ ...info.edits, items });
+    note.textContent = summary + (omitted ? (summary ? " · " : "") + "Some edits are on left-out pages. Choose pages to include them." : "");
+    note.classList.toggle("excluded-edits", omitted);
+  }
+  for (const box of fileList.querySelectorAll("input.pages")) {
+    const ranges = outputFormat.value === "split" && splitModeSelect.value === "ranges";
+    box.setAttribute("aria-label", (ranges ? "Pages to include from " : "Pages to use from ") + box._file.name);
   }
 }
 
@@ -3266,42 +3475,55 @@ function makeButton(symbol, tooltip, onClick) {
 
 // Take the file out of the list
 function removeFile(index) {
+  if (jobRunning) return;
   const [removed] = selectedFiles.splice(index, 1); // splice(where, how many) deletes items
   const info = fileInfo.get(removed);
   fileInfo.delete(removed);
   showList();
   offerUndo([{ file: removed, info, index }], "Removed " + removed.name); // see js/undo.js
+  const neighbor = fileList.children[Math.min(index, selectedFiles.length - 1)];
+  const next = neighbor?.querySelector('.row-actions button[aria-label="Remove"]');
+  (next || dropzone).focus();
 }
 
 // Swap a file with its neighbor: direction is -1 (up) or 1 (down)
 function moveFile(index, direction) {
   const other = index + direction;
-  [selectedFiles[index], selectedFiles[other]] = [selectedFiles[other], selectedFiles[index]];
-  showList();
+  if (jobRunning || other < 0 || other >= selectedFiles.length) return;
+  moveFileTo(index, other);
 }
 
 // Turn a file a quarter-turn clockwise (0, 90, 180, 270, then back to 0)
 function rotateFile(index) {
-  const info = fileInfo.get(selectedFiles[index]);
+  if (jobRunning) return;
+  const file = selectedFiles[index];
+  const info = fileInfo.get(file);
   info.rotation = (info.rotation + 90) % 360;
   showList();
+  listNews.textContent = file.name + " turned " + info.rotation + "° clockwise.";
 }
 
 // Empty the list (this only clears the page's list; your files on disk are untouched)
 clearButton.addEventListener("click", () => {
+  if (jobRunning) return;
   // Remember every file, what we knew about it and where it was, so Undo can put them back
   const removed = selectedFiles.map((file, index) => ({ file, info: fileInfo.get(file), index }));
   selectedFiles = [];
   fileInfo.clear(); // forget the page counts and any passwords too (Undo keeps them for a few seconds)
   setStatus("");
   showList();
+  dropzone.focus();
   offerUndo(removed, removed.length === 1 ? "Removed " + removed[0].file.name : "Cleared " + removed.length + " files");
 });
 
 // Sort by file name. numeric: true puts "file2" before "file10", the way people expect.
 sortButton.addEventListener("click", () => {
+  if (jobRunning) return;
+  const before = selectedFiles.slice();
   selectedFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  if (before.every((file, index) => selectedFiles[index] === file)) return;
   showList();
+  offerSortUndo(before);
 });
 
 // Clicking the drop area (or pressing Enter or Space on it) opens the file picker
@@ -3319,6 +3541,7 @@ const undoButton = document.getElementById("undoButton");
 // It's a list of { file, info, index }: the file, everything we knew about it
 // (password, pages, turn, tiny picture...), and where it was in the list.
 let lastRemoved = null;
+let lastOrder = null; // Sort only needs a copy of the order, not the files themselves.
 let undoTimer = null;
 
 // Show a message in the bar for some seconds, with or without the Undo button
@@ -3338,6 +3561,7 @@ function hideUndoBarLater(seconds) {
 function hideUndoBar() {
   clearTimeout(undoTimer);
   lastRemoved = null;
+  lastOrder = null;
   undoMessage.textContent = "";
   undoButton.hidden = true;
   undoBar.classList.remove("showing");
@@ -3345,12 +3569,31 @@ function hideUndoBar() {
 
 // Called (from js/list.js) after files are taken out of the list. Only the latest one can be undone.
 function offerUndo(removed, message) {
+  lastOrder = null;
   lastRemoved = removed;
   showUndoBar(message, true, 8);
 }
 
-// Put the removed files back where they were, with everything they had
+// Share the same eight-second opportunity and keyboard shortcut with Sort.
+function offerSortUndo(before) {
+  lastRemoved = null;
+  lastOrder = before;
+  showUndoBar("Sorted A–Z. Undo to restore your order.", true, 8);
+}
+
 function undoRemove() {
+  if (jobRunning) return;
+  if (lastOrder) {
+    // Keep files added since the sort, as well as any edits or turns made since.
+    const added = selectedFiles.filter((file) => !lastOrder.includes(file));
+    selectedFiles = lastOrder.filter((file) => fileInfo.has(file)).concat(added);
+    lastOrder = null;
+    const returnToSort = document.activeElement === undoButton;
+    showList();
+    showUndoBar("Previous order restored.", false, 3);
+    if (returnToSort) sortButton.focus();
+    return;
+  }
   if (!lastRemoved) return;
   const removed = lastRemoved;
   lastRemoved = null;
@@ -3369,7 +3612,7 @@ undoButton.addEventListener("click", undoRemove);
 // Ctrl+Z (⌘Z on a Mac) also undoes, unless you're typing in a box (then it undoes your typing)
 document.addEventListener("keydown", (event) => {
   const undoKeys = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z";
-  if (undoKeys && lastRemoved && !typingInTextBox()) {
+  if (undoKeys && !jobRunning && (lastRemoved || lastOrder) && !typingInTextBox() && !document.querySelector("dialog[open]")) {
     event.preventDefault();
     undoRemove();
   }
@@ -3391,6 +3634,11 @@ undoBar.addEventListener("focusout", keepGoing);
 
 // Add files to our list (skipping anything that isn't a PDF or a picture we can read)
 function addFiles(newFiles) {
+  // Drops, pastes and files opened from another app can bypass disabled controls.
+  if (jobRunning) {
+    jobHint.textContent = "Please wait for this result, then add your files again.";
+    return;
+  }
   const skipped = [];
   for (const file of newFiles) {
     const kind = fileKind(file);
@@ -3403,12 +3651,13 @@ function addFiles(newFiles) {
       kind, state: "checking", pages: null, width: null, height: null, thumb: null,
       password: "", typed: "", rotation: 0, pageRange: "", pageTurns: {},
     });
-    inspectFile(file);
+    // Keep the promise so an immediate click can wait for the real check.
+    fileInfo.get(file).check = inspectFile(file);
   }
   if (skipped.length > 0) {
     setStatus("Skipped " + skipped.join(", ") + ": only PDFs and pictures (JPG, PNG, WebP, GIF, BMP) can be added. " +
       "Save " + (skipped.length === 1 ? "it" : "them") + " as one of those first, then add again.", true);
-  } else {
+  } else if (!currentResult) {
     setStatus("");
   }
   showList();
@@ -3439,7 +3688,7 @@ function draggingFiles(event) {
 // to know when the drag has really left the page.
 let dragDepth = 0;
 document.addEventListener("dragenter", (event) => {
-  if (!draggingFiles(event)) return;
+  if (jobRunning || !draggingFiles(event)) return;
   dragDepth++;
   dropzone.classList.add("dragging");
 });
@@ -3505,6 +3754,26 @@ document.addEventListener("paste", (event) => {
 const tasksSection = document.getElementById("tasks");
 const taskTiles = document.getElementById("taskTiles");
 const outputFormatRow = document.getElementById("outputFormatRow");
+const changeToolButton = document.getElementById("changeTool");
+const currentTool = document.getElementById("currentTool");
+
+// CSS shows this shorter version only on narrow screens with files.
+function updateToolSummary() {
+  currentTool.textContent = outputFormat.selectedOptions[0].dataset.title;
+  if (!selectedFiles.length) setToolChoicesOpen(false);
+}
+function setToolChoicesOpen(open) {
+  tasksSection.classList.toggle("choosing-tool", open);
+  changeToolButton.setAttribute("aria-expanded", String(open));
+  changeToolButton.setAttribute("aria-label", open ? "Close tool choices" : "Change tool");
+  changeToolButton.textContent = open ? "Close" : "Change";
+}
+changeToolButton.addEventListener("click", () => {
+  if (jobRunning) return;
+  const open = !tasksSection.classList.contains("choosing-tool");
+  setToolChoicesOpen(open);
+  if (open) taskTiles.querySelector('[aria-checked="true"]').focus();
+});
 
 // Little pictures for the tiles, drawn with SVG (shapes described in text, so no image files).
 // An <option> picks one with data-icon="name". "page" is used when there's no match.
@@ -3576,7 +3845,14 @@ function makeTile(option, number) {
   tile.querySelector(".tile-text").textContent = description;
   tile.querySelector(".tile-text").id = "tileText" + number;
 
-  tile.addEventListener("click", () => chooseTile(tile));
+  tile.addEventListener("click", () => {
+    if (jobRunning) return;
+    chooseTile(tile);
+    if (changeToolButton.offsetWidth) {
+      setToolChoicesOpen(false);
+      changeToolButton.focus();
+    }
+  });
   return tile;
 }
 
@@ -3602,6 +3878,7 @@ function markChosenTile() {
 
 // Pick the choice a tile stands for
 function chooseTile(tile) {
+  if (jobRunning) return;
   if (outputFormat.value !== tile.dataset.value) {
     outputFormat.value = tile.dataset.value;
     // Tell the rest of the page, just like picking from the list does
@@ -3613,6 +3890,12 @@ function chooseTile(tile) {
 // Arrow keys move to the next or previous tile and pick it (like normal radio buttons).
 // Home and End jump to the first and last tile.
 taskTiles.addEventListener("keydown", (event) => {
+  if (jobRunning) return;
+  if (event.key === "Escape" && changeToolButton.offsetWidth) {
+    setToolChoicesOpen(false);
+    changeToolButton.focus();
+    return;
+  }
   const tiles = [...taskTiles.children];
   const current = tiles.indexOf(document.activeElement);
   if (current === -1) return;
@@ -3689,7 +3972,9 @@ async function deliverResults(results, problems, doneWord) {
     return;
   }
   if (results.length === 1) {
-    handOver(results[0].blob, results[0].name);
+    // The name shown beside Save as is also the name of a single download.
+    const ending = results[0].name.slice(results[0].name.lastIndexOf("."));
+    handOver(results[0].blob, cleanFileName(outputName.value, ending));
   } else {
     // fflate wants { "file name": bytes }. level: 0 means "just store them"; the files are already compressed.
     const entries = {};
@@ -3719,7 +4004,13 @@ async function getPdfReaderReady(doneWord) {
 // ---------- The five things the main button can do ----------
 
 // 1. Glue all the PDFs and images into one PDF
-async function combineToPdf() {
+// All entry points share the busy flag and file checks, including direct calls.
+function combineToPdf() { return runJob(buildCombinedPdf); }
+function splitToPdfs() { return runJob(buildSeparatePdfs); }
+function convertImages() { return runJob(buildPictures); }
+function makeLongPicture() { return runJob(buildLongPicture); }
+
+async function buildCombinedPdf() {
   if (!(await pdfOptionsReady())) return; // the "More options" choices (js/pdf-options.js)
   const combined = await PDFLib.PDFDocument.create(); // a new, empty PDF
   const problems = [];
@@ -3744,7 +4035,7 @@ async function combineToPdf() {
 
 // 2. Split: make separate PDFs. Each picture becomes one PDF. Each PDF's chosen pages (its Pages box)
 // are split the way "Split each PDF" says: one file per page, every few pages, or by page ranges.
-async function splitToPdfs() {
+async function buildSeparatePdfs() {
   const choiceProblem = checkSplitChoice();
   if (choiceProblem) {
     setStatus("Nothing was split. " + choiceProblem, true);
@@ -3766,11 +4057,7 @@ async function splitToPdfs() {
       } else {
         const pdf = await openPdf(file);
         const total = pdf.getPageCount();
-        const groups = splitGroups(parsePageRange(info.pageRange, total), total);
-        if (groups.length === 0) {
-          throw new PageRangeError("None of the pages chosen in its Pages box are in the ranges you typed. " +
-            "Change the ranges or the Pages box.");
-        }
+        const groups = groupsForSplit(parsePageRange(info.pageRange, total), total);
         for (const group of groups) {
           const doc = await PDFLib.PDFDocument.create();
           await addPdfPages(doc, pdf, group, info.rotation, info.pageTurns);
@@ -3810,10 +4097,37 @@ function checkSplitChoice() {
 
 // Put a PDF's chosen pages (a list of positions, counting from 0) into groups: one group per file to make.
 // total is how many pages the PDF has.
+// Use exactly the same grouping for the name hint, the editor and the download.
+// Never silently omit an entire PDF that has no pages in the requested ranges.
+function groupsForSplit(chosen, total) {
+  const groups = splitGroups(chosen, total);
+  if (!groups.length) {
+    throw new PageRangeError("None of the pages chosen in its Pages box are in the ranges you typed. " +
+      "Change the ranges or the Pages box.");
+  }
+  return groups;
+}
+
+// The editor keeps original page numbers. This set says which ones will be used.
+function includedPageIndexes(info) {
+  let chosen;
+  try {
+    chosen = parsePageRange(info.pageRange, info.pages);
+    if (outputFormat.value === "split" && splitModeSelect.value === "ranges" && !checkSplitChoice()) {
+      chosen = splitGroups(chosen, info.pages).flat();
+    }
+  } catch (error) {
+    // The main action explains an invalid range. Keep the original pages editable.
+    if (!chosen) chosen = [...Array(info.pages).keys()];
+  }
+  return new Set(chosen);
+}
+
 function splitGroups(chosen, total) {
   if (splitModeSelect.value === "every") {
     // [0, 1, 2, 3, 4] in groups of 2 -> [0, 1], [2, 3], [4]
     const size = Number(splitEvery.value);
+    if (!Number.isInteger(size) || size < 1) throw new PageRangeError("Type how many pages go in each file, as a whole number like 2.");
     const groups = [];
     for (let start = 0; start < chosen.length; start += size) groups.push(chosen.slice(start, start + size));
     return groups;
@@ -3852,7 +4166,7 @@ function splitFileName(baseName, group, total) {
 }
 
 // 3 and 4. Turn every picture, and every chosen PDF page, into a PNG or JPG
-async function convertImages() {
+async function buildPictures() {
   const format = outputFormat.value; // "png" or "jpg"
   const type = format === "jpg" ? "image/jpeg" : "image/png";
   const quality = format === "jpg" ? Number(qualityRange.value) / 100 : 1;
@@ -3907,7 +4221,7 @@ async function convertImages() {
 // final picture will be; then draw the pieces onto it one at a time, freeing each one straight away.
 const LONG_MAX_WIDTH = 4000; // pieces wider than this (in pixels) are made narrower
 
-async function makeLongPicture() {
+async function buildLongPicture() {
   const format = longFormatSelect.value; // "jpg" or "png"
   const type = format === "jpg" ? "image/jpeg" : "image/png";
   const quality = format === "jpg" ? Number(qualityRange.value) / 100 : 1;
@@ -4057,7 +4371,7 @@ function updatePdfOptions() {
   compressHint.textContent = {
     off: "",
     gentle: "Shrinks big photos inside the PDF. Text stays selectable.",
-    strong: "Biggest saving, but every page becomes a picture: text can't be selected, searched or copied afterwards.",
+    strong: "Every page becomes a picture. Text will no longer be searchable or selectable, and form fields will no longer be fillable. Choose Gentle to keep them.",
   }[compressSelect.value];
   watermarkHint.textContent = unusableWatermarkCharacters(watermarkBox.value)
     ? "Some characters (like emoji) can't be used in a watermark and will be left out."
@@ -4068,7 +4382,7 @@ function updatePdfOptions() {
   // (Bookmarks are left out: they're on unless you untick them, and they don't change how pages look.)
   const on = [];
   if (compressSelect.value === "gentle") on.push("smaller");
-  if (compressSelect.value === "strong") on.push("much smaller");
+  if (compressSelect.value === "strong") on.push("Strong: pages become pictures");
   if (samePageSizeSelect.value !== "keep") on.push(samePageSizeSelect.value === "a4" ? "A4 pages" : "Letter pages");
   if (pageNumbersSelect.value !== "off") on.push("page numbers");
   if (watermarkBox.value.trim() !== "") on.push("watermark");
@@ -4081,6 +4395,32 @@ for (const control of [compressSelect, samePageSizeSelect, pageNumbersSelect, pa
 watermarkBox.addEventListener("input", updatePdfOptions);
 lockCheckbox.addEventListener("change", () => {
   if (lockCheckbox.checked) lockPasswordBox.focus();
+});
+
+// Opening a protected source does not lock the copy we make from it.
+const protectionNote = document.getElementById("protectionNote");
+const protectionText = document.getElementById("protectionText");
+const openLock = document.getElementById("openLock");
+function updateProtectionNote() {
+  const unlocked = selectedFiles.some((file) => {
+    const info = fileInfo.get(file);
+    return info.kind === "pdf" && info.state === "ok" && Boolean(info.password);
+  });
+  const pdf = outputFormat.value === "pdf" || outputFormat.value === "split";
+  protectionNote.hidden = !unlocked || (pdf && lockCheckbox.checked && lockPasswordBox.value !== "");
+  openLock.hidden = !pdf;
+  protectionText.textContent = protectionNote.hidden ? "" : !pdf
+    ? "Your PDF password won’t protect the pictures. Share them only with people you trust."
+    : outputFormat.value === "split"
+      ? "The new PDFs will not need a password. You can lock them in More options."
+      : "The new PDF will not need a password. You can lock it in More options.";
+}
+openLock.addEventListener("click", () => {
+  if (jobRunning) return;
+  pdfOptions.open = true;
+  const field = lockCheckbox.checked ? lockPasswordBox : lockCheckbox;
+  field.focus({ preventScroll: true });
+  field.scrollIntoView({ block: "center" });
 });
 
 // The Show / Hide button next to the password
@@ -4727,6 +5067,35 @@ const PREVIEW_THUMBS = 20;  // ...and draws small pictures of this many PDFs ins
 
 // What the panel is showing: { blob, name, kind ("pdf", "picture" or "zip"), files (inside a zip) }
 let currentResult = null;
+const STALE_RESULT_MESSAGE = "Your files or settings changed. Create the result again.";
+
+// Remember only what made the output. A thumbnail or an open help panel isn't a change.
+// File and edit objects are compared by identity; large pictures are never copied here.
+function resultInputs() {
+  return selectedFiles.map((file) => {
+    const info = fileInfo.get(file);
+    let pages = info.pageRange;
+    if (info.kind === "pdf" && info.pages) {
+      try { pages = parsePageRange(pages, info.pages).join(","); } catch (error) { /* still typing */ }
+    }
+    return { file, edits: info.edits, rotation: info.rotation, pages, turns: JSON.stringify(info.pageTurns || {}) };
+  });
+}
+
+function checkCurrentResult() {
+  if (!currentResult) return false;
+  const before = currentResult.inputs;
+  const now = resultInputs();
+  const changed = before.length !== now.length || now.some((entry, index) => {
+    const old = before[index];
+    return entry.file !== old.file || entry.edits !== old.edits || entry.rotation !== old.rotation ||
+      entry.pages !== old.pages || entry.turns !== old.turns;
+  }) || settingsControls.some((control, index) => settingValue(control) !== currentResult.settings[index]);
+  if (!changed) return false;
+  closeResult({ quietly: true });
+  setStatus(STALE_RESULT_MESSAGE);
+  return true;
+}
 // Temporary addresses for blobs (so <img> can show them). Freed when the panel closes.
 let previewUrls = [];
 // Goes up by one each time the panel changes, so a slow preview that's still drawing knows to stop
@@ -4771,7 +5140,7 @@ function previewUrl(blob) {
 function showResult(blob, fileName, files) {
   closeResult({ quietly: true }); // clear away the last one first
   const kind = resultKind(blob, fileName);
-  currentResult = { blob, name: fileName, kind, files };
+  currentResult = { blob, name: fileName, kind, files, inputs: resultInputs(), settings: settingsControls.map(settingValue) };
   resultName.textContent = fileName;
   resultDetails.textContent = friendlySize(blob.size) + (files ? " · " + files.length + " files inside" : "");
   // Print works for PDFs and pictures (and a .zip that only has pictures in it)
@@ -4783,7 +5152,7 @@ function showResult(blob, fileName, files) {
   else if (kind === "pdf") showPdfPreview(blob, run);
   else showZipPreview(files, run);
 
-  resultPanel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  resultPanel.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   resultDownload.focus({ preventScroll: true });
 }
 
@@ -4932,6 +5301,7 @@ resultClose.addEventListener("click", () => closeResult());
 
 resultPrint.addEventListener("click", async () => {
   if (!currentResult) return;
+  const printing = currentResult;
   resultPrint.disabled = true;
   try {
     if (currentResult.kind === "pdf" && browserPrintsPdfsItself()) {
@@ -4943,7 +5313,7 @@ resultPrint.addEventListener("click", async () => {
       await printPictures(pictures);
     }
   } catch (error) {
-    setStatus("Printing didn't work this time. Download the file and print it from there instead.", true);
+    if (currentResult === printing) setStatus("Printing didn't work this time. Download the file and print it from there instead.", true);
   } finally {
     resultPrint.disabled = false;
   }
@@ -4974,6 +5344,7 @@ function printPdfInFrame(blob) {
   frame.addEventListener("load", () => {
     // Give the PDF viewer a moment to start, then print
     setTimeout(() => {
+      if (printFrame !== frame || currentResult?.blob !== blob) return;
       try {
         askBrowserToPrint(frame.contentWindow);
       } catch (error) {
@@ -4988,12 +5359,14 @@ function printPdfInFrame(blob) {
 
 // Draw every page of the PDF as a picture, then print those pictures
 async function printPdfAsPictures(blob) {
+  const run = previewRun;
   const pdfjs = await loadPdfJs();
   const loading = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), BinaryDataFactory: HelperFiles, useWorkerFetch: false, verbosity: 0 });
   const pictures = [];
   try {
     const pdf = await loading.promise;
     for (let number = 1; number <= pdf.numPages; number++) {
+      if (run !== previewRun) return;
       setStatus("Getting page " + number + " of " + pdf.numPages + " ready to print...");
       const page = await pdf.getPage(number);
       // 150 dots per inch: sharp on paper, but not so big that phones run out of memory
@@ -5007,6 +5380,7 @@ async function printPdfAsPictures(blob) {
   } finally {
     loading.destroy();
   }
+  if (run !== previewRun) return;
   setStatus("Done! Your print window should open.");
   await printPictures(pictures);
 }
@@ -5014,6 +5388,7 @@ async function printPdfAsPictures(blob) {
 // Put pictures in the print area (each on its own sheet of paper) and print the page.
 // While printing, the page itself is hidden (see "printing-result" in css/style.css).
 async function printPictures(blobs) {
+  const run = previewRun;
   clearPrintArea();
   for (const blob of blobs) {
     const picture = document.createElement("img");
@@ -5021,6 +5396,7 @@ async function printPictures(blobs) {
     picture.alt = "";
     printArea.append(picture);
     await picture.decode().catch(() => {});
+    if (run !== previewRun) return; // the preview was closed or changed while loading
     // Very tall pictures (like "one long picture") flow over several sheets instead of being squashed onto one
     if (picture.naturalHeight > picture.naturalWidth * 2) picture.classList.add("tall");
   }
@@ -5235,6 +5611,7 @@ function makePageCard(page) {
     if (box.checked) viewLeftOut.delete(page);
     else viewLeftOut.add(page);
     showPageOrder();
+    box.focus({ preventScroll: true });
   });
   name.append(box, " Page " + (page + 1));
   choice.append(picture, name);
@@ -6278,6 +6655,10 @@ for (const input of [scanInput, scanSavedInput]) {
 
 // Scan these photos one after another
 function scanPhotos(photos) {
+  if (jobRunning) {
+    jobHint.textContent = "Please wait for this result, then add your files again.";
+    return;
+  }
   scan.queue.push(...photos);
   // If the window is already open (or busy finishing a page), they wait their turn
   if (!scan.busy && !scanEditor.open) startNextPhoto();
@@ -6318,7 +6699,7 @@ async function startNextPhoto() {
   scan.corners = (scan.found || insetCorners()).map((corner) => corner.slice());
   scanHint.textContent = scan.found
     ? "We found the page. Drag the purple dots if its corners aren't quite right."
-    : "We couldn't find the page's edges. Drag the 4 purple dots onto the corners of the page.";
+    : "We couldn't find the page's edges. Drag the 4 purple dots onto the corners of the page. For best results, put the paper on a darker surface and include all four corners.";
   showScanStep("corners");
   scanNextButton.focus();
 }
@@ -6482,7 +6863,8 @@ scanNextButton.addEventListener("click", () => {
 });
 
 scanBackButton.addEventListener("click", () => {
-  scanHint.textContent = "Drag the purple dots onto the corners of the page.";
+  scanHint.textContent = "Drag the purple dots onto the corners of the page." +
+    (scan.found ? "" : " For best results, put the paper on a darker surface and include all four corners.");
   setScanStatus("");
   showScanStep("corners");
   scanNextButton.focus();
@@ -6556,20 +6938,12 @@ async function finishPage(anotherAfter) {
   setScanButtonsDisabled(false);
   if (session !== scan.session) return; // closed meanwhile: don't add anything
 
-  const listWasEmpty = selectedFiles.length === 0;
+  // Scanning adds an image to the current task. Never replace the chosen format.
+  const hadResult = Boolean(currentResult);
   addFiles([file]);
-  if (listWasEmpty && outputFormat.value !== "pdf") {
-    // Your first scan: most people want their scans as one PDF, so pick that
-    outputFormat.value = "pdf";
-    outputFormat.dispatchEvent(new Event("change"));
-  }
-  if (anotherAfter) {
-    setStatus("Added " + file.name + ". Take a photo of the next page.");
-  } else if (listWasEmpty) {
-    setStatus("Added " + file.name + ". Scan more pages, or press “Combine into one PDF” to make your PDF.");
-  } else {
-    setStatus("Added " + file.name + " to the end of the list.");
-  }
+  const next = anotherAfter ? "Take a photo of the next page."
+    : "Scan more pages, or press “" + combineButton.textContent + "” to create your result.";
+  if (!jobPlan().problem) setStatus("Added " + file.name + ". " + next + (hadResult ? " " + STALE_RESULT_MESSAGE : ""));
   scan.photo = null;
   startNextPhoto(); // the next waiting photo, or close the window
 }
@@ -7040,6 +7414,9 @@ const itemText = document.getElementById("itemText");
 const flattenRow = document.getElementById("flattenRow");
 const flattenBox = document.getElementById("flattenBox");
 const editorDone = document.getElementById("editorDone");
+const cancelPlacement = document.getElementById("cancelPlacement");
+const editorClear = document.getElementById("editorClear");
+const editorCancel = document.getElementById("editorCancel");
 
 // How much bigger than "fit the width" the pages can be shown
 const ZOOMS = [0.5, 0.75, 1, 1.5, 2, 3];
@@ -7059,6 +7436,9 @@ let placing = null;           // what the next click on a page puts there: "sign
 let currentSignature = null;  // the signature to put on pages: { picture, aspect (width ÷ height) }
 let zoomStep = ZOOMS.indexOf(1);
 let flattenTouched = false;   // did you change the "make permanent" box yourself?
+let openingEdits = null; // the work present when this editing session began
+let savingEdits = false;
+let preparingSignature = false;
 let pageObserver = null;      // notices pages scrolling into view, to draw them
 let drawingQueue = Promise.resolve(); // pages are drawn one at a time
 let justDragged = false;      // stops the click at the end of a drag from unselecting the item
@@ -7080,6 +7460,7 @@ function makeEditButton(file) {
 // ---------- Opening ----------
 
 async function openEditor(file) {
+  if (jobRunning) return;
   clearEditor();
   const run = editRun;
   const info = fileInfo.get(file);
@@ -7113,11 +7494,13 @@ async function openEditor(file) {
       verbosity: 0,
     });
     const pdf = await editLoading.promise;
+    const included = includedPageIndexes(info);
     for (let index = 0; index < pdf.numPages && run === editRun; index++) {
       const page = await pdf.getPage(index + 1);
-      // The page's own turn plus yours (↻), so you see it the way it will come out
-      const view = page.getViewport({ scale: 1, rotation: (page.rotate + info.rotation) % 360 });
-      editPages.push({ page, view, box: null, picture: null, drawnWidth: 0 });
+      if (run !== editRun) return;
+      // This same viewport converts positions back to PDF points in collectEdits.
+      const view = page.getViewport({ scale: 1, rotation: (page.rotate + turnForPage(info, index)) % 360 });
+      editPages.push({ page, view, included: included.has(index), box: null, picture: null, drawnWidth: 0 });
     }
     if (run !== editRun) return;
     editFields = await readFormFields(file);
@@ -7142,6 +7525,8 @@ async function openEditor(file) {
     flattenBox.checked = info.edits ? info.edits.flatten : false;
     flattenTouched = Boolean(info.edits);
   }
+  // Compare only the editable content, not zoom, focus or the selected tool.
+  openingEdits = JSON.stringify(collectEdits());
   setTools(true);
   showTools();
   layoutPages();
@@ -7162,7 +7547,7 @@ async function openEditor(file) {
 
 // Turn the add buttons on or off
 function setTools(on) {
-  for (const button of [addSignatureButton, changeSignatureButton, addTextButton, addDateButton, zoomOutButton, zoomInButton, editorDone]) {
+  for (const button of [addSignatureButton, changeSignatureButton, addTextButton, addDateButton, zoomOutButton, zoomInButton, editorDone, editorClear]) {
     button.disabled = !on;
   }
 }
@@ -7185,9 +7570,10 @@ function setHint(text, isProblem = false) {
 }
 
 // The message next to Done/Cancel (for problems when saving)
-function setEditorMessage(text) {
+// kind is "error" (red, the usual) or "warning" (a gentler note)
+function setEditorMessage(text, kind = "error") {
   editorMessage.textContent = text;
-  editorMessage.className = text ? "error" : "";
+  editorMessage.className = text ? kind : "";
 }
 
 // ---------- The pages ----------
@@ -7199,6 +7585,17 @@ function makePageBox(page, index) {
   box._pageIndex = index;
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Page " + (index + 1) + " of " + editPages.length);
+  // A separate caption keeps the warning off the paper and out of its coordinates.
+  if (!page.included) {
+    box.classList.add("left-out");
+    const note = document.createElement("span");
+    note.className = "editor-exclusion";
+    note.id = "excludedPage" + index;
+    note.textContent = "Page " + (index + 1) + " · Left out — won't be in your " +
+      (outputFormat.value === "pdf" || outputFormat.value === "split" ? "PDF" : "pictures");
+    box.setAttribute("aria-describedby", note.id);
+    editorPages.append(note);
+  }
   const picture = document.createElement("img");
   picture.alt = "";
   picture.draggable = false;
@@ -7338,11 +7735,23 @@ addDateButton.addEventListener("click", () => startPlacing("date", false));
 
 // Make a new signature in the signature window. Returns false if you cancelled.
 async function newSignature() {
-  const picture = await chooseSignature();
-  if (!picture) return false;
-  await useSignature(picture);
-  showTools();
-  return true;
+  const run = editRun;
+  preparingSignature = true;
+  editorDone.disabled = true;
+  try {
+    const picture = await chooseSignature();
+    if (!picture || run !== editRun || !editor.open) return false;
+    await useSignature(picture);
+    if (run !== editRun || !editor.open) return false;
+    showTools();
+    if (!currentSignature) setHint("Your signature couldn't be opened. Please make another one.", true);
+    return Boolean(currentSignature);
+  } finally {
+    if (run === editRun) {
+      preparingSignature = false;
+      editorDone.disabled = false;
+    }
+  }
 }
 
 // Use this signature picture from now on (we need its shape, so wait for the browser to read it)
@@ -7359,9 +7768,15 @@ async function useSignature(picture) {
 
 // Get ready to put something on a page with the next click or tap
 function startPlacing(kind, rightAway) {
+  if (savingEdits) return;
+  if (placing) stopPlacing(); // switching to another tool just changes what the next tap places
   selectItem(null);
   placing = kind;
   editor.classList.add("placing");
+  cancelPlacement.hidden = false;
+  setEditorMessage("");
+  // While placing, a tap on an item you already placed must not grab it instead
+  for (const item of editItems) item.element.inert = true;
   if (kind === "signature") {
     itemTextRow.hidden = true;
     if (rightAway) {
@@ -7369,23 +7784,38 @@ function startPlacing(kind, rightAway) {
       placeItem("signature", spot.page, spot.x, spot.y, true);
       return;
     }
-    setHint("Click or tap the page where your signature should go. (Esc to stop.)");
+    setHint("Tap the document to place your signature.");
   } else {
     // Text and dates: type (or check) the words first
     itemTextRow.hidden = false;
     if (kind === "date") itemText.value = todaysDate();
     else if (itemText.value === todaysDate()) itemText.value = "";
-    setHint("Type the " + (kind === "date" ? "date" : "text") + ", then click or tap the page where it should go " +
-      "(or press Enter to put it in the middle of this page). Esc to stop.");
+    setHint("Type the " + kind + ", then tap the document to place it. Press Enter to place it in the middle.");
     itemText.focus();
     itemText.select();
   }
 }
 
 function stopPlacing() {
+  const wasPlacing = Boolean(placing);
   placing = null;
   editor.classList.remove("placing");
+  cancelPlacement.hidden = true;
+  if (wasPlacing) {
+    for (const item of editItems) item.element.inert = false;
+    setEditorMessage("");
+  }
 }
+
+function cancelPendingItem() {
+  const tool = placing === "signature" ? addSignatureButton : placing === "date" ? addDateButton : addTextButton;
+  stopPlacing();
+  itemTextRow.hidden = true;
+  itemText.value = "";
+  setHint("Stopped. Add a signature, text or date with the buttons above.");
+  tool.focus();
+}
+cancelPlacement.addEventListener("click", cancelPendingItem);
 
 // Today's date, written the way this device writes dates (like 12/11/2026 or 11/12/2026)
 function todaysDate() {
@@ -7421,11 +7851,14 @@ function placeItem(kind, pageIndex, x, y, centered = false) {
   keepOnPage(item);
   layoutItem(item);
   stopPlacing();
-  // With a form, signing makes the answers permanent, unless you've chosen yourself
-  if (kind === "signature" && !flattenRow.hidden && !flattenTouched) flattenBox.checked = true;
+  // With a form, signing makes the answers permanent (so they can't be changed after you signed),
+  // unless you've chosen yourself. We say so, because it's easy to miss.
+  const madePermanent = kind === "signature" && !flattenRow.hidden && !flattenTouched && !flattenBox.checked;
+  if (madePermanent) flattenBox.checked = true;
   selectItem(item);
   item.element.focus({ preventScroll: true });
   setHint(placedHelp(item));
+  if (madePermanent) setEditorMessage("Because you signed, the form answers will be made permanent in the new copy. Untick “Make form answers permanent” to keep them editable.", "warning");
 }
 
 // What to tell you after placing or selecting an item
@@ -7794,6 +8227,29 @@ flattenBox.addEventListener("change", () => { flattenTouched = true; });
 
 // ---------- Done, Cancel, Start over ----------
 
+// Saved edits can be present without any new changes in this session.
+function editorChanged() {
+  return openingEdits !== null && JSON.stringify(collectEdits()) !== openingEdits;
+}
+
+// An answer can appear in several places. Warn only if none of its boxes is included.
+function hasExcludedEdits() {
+  return editItems.some((item) => !editPages[item.page].included) ||
+    editFields.some((field) => field.answer !== field.original &&
+      field.widgets.every((widget) => !editPages[widget.page].included));
+}
+
+// Freeze the editor while writing the copy, so late taps cannot change the saved work.
+function setEditorSaving(saving) {
+  savingEdits = saving;
+  editorDone.disabled = saving;
+  editorCancel.disabled = saving;
+  editorClear.disabled = saving;
+  editorPages.inert = saving;
+  editor.querySelector(".editor-top").inert = saving;
+  flattenBox.disabled = saving;
+}
+
 // Gather everything into the form saved in info.edits (see js/edits.js)
 function collectEdits() {
   const items = editItems.map((item) => {
@@ -7813,52 +8269,74 @@ function collectEdits() {
 }
 
 editorDone.addEventListener("click", async () => {
+  if (savingEdits || preparingSignature || openingEdits === null) return;
+  if (placing) {
+    setEditorMessage("Tap the document to place your " + placing + ", or choose Cancel placement before pressing Done.");
+    return;
+  }
+  if (hasExcludedEdits() && !window.confirm("Some edits are only on pages you left out. They won’t appear in the new copy. Choose Cancel to check the pages, or OK to keep these edits for later.")) return;
+  if (!editorChanged()) {
+    editor.close(); // no new edit object, so a current preview stays current
+    return;
+  }
   const file = editFile;
   const run = editRun;
   const info = fileInfo.get(file);
-  const before = info.edits;
   const edits = collectEdits();
-  if (hasEdits(edits)) info.edits = edits;
-  else delete info.edits;
-  if (!info.edits) delete info.editedBytes; // nothing to keep
-
-  // Write the edits into the PDF now, so any problem shows up here (and outputs are quick later)
-  editorDone.disabled = true;
+  setEditorSaving(true);
   setEditorMessage("");
   editorHint.textContent = "Saving your changes...";
   try {
-    if (info.edits) await pdfBytesFor(file);
+    // Don't publish half-saved edits to the list or invalidate a preview on failure.
+    if (hasEdits(edits)) {
+      const bytes = await applyEdits(file, edits);
+      if (run !== editRun) return;
+      info.edits = edits;
+      info.editedBytes = { edits, making: Promise.resolve(bytes) };
+    } else {
+      delete info.edits;
+      delete info.editedBytes;
+    }
   } catch (error) {
-    if (before) info.edits = before;
-    else delete info.edits;
     if (run === editRun) {
-      editorDone.disabled = false;
+      setEditorSaving(false);
       editorHint.textContent = "";
       setEditorMessage("Your changes couldn't be saved. " + error.message);
     }
     return;
   }
-  if (run !== editRun) return; // closed meanwhile
+  if (run !== editRun) return;
+  setEditorSaving(false);
   editor.close();
+  const hadResult = Boolean(currentResult);
   showList();
-  queuePdfThumbnail(file); // the row's small picture shows the signature too
-  setStatus(info.edits ? file.name + ": " + editsSummary(info.edits).replace("✍ ", "") + "." : "");
-});
-
-// Cancel (or Escape, which the browser turns into "cancel"): close without changing anything
-document.getElementById("editorCancel").addEventListener("click", () => editor.close());
-editor.addEventListener("cancel", (event) => {
-  // While you're about to place something, Escape only stops that
-  if (placing) {
-    event.preventDefault();
-    stopPlacing();
-    itemTextRow.hidden = true;
-    setHint("Stopped. Add a signature, text or date with the buttons above.");
+  queuePdfThumbnail(file);
+  if (!jobPlan().problem) {
+    const next = outputFormat.value === "pdf" ? "Create your PDF to download it."
+      : "Press “" + combineButton.textContent + "” to download the result.";
+    setStatus("Changes applied. " + next + (hadResult ? " " + STALE_RESULT_MESSAGE : ""));
   }
 });
 
+// Ask before discarding work, not just because a window was opened.
+function cancelEditing() {
+  if (savingEdits) return;
+  if (editorChanged() && !window.confirm("Discard your changes to the new copy? Your original PDF stays unchanged. Choose Cancel to keep editing.")) return;
+  editor.close();
+}
+editorCancel.addEventListener("click", cancelEditing);
+editor.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  if (savingEdits) return;
+  // Escape stops placement first; a second Escape requests closing the editor.
+  if (placing) cancelPendingItem();
+  else cancelEditing();
+});
+
 // Start over: take everything off the pages and put the form answers back as they were
-document.getElementById("editorClear").addEventListener("click", () => {
+editorClear.addEventListener("click", () => {
+  if (savingEdits || openingEdits === null) return;
+  if (hasEdits(collectEdits()) && !window.confirm("Start over on the new copy? This removes added items and restores the original form answers. Your original PDF stays unchanged. Choose Cancel to keep editing.")) return;
   for (const item of [...editItems]) item.element.remove();
   editItems = [];
   selectItem(null);
@@ -7867,6 +8345,8 @@ document.getElementById("editorClear").addEventListener("click", () => {
   for (const field of editFields) setAnswer(field, field.original);
   flattenBox.checked = false;
   flattenTouched = false;
+  itemText.value = "";
+  setEditorMessage("");
   setHint("Everything you added was taken off. Click Done to keep the PDF as it was, or add something new.");
 });
 
@@ -7886,6 +8366,9 @@ editor.addEventListener("close", () => {
 // Forget everything the window was showing, and stop any work still going on
 function clearEditor() {
   editRun++;
+  openingEdits = null;
+  preparingSignature = false;
+  setEditorSaving(false);
   if (pageObserver) pageObserver.disconnect();
   pageObserver = null;
   for (const page of editPages) {
@@ -7935,6 +8418,8 @@ function saveSettings() {
   for (const id of REMEMBERED_SETTINGS) {
     const control = document.getElementById(id);
     if (control) values[id] = settingValue(control);
+    // Strong changes what people can do with the PDF. Ask them to pick it each visit.
+    if (id === "compressSelect" && values[id] === "strong") values[id] = "off";
   }
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(values));
@@ -7954,7 +8439,7 @@ function restoreSettings() {
   }
   for (const id of REMEMBERED_SETTINGS) {
     const control = document.getElementById(id);
-    const value = values[id];
+    const value = id === "compressSelect" && values[id] === "strong" ? "off" : values[id];
     if (!control || value === undefined) continue;
     if (control.type === "checkbox") {
       control.checked = value === true;
@@ -7966,6 +8451,28 @@ function restoreSettings() {
     }
   }
 }
+
+// Reset the native controls to their HTML defaults, including private, unsaved fields.
+// Assigning values directly avoids saving the defaults back into storage.
+document.getElementById("resetOutputSettings").addEventListener("click", () => {
+  if (jobRunning) return;
+  for (const control of settingsControls) {
+    if (control.type === "checkbox") control.checked = control.defaultChecked;
+    else if (control.tagName === "SELECT") {
+      const initial = [...control.options].findIndex((option) => option.defaultSelected);
+      control.selectedIndex = initial < 0 ? 0 : initial;
+    } else control.value = control.defaultValue;
+  }
+  lockPasswordBox.type = "password";
+  lockShowButton.textContent = "Show";
+  lockShowButton.setAttribute("aria-pressed", "false");
+  automaticName = outputName.defaultValue;
+  nameWasTyped = false;
+  try { localStorage.removeItem(SETTINGS_KEY); } catch (error) { /* storage is optional */ }
+  const hadResult = Boolean(currentResult);
+  updateOutputOptions();
+  if (!hadResult && !jobPlan().problem) setStatus("Output settings reset. Check your choices, then create your result.");
+});
 
 // Save whenever one of them changes
 for (const id of REMEMBERED_SETTINGS) {
@@ -8150,115 +8657,310 @@ window.addEventListener("DOMContentLoaded", () => {
 </script>
   <script>
 /* js/main.js */
-// The output choice and the main button. Loaded last, so everything else is ready.
-// (All the js/ files share one set of names; index.html loads them in order.)
+// The output choice, the main button and the checks before a job starts.
+// This file loads last, so all the other controls and helpers are ready.
 
-// ---------- The output choice and the main button ----------
+const outputLabel = document.querySelector('label[for="outputName"]');
+const fixProblemButton = document.getElementById("fixProblem");
+const jobHint = document.getElementById("jobHint");
+const settingsControls = [...document.querySelectorAll(".settings-panel input, .settings-panel select")];
+let previousProblem = "";
+let automaticName = outputName.defaultValue;
+let nameWasTyped = false;
 
-// Change the labels and show or hide the options that apply when you pick a different output
+// These options depend on the tool AND on what's actually in the list.
 function updateOutputOptions() {
   const mode = outputFormat.value;
   const makesPdf = mode === "pdf" || mode === "split";
-  const long = mode === "long"; // one long picture
-  pageSizeRow.hidden = !makesPdf;
-  splitModeRow.hidden = mode !== "split";
+  const empty = selectedFiles.length === 0;
+  const hasPdf = selectedFiles.some((file) => fileInfo.get(file).kind === "pdf");
+  const hasImage = selectedFiles.some((file) => fileInfo.get(file).kind === "image");
+  pageSizeRow.hidden = !makesPdf || (!empty && !hasImage);
+  splitModeRow.hidden = mode !== "split" || (!empty && !hasPdf);
+  longFormatRow.hidden = mode !== "long";
+  qualityRow.hidden = !(mode === "jpg" || (mode === "long" && longFormatSelect.value === "jpg"));
+  sharpnessRow.hidden = !((convertsToImages() || mode === "long") && (empty || hasPdf));
+  qualityValue.textContent = qualityRange.value + "%";
   updateSplitOptions();
-  longFormatRow.hidden = !long;
-  qualityRow.hidden = !(mode === "jpg" || (long && longFormatSelect.value === "jpg"));
-  sharpnessRow.hidden = !(convertsToImages() || long);
-  if (mode === "pdf") outputExtension.textContent = ".pdf";
-  else if (long) outputExtension.textContent = "." + longFormatSelect.value; // ".jpg" or ".png"
-  else outputExtension.textContent = ".zip";
-  outputHint.textContent = {
-    pdf: "",
-    split: "(used for 2 or more results; a single result keeps its own name)",
-    png: "(used for 2 or more pictures; a single picture keeps its own name)",
-    jpg: "(used for 2 or more pictures; a single picture keeps its own name)",
-    long: "",
-  }[mode];
-  combineButton.textContent = {
-    pdf: "Combine into one PDF",
-    split: "Split into separate PDFs",
-    png: "Convert to PNG",
-    jpg: "Convert to JPG",
-    long: "Make one long picture",
-  }[mode];
-  markChosenTile(); // light up the matching "What do you want to do?" tile (js/tiles.js)
-  updatePdfOptions(); // the "More options" for PDF results (js/pdf-options.js)
-  setStatus("");
-  showList();
+  updatePdfOptions();
+  markChosenTile();
+  updateToolSummary();
+  updateAction();
 }
-outputFormat.addEventListener("change", updateOutputOptions);
 
-// "Split each PDF": show the box that goes with the choice, and a hint saying what the numbers mean
+// The first choice selects pages. The second divides those pages into files.
 function updateSplitOptions() {
-  const how = splitModeSelect.value; // "pages", "every" or "ranges"
+  const how = splitModeSelect.value;
   splitEveryRow.hidden = how !== "every";
   splitRangesRow.hidden = how !== "ranges";
   splitHint.textContent = {
     pages: "Every page you've chosen becomes its own PDF.",
     every: "Counts the pages you've chosen in each PDF's Pages box (all pages if it's empty). " +
       "For example, 2 gives a file with the first 2 of them, then the next 2, and so on.",
-    ranges: "Use the page numbers of the original PDF: 1-3, 4-10, 11- (11- means 11 to the end) " +
-      "makes 3 files. Each range becomes one PDF. Pages in no range, or left out in the Pages box, aren't used.",
+    ranges: "Use original page numbers. For example, 1-2, 3-5 makes two PDFs: pages 1–2 and pages 3–5. Only pages you included are used. A final dash means through the last page.",
   }[how];
+  const byRanges = outputFormat.value === "split" && how === "ranges";
+  for (const label of fileList.querySelectorAll(".page-range > .note:first-child")) {
+    label.textContent = byRanges ? "Pages to include" : "Pages";
+  }
   checkSplitRanges();
 }
-splitModeSelect.addEventListener("change", () => {
-  updateSplitOptions();
-  setStatus("");
-});
 
-// Mark the ranges box red while what's typed can't be read (whether it fits each PDF is checked when you split)
 function checkSplitRanges() {
+  let problem = "";
   try {
     parseRanges(splitRanges.value, Infinity, "1-3, 4-10, 11-");
-    splitRanges.classList.remove("invalid");
-    splitRanges.title = "";
   } catch (error) {
-    splitRanges.classList.add("invalid");
-    splitRanges.title = error.message;
+    problem = error.message;
+  }
+  showSplitError(problem);
+}
+
+function showSplitError(problem) {
+  splitRanges.classList.toggle("invalid", Boolean(problem));
+  splitRanges.setAttribute("aria-invalid", String(Boolean(problem)));
+  splitRanges.title = problem;
+  document.getElementById("splitError").textContent = problem;
+}
+
+// Work out what we can make without reading the files a second time.
+// A missing count means we don't yet know whether a ZIP will be needed.
+function jobPlan() {
+  const mode = outputFormat.value;
+  const plan = { count: null, checking: false, problem: "", file: null, field: null, signed: false, singleName: "" };
+  if (!selectedFiles.length) return plan;
+  for (const file of selectedFiles) {
+    const info = fileInfo.get(file);
+    if (info.state === "checking") {
+      plan.checking = true;
+      continue;
+    }
+    if (info.state !== "ok" || (info.kind === "pdf" && !info.pages)) {
+      plan.file = file;
+      if (info.state === "locked" || info.state === "wrongPassword") {
+        plan.problem = info.state === "wrongPassword"
+          ? "The password for " + file.name + " is wrong. Try again and click Unlock, or remove the file."
+          : file.name + " is password-protected. Type its password in the list and click Unlock, or remove the file.";
+        plan.field = "password";
+      } else {
+        plan.problem = "Remove or replace " + file.name + " to continue. It couldn't be read.";
+        plan.field = "Remove";
+      }
+      return plan;
+    }
+  }
+  if (plan.checking) return plan;
+
+  if (mode === "split") {
+    const problem = checkSplitChoice();
+    if (problem) {
+      plan.problem = "Nothing was split. " + problem;
+      plan.field = splitModeSelect.value === "every" ? splitEvery : splitRanges;
+      return plan;
+    }
+  }
+
+  let count = 0;
+  for (const file of selectedFiles) {
+    const info = fileInfo.get(file);
+    if (info.kind === "image") {
+      count++;
+      plan.singleName = baseNameOf(file);
+      continue;
+    }
+    let chosen;
+    try {
+      chosen = parsePageRange(info.pageRange, info.pages);
+    } catch (error) {
+      plan.problem = file.name + ": " + error.message + " Correct the Pages box or leave it blank for all pages.";
+      plan.file = file;
+      plan.field = "pages";
+      return plan;
+    }
+    if (mode === "split") {
+      try {
+        const groups = groupsForSplit(chosen, info.pages);
+        count += groups.length;
+        if (groups.length === 1) plan.singleName = splitFileName(baseNameOf(file), groups[0], info.pages).slice(0, -4);
+      } catch (error) {
+        plan.problem = "Nothing was split. " + file.name + ": " + error.message;
+        plan.field = splitRanges;
+        return plan;
+      }
+    } else {
+      count += chosen.length;
+      if (chosen.length === 1) {
+        const number = String(chosen[0] + 1).padStart(String(info.pages).length, "0");
+        plan.singleName = baseNameOf(file) + "-page-" + number;
+      }
+    }
+    if (info.edits) plan.signed ||= info.edits.items.some((item) => item.kind === "signature" && chosen.includes(item.page));
+  }
+  plan.count = mode === "pdf" || mode === "long" ? 1 : count;
+  if ((mode === "pdf" || mode === "split") && lockCheckbox.checked && lockPasswordBox.value === "") {
+    plan.problem = 'Please type the password to lock the PDF with, or untick "Lock with a password".';
+    plan.field = lockPasswordBox;
+  }
+  return plan;
+}
+
+// Keep the familiar automatic names until someone types a name of their own.
+function updateDownloadName(plan) {
+  const mode = outputFormat.value;
+  const multiple = plan.count > 1;
+  const separate = mode === "split" || convertsToImages();
+  let ending = mode === "long" ? "." + longFormatSelect.value : ".pdf";
+  if (separate) ending = !plan.count ? "" : multiple ? ".zip" : mode === "split" ? ".pdf" : "." + mode;
+  outputLabel.textContent = multiple ? "ZIP file name" : "Save as";
+  outputExtension.textContent = ending;
+  outputExtension.hidden = !ending;
+  if (outputName.value !== automaticName) nameWasTyped = true;
+  if (!nameWasTyped) {
+    automaticName = separate && plan.count === 1 ? plan.singleName : outputName.defaultValue;
+    if (outputName.value !== automaticName) outputName.value = automaticName;
+  }
+  outputHint.textContent = "";
+  if (multiple) {
+    const what = mode === "split" ? "PDFs" : mode.toUpperCase() + " pictures";
+    outputHint.textContent = "You’ll download one ZIP containing " + plan.count + " " + what + ". Open it to get the " + (mode === "split" ? "PDFs." : "pictures.");
+  } else if (separate && !plan.count) {
+    outputHint.textContent = "Add readable files and choose pages to see the download type.";
   }
 }
-splitRanges.addEventListener("input", checkSplitRanges);
-longFormatSelect.addEventListener("change", updateOutputOptions); // JPG or PNG for the long picture
 
-qualityRange.addEventListener("input", () => {
-  qualityValue.textContent = qualityRange.value + "%";
-});
+// A redraw can change readiness, but must never unlock a running job.
+function updateAction() {
+  const plan = jobPlan();
+  const mode = outputFormat.value;
+  const onePdf = selectedFiles.length === 1 && fileInfo.get(selectedFiles[0]).kind === "pdf";
+  combineButton.textContent = {
+    pdf: onePdf ? (plan.signed ? "Create signed PDF" : "Create PDF") : "Combine into one PDF",
+    split: "Split into separate PDFs",
+    png: "Convert to PNG",
+    jpg: "Convert to JPG",
+    long: "Make one long picture",
+  }[mode];
+  updateDownloadName(plan);
+  updateProtectionNote();
+  updateEditNotes();
+  if (mode === "split" && splitModeSelect.value === "ranges") {
+    showSplitError(plan.field === splitRanges ? plan.problem : "");
+  }
+  // A click while checking is welcome: runJob waits for those checks below.
+  combineButton.disabled = jobRunning || !selectedFiles.length || Boolean(plan.file && plan.field !== "pages");
+  combineButton.setAttribute("aria-disabled", String(combineButton.disabled || Boolean(plan.problem)));
+  combineButton.setAttribute("aria-busy", String(jobRunning));
+  fixProblemButton.hidden = jobRunning || !plan.problem;
+  fixProblemButton.textContent = plan.file ? "Show file" : "Review setting";
+  if (jobRunning) return;
+  jobHint.textContent = plan.checking && !plan.problem ? "Checking your files. You can press the button now and we’ll wait for them." : "";
+  const stale = checkCurrentResult();
+  if (plan.problem) {
+    const problem = (stale || status.textContent.includes(STALE_RESULT_MESSAGE) ? STALE_RESULT_MESSAGE + " " : "") + plan.problem;
+    if (status.textContent !== problem) setStatus(problem, true);
+    previousProblem = problem;
+  } else if (previousProblem) {
+    if (status.textContent === previousProblem) setStatus(previousProblem.includes(STALE_RESULT_MESSAGE) ? STALE_RESULT_MESSAGE : "");
+    previousProblem = "";
+  }
+}
 
-// This runs every time you click the main button.
-combineButton.addEventListener("click", async () => {
-  if (selectedFiles.length === 0) {
+// Take the user straight to the row or option that needs attention.
+function showProblem(plan) {
+  let target = plan.field;
+  if (plan.file) {
+    const row = fileList.children[selectedFiles.indexOf(plan.file)];
+    if (!row) return;
+    target = [...row.querySelectorAll("input, button")].find((control) => control._field === plan.field);
+  }
+  if (!target) return;
+  if (target === lockPasswordBox) pdfOptions.open = true;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "center" });
+}
+fixProblemButton.addEventListener("click", () => showProblem(jobPlan()));
+
+// Listen to the controls themselves, including changes made by the tool tiles.
+// Opening a disclosure or showing a password doesn't change any setting.
+for (const control of settingsControls) {
+  const changed = () => {
+    if (jobRunning) return;
+    if (control === outputName) nameWasTyped = true;
+    updateOutputOptions();
+  };
+  control.addEventListener("input", changed);
+  control.addEventListener("change", changed);
+}
+
+// Inert keeps the list and tools out of the tab order during processing.
+// Disable the settings too, but leave the progress message readable.
+function setJobRunning(running) {
+  jobRunning = running;
+  tasksSection.inert = running;
+  document.querySelector(".files-panel").inert = running;
+  for (const control of settingsControls) control.disabled = running;
+  for (const button of document.querySelectorAll(".settings-panel button:not(#combineButton)")) button.disabled = running;
+  jobHint.textContent = "";
+  showList();
+}
+
+// The four public job functions use this same gate, even when called directly.
+async function runJob(makeResult) {
+  if (jobRunning) return;
+  if (!selectedFiles.length) {
     setStatus("Please add at least one file first.", true);
     return;
   }
-
-  closeResult({ quietly: true }); // put away the last result's preview (js/results.js)
+  let plan = jobPlan();
+  if (plan.problem) {
+    updateAction();
+    showProblem(plan);
+    return;
+  }
+  closeResult({ quietly: true });
+  setJobRunning(true);
   setStatus("Working...");
-  combineButton.disabled = true; // stop double-clicks while working
+  let blocked = null;
   try {
-    if (outputFormat.value === "pdf") {
-      await combineToPdf();
-    } else if (outputFormat.value === "split") {
-      await splitToPdfs();
-    } else if (outputFormat.value === "long") {
-      await makeLongPicture();
-    } else {
-      await convertImages();
+    if (plan.checking) {
+      await Promise.all(selectedFiles.map((file) => fileInfo.get(file).check));
+      plan = jobPlan();
+      if (plan.problem || plan.checking) {
+        blocked = plan;
+        return;
+      }
     }
+    updateAction(); // the checks may have supplied the final name and page count
+    await makeResult();
   } catch (error) {
     setStatus("Something went wrong: " + error.message, true);
   } finally {
-    showList(); // turns the button back on
+    setJobRunning(false);
+    if (blocked) {
+      if (blocked.checking && !blocked.problem) setStatus("Your files are still being checked. Please try again in a moment.", true);
+      else showProblem(blocked);
+    }
   }
+}
+
+combineButton.addEventListener("click", () => {
+  if (outputFormat.value === "pdf") return combineToPdf();
+  if (outputFormat.value === "split") return splitToPdfs();
+  if (outputFormat.value === "long") return makeLongPicture();
+  return convertImages();
 });
 
-// At the start: put back your settings from last time (see js/settings.js), then set up the
-// options to match and draw the list once, so the "No files yet" hint shows
+// Start with the remembered choices, then draw the empty list and its controls.
 restoreSettings();
-qualityValue.textContent = qualityRange.value + "%";
-updateOutputOptions();
+showList();
+
+// The phone bar grows with large text and long messages. Reserve its actual height.
+const actionBar = document.querySelector(".run");
+if (typeof ResizeObserver !== "undefined") {
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--run-height", actionBar.offsetHeight + "px");
+  }).observe(actionBar);
+}
 </script>
 </body>
 </html>

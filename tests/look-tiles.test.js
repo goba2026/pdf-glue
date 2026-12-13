@@ -15,7 +15,7 @@ if (!window.__extraLoaded_lookTiles) {
       h.ok(tile.querySelector(".tile-title").textContent.trim() !== "", "a tile has no title");
       h.ok(tile.querySelector("svg"), "a tile has no picture");
     }
-    h.equal(tileFor("pdf").querySelector(".tile-title").textContent, "Combine into one PDF", "first tile title");
+    h.equal(tileFor("pdf").querySelector(".tile-title").textContent, "Make one PDF", "first tile title");
     h.equal(checkedValues(), ["pdf"], "the chosen tile at the start");
   });
 
@@ -37,7 +37,7 @@ if (!window.__extraLoaded_lookTiles) {
     tileFor("split").click();
     h.equal(outputFormat.value, "split", "Output after clicking Split");
     h.equal(combineButton.textContent, "Split into separate PDFs", "button text");
-    h.equal(outputExtension.textContent, ".zip", "file ending");
+    h.equal(outputExtension.textContent, "", "no file ending until we know if it's one file or a ZIP");
     h.equal(checkedValues(), ["split"], "chosen tile");
 
     tileFor("jpg").click();

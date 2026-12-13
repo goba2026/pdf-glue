@@ -193,6 +193,7 @@ function makePageCard(page) {
     if (box.checked) viewLeftOut.delete(page);
     else viewLeftOut.add(page);
     showPageOrder();
+    box.focus({ preventScroll: true });
   });
   name.append(box, " Page " + (page + 1));
   choice.append(picture, name);

@@ -56,7 +56,9 @@ async function deliverResults(results, problems, doneWord) {
     return;
   }
   if (results.length === 1) {
-    handOver(results[0].blob, results[0].name);
+    // The name shown beside Save as is also the name of a single download.
+    const ending = results[0].name.slice(results[0].name.lastIndexOf("."));
+    handOver(results[0].blob, cleanFileName(outputName.value, ending));
   } else {
     // fflate wants { "file name": bytes }. level: 0 means "just store them"; the files are already compressed.
     const entries = {};
@@ -86,7 +88,13 @@ async function getPdfReaderReady(doneWord) {
 // ---------- The five things the main button can do ----------
 
 // 1. Glue all the PDFs and images into one PDF
-async function combineToPdf() {
+// All entry points share the busy flag and file checks, including direct calls.
+function combineToPdf() { return runJob(buildCombinedPdf); }
+function splitToPdfs() { return runJob(buildSeparatePdfs); }
+function convertImages() { return runJob(buildPictures); }
+function makeLongPicture() { return runJob(buildLongPicture); }
+
+async function buildCombinedPdf() {
   if (!(await pdfOptionsReady())) return; // the "More options" choices (js/pdf-options.js)
   const combined = await PDFLib.PDFDocument.create(); // a new, empty PDF
   const problems = [];
@@ -111,7 +119,7 @@ async function combineToPdf() {
 
 // 2. Split: make separate PDFs. Each picture becomes one PDF. Each PDF's chosen pages (its Pages box)
 // are split the way "Split each PDF" says: one file per page, every few pages, or by page ranges.
-async function splitToPdfs() {
+async function buildSeparatePdfs() {
   const choiceProblem = checkSplitChoice();
   if (choiceProblem) {
     setStatus("Nothing was split. " + choiceProblem, true);
@@ -133,11 +141,7 @@ async function splitToPdfs() {
       } else {
         const pdf = await openPdf(file);
         const total = pdf.getPageCount();
-        const groups = splitGroups(parsePageRange(info.pageRange, total), total);
-        if (groups.length === 0) {
-          throw new PageRangeError("None of the pages chosen in its Pages box are in the ranges you typed. " +
-            "Change the ranges or the Pages box.");
-        }
+        const groups = groupsForSplit(parsePageRange(info.pageRange, total), total);
         for (const group of groups) {
           const doc = await PDFLib.PDFDocument.create();
           await addPdfPages(doc, pdf, group, info.rotation, info.pageTurns);
@@ -177,10 +181,37 @@ function checkSplitChoice() {
 
 // Put a PDF's chosen pages (a list of positions, counting from 0) into groups: one group per file to make.
 // total is how many pages the PDF has.
+// Use exactly the same grouping for the name hint, the editor and the download.
+// Never silently omit an entire PDF that has no pages in the requested ranges.
+function groupsForSplit(chosen, total) {
+  const groups = splitGroups(chosen, total);
+  if (!groups.length) {
+    throw new PageRangeError("None of the pages chosen in its Pages box are in the ranges you typed. " +
+      "Change the ranges or the Pages box.");
+  }
+  return groups;
+}
+
+// The editor keeps original page numbers. This set says which ones will be used.
+function includedPageIndexes(info) {
+  let chosen;
+  try {
+    chosen = parsePageRange(info.pageRange, info.pages);
+    if (outputFormat.value === "split" && splitModeSelect.value === "ranges" && !checkSplitChoice()) {
+      chosen = splitGroups(chosen, info.pages).flat();
+    }
+  } catch (error) {
+    // The main action explains an invalid range. Keep the original pages editable.
+    if (!chosen) chosen = [...Array(info.pages).keys()];
+  }
+  return new Set(chosen);
+}
+
 function splitGroups(chosen, total) {
   if (splitModeSelect.value === "every") {
     // [0, 1, 2, 3, 4] in groups of 2 -> [0, 1], [2, 3], [4]
     const size = Number(splitEvery.value);
+    if (!Number.isInteger(size) || size < 1) throw new PageRangeError("Type how many pages go in each file, as a whole number like 2.");
     const groups = [];
     for (let start = 0; start < chosen.length; start += size) groups.push(chosen.slice(start, start + size));
     return groups;
@@ -219,7 +250,7 @@ function splitFileName(baseName, group, total) {
 }
 
 // 3 and 4. Turn every picture, and every chosen PDF page, into a PNG or JPG
-async function convertImages() {
+async function buildPictures() {
   const format = outputFormat.value; // "png" or "jpg"
   const type = format === "jpg" ? "image/jpeg" : "image/png";
   const quality = format === "jpg" ? Number(qualityRange.value) / 100 : 1;
@@ -274,7 +305,7 @@ async function convertImages() {
 // final picture will be; then draw the pieces onto it one at a time, freeing each one straight away.
 const LONG_MAX_WIDTH = 4000; // pieces wider than this (in pixels) are made narrower
 
-async function makeLongPicture() {
+async function buildLongPicture() {
   const format = longFormatSelect.value; // "jpg" or "png"
   const type = format === "jpg" ? "image/jpeg" : "image/png";
   const quality = format === "jpg" ? Number(qualityRange.value) / 100 : 1;

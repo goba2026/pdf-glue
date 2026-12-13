@@ -12,6 +12,9 @@
   --faint: #838294;
   --line: #e3e2eb;
   --border: #cfcedb;
+  --control-line: #858398;
+  --instruction: max(14px, .875rem);
+  --run-height: 140px;
   --accent: #6841d9;
   --accent-hover: #5831c4;
   --accent-text: #5f36cc;
@@ -96,6 +99,7 @@
     --faint: #9a99ad;
     --line: #3b3a48;
     --border: #58576b;
+    --control-line: #9593aa;
     --accent: #7950e3;
     --accent-hover: #7041db;
     --accent-text: #c6b2ff;
@@ -315,7 +319,7 @@ main:has(#fileList .draggable) #tasksHeading .rays { display: inline; }
 .tile-words { display: block; min-width: 0; width: 100%; }
 .tile-title { display: block; font-size: 15.5px; line-height: 1.32; font-weight: 680; letter-spacing: -.027em; text-wrap: balance; }
 .tile-text { display: block; margin-top: 5px; font-size: 14px; color: var(--muted); line-height: 1.42; font-weight: 400; letter-spacing: -.005em; text-wrap: pretty; }
-.tile::after { content: ''; position: absolute; top: 16px; right: 16px; width: 19px; height: 19px; background: var(--field); border: 1.5px solid var(--border); border-radius: 50%; }
+.tile::after { content: ''; position: absolute; top: 16px; right: 16px; width: 19px; height: 19px; background: var(--field); border: 1.5px solid var(--control-line); border-radius: 50%; }
 .tile[aria-checked='true'] { background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow); }
 .tile[aria-checked='true'] .tile-title { color: var(--accent-text); }
 .tile[aria-checked='true']::after { background: var(--accent) var(--tick) center / 15px no-repeat; border-color: var(--accent); }
@@ -455,7 +459,7 @@ li.drop-target { outline: 2px solid var(--accent); outline-offset: 1px; backgrou
   width: 100%;
   min-height: var(--target);
   padding: 10px 13px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-line);
   border-radius: var(--radius);
   background-color: var(--field);
   color: var(--text);
@@ -469,7 +473,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 :where(input[type='text'], input[type='password'], input[type='number'], select):not(.form-field):focus-visible { outline-offset: 2px; }
 input.invalid:not(.form-field) { border-color: var(--error); background-color: var(--error-bg); outline-color: var(--error); }
 input[type='checkbox']:not(.form-field), input[type='radio']:not(.form-field) { width: 19px; height: 19px; flex: none; accent-color: var(--accent); cursor: pointer; }
-input[type='checkbox']:not(.form-field) { appearance: none; border: 1.5px solid var(--faint); border-radius: 5px; background: var(--field); }
+input[type='checkbox']:not(.form-field) { appearance: none; border: 1.5px solid var(--control-line); border-radius: 5px; background: var(--field); }
 input[type='checkbox']:not(.form-field):checked { border-color: var(--accent); background: var(--accent) var(--tick) center / 16px no-repeat; }
 label.check, label.checkbox, .flatten, .sig-row label { display: inline-flex; gap: 10px; align-items: center; min-height: var(--target); cursor: pointer; line-height: 1.4; }
 input[type='range'] { flex: 1; min-width: 70px; min-height: var(--target); cursor: pointer; accent-color: var(--accent); }
@@ -559,7 +563,7 @@ input[type='range'] { flex: 1; min-width: 70px; min-height: var(--target); curso
 .hint:empty, .summary-hint:empty { display: none; }
 .name-field { display: flex; align-items: stretch; min-width: 0; width: 100%; }
 #outputName { flex: 1; border-radius: var(--radius) 0 0 var(--radius); position: relative; }
-#outputExtension { display: flex; align-items: center; justify-content: center; min-width: 59px; padding: 0 13px; background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; font-size: 14px; font-weight: 500; }
+#outputExtension { display: flex; align-items: center; justify-content: center; min-width: 59px; padding: 0 13px; background: var(--surface); color: var(--muted); border: 1px solid var(--control-line); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; font-size: 14px; font-weight: 500; }
 .name-field:has(input:focus-visible) { outline: var(--focus); outline-offset: 2px; border-radius: var(--radius); }
 #outputName:focus-visible { outline: none; }
 #splitEvery { max-width: 120px; }
@@ -579,7 +583,7 @@ input[type='range'] { flex: 1; min-width: 70px; min-height: var(--target); curso
 .skip-row { margin-block: -9px -3px; }
 .run { min-width: 0; margin-top: auto; display: flex; flex-direction: column; gap: var(--s3); }
 #combineButton { width: 100%; min-height: 50px; gap: 11px; font-weight: 650; font-size: 16px; }
-#combineButton:disabled { opacity: 1; background: var(--disabled-bg); color: var(--disabled-text); box-shadow: none; }
+#combineButton:disabled, #combineButton[aria-disabled='true'] { opacity: 1; background: var(--disabled-bg); color: var(--disabled-text); box-shadow: none; }
 #combineButton::after { width: 18px; height: 18px; }
 
 /* Success, progress and problems have different icons as well as colors. */
@@ -615,8 +619,8 @@ input[type='range'] { flex: 1; min-width: 70px; min-height: var(--target); curso
   color: var(--error);
   border-color: var(--error-line);
 }
-.run:has(#combineButton:disabled) #status:not(.error):not(:empty), #scanStatus:not(.error):not(:empty) { color: var(--accent-text); background: var(--accent-soft); border-color: var(--accent-line); }
-.run:has(#combineButton:disabled) #status:not(.error)::before, #scanStatus:not(.error)::before { mask: none; background: none; border: 2px solid var(--accent-line); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
+.run:has(#combineButton[aria-busy='true']) #status:not(.error):not(:empty), #scanStatus:not(.error):not(:empty) { color: var(--accent-text); background: var(--accent-soft); border-color: var(--accent-line); }
+.run:has(#combineButton[aria-busy='true']) #status:not(.error)::before, #scanStatus:not(.error)::before { mask: none; background: none; border: 2px solid var(--accent-line); border-top-color: currentColor; border-radius: 50%; animation: spin .8s linear infinite; }
 
 /* The undo toast floats independently, or above the phone action bar. */
 .undo-bar { display: flex; align-items: center; gap: var(--s3); position: fixed; z-index: 10; left: 50%; bottom: calc(var(--s6) + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 32px); width: max-content; pointer-events: none; }
@@ -967,12 +971,10 @@ dialog .buttons button { min-width: 84px; }
   footer a { display: inline-flex; align-items: center; min-height: var(--target); margin-block: -10px; }
 }
 
-/* On phones, keep the main action in reach until the result opens. */
+/* The space below the page follows the actual size of the phone action bar. */
 @media (max-width: 560px) and (min-height: 511px) {
-  html:has(#fileList .draggable):has(#resultPanel[hidden]) { scroll-padding-bottom: calc(105px + env(safe-area-inset-bottom)); }
-  html:has(#fileList .draggable):has(#resultPanel[hidden]):has(#status:not(:empty)) { scroll-padding-bottom: calc(105px + 22dvh + env(safe-area-inset-bottom)); }
-  body:has(#fileList .draggable):has(#resultPanel[hidden]) { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  body:has(#fileList .draggable):has(#resultPanel[hidden]):has(#status:not(:empty)) { padding-bottom: calc(94px + 22dvh + env(safe-area-inset-bottom)); }
+  html:has(#fileList .draggable):has(#resultPanel[hidden]) { scroll-padding-bottom: calc(var(--run-height) + 20px); }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) { padding-bottom: calc(var(--run-height) + 12px); }
   body:has(#fileList .draggable):has(#resultPanel[hidden]) .run {
     position: fixed;
     z-index: 5;
@@ -986,7 +988,8 @@ dialog .buttons button { min-width: 84px; }
     box-shadow: var(--dock-shadow);
     gap: 10px;
   }
-  body:has(#fileList .draggable):has(#resultPanel[hidden]) .run #status:not(:empty) { order: -1; max-height: 22dvh; overflow: auto; padding: 10px 12px; font-size: 13.5px; }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) .run .run-info { max-height: 32dvh; overflow: auto; overscroll-behavior: contain; padding: 3px; }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) .run #status:not(:empty) { padding: 10px 12px; font-size: var(--instruction); }
   body:has(#fileList .draggable):has(#resultPanel[hidden]) .undo-bar { position: absolute; bottom: calc(100% + 12px); }
   body:has(#fileList .draggable):has(#resultPanel[hidden]) .settings-panel { padding-bottom: 12px; }
   body:not(:has(#fileList .draggable)):has(#resultPanel[hidden]) #status.error:not(:empty) { position: fixed; z-index: 5; bottom: calc(12px + env(safe-area-inset-bottom)); left: max(var(--gutter), env(safe-area-inset-left)); right: max(var(--gutter), env(safe-area-inset-right)); max-height: 25dvh; overflow: auto; box-shadow: var(--lift); }
@@ -1094,6 +1097,129 @@ dialog .buttons button { min-width: 84px; }
   .editor-pages { min-height: 132px; }
   #scanStage, #scanEditor[data-step='look'] #scanStage { height: 42dvh; }
   #sigCanvas { height: 136px; }
+}
+
+/* The tool summary is the phone version of the same five cards, not a second picker. */
+.tool-summary { display: none; }
+.sign-tip { margin: 0 0 var(--s3); font-size: var(--instruction); }
+.files-panel:not(:has(.draggable)) .panel-heading { margin-bottom: var(--s3); }
+.draggable:only-child .handle { display: none; }
+.draggable:only-child { cursor: default; }
+
+/* Keep examples and actual errors beside their own page box, even without a mouse. */
+.page-range { flex-wrap: wrap; white-space: normal; }
+.page-range > .note { overflow-wrap: anywhere; }
+.page-range > .note:first-child { max-width: 100%; }
+.range-help, .field-error { display: block; flex: 1 0 100%; min-width: 0; line-height: 1.45; font-size: var(--instruction); overflow-wrap: anywhere; }
+.range-help { color: var(--muted); font-weight: 400; }
+.range-help:not(.wrong) { display: none; }
+.page-range:focus-within .range-help { display: block; }
+.page-range:focus-within .range-example { display: none; }
+.field-error, .range-help.wrong, .excluded-edits { color: var(--error); }
+.field-error:empty { display: none; }
+.name-field:has(#outputExtension[hidden]) #outputName { border-radius: var(--radius); }
+.draggable .row-actions button.remove-problem { width: auto; min-width: var(--target); height: auto; min-height: var(--target); padding: 8px 12px; color: var(--error); background: var(--error-bg); border: 1px solid var(--error-line); font-size: var(--instruction); }
+.row-actions button.remove-problem::before, .row-actions button.remove-problem::after { display: none; }
+.draggable[data-state='unreadable'] .row-actions button.remove-problem { background: var(--card); }
+#fileList .draggable:has(.remove-problem) .row-actions button:nth-child(3):disabled { display: none; }
+
+/* The warning and the skip-preview choice belong to the action, not the advanced panel. */
+.run-info { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.run-info > * { flex-shrink: 0; }
+.run .skip-row { margin: 0; }
+.run .skip-row .checkbox { font-size: var(--instruction); }
+#protectionNote { padding: var(--s3); border-radius: var(--radius); background: var(--accent-soft); border: 1px solid var(--accent-line); font-size: var(--instruction); color: var(--secondary); overflow-wrap: anywhere; }
+#protectionText { display: block; }
+#openLock { padding-inline: 0; margin-bottom: -6px; }
+#fixProblem { align-self: flex-start; color: var(--error); border-color: var(--error-line); }
+#resetOutputSettings { margin: 0 0 var(--s2); padding-inline: 0; color: var(--accent-text); }
+#jobHint { color: var(--accent-text); }
+#compressSelect:has(option[value='strong']:checked) + .hint { color: var(--error); }
+.settings-panel .hint, .summary-hint, .scan-hint, .extra, .size, .edits-note, .sig-row .hint, dialog .hint, .flatten, #pageViewSummary { font-size: var(--instruction); }
+.settings-panel :is(label, button), .range-help, .tile-words, .panel-title, .editor-tools button, .scan-looks label { overflow-wrap: anywhere; }
+.settings-panel :is(.setting, .split-extra, .run-info), .extra, .pdf-tools { max-width: 100%; }
+.settings-panel .setting > .hint, .split-extra, .split-extra .field-error { min-width: 0; }
+#outputExtension { flex: none; }
+
+/* Keep the cancel action visible while the next tap is waiting to place an item. */
+.placement-help { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.placement-help #editorHint { flex: 1 1 205px; min-width: 0; }
+#editor.placing .placement-help { margin-top: var(--s2); padding: 6px 10px; border-radius: var(--radius); background: var(--accent-soft); }
+#editor.placing #editorHint { margin-top: 0; font-weight: 550; }
+#cancelPlacement { color: var(--accent-text); border-color: var(--accent-line); }
+.editor-exclusion { position: sticky; left: 0; flex: none; width: 100%; padding: 8px 12px; margin-bottom: -6px; border-radius: var(--radius-sm); background: var(--error-bg); color: var(--error); border: 1px solid var(--error-line); font-size: var(--instruction); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.edit-page.left-out { outline: 2px dashed var(--error); outline-offset: 2px; }
+.edit-page.left-out > img { opacity: .68; }
+.edit-page-number { font-size: 13px; padding: 1px 5px; color: var(--paper-ink); background: var(--paper); border-radius: 4px; }
+#editor .form-field { border-color: #7955ba; }
+#sigCanvas, .sig-style, .scan-looks label { border-color: var(--control-line); }
+
+/* Small file columns need room for the complete Remove label and range explanation. */
+@container files (max-width: 510px) {
+  .pdf-tools button.small { font-size: var(--instruction); flex: 1 1 110px; min-width: 0; }
+  .pdf-tools { flex-wrap: wrap; }
+  .page-range { white-space: normal; }
+}
+@container files (max-width: 430px) {
+  .draggable:has(.remove-problem) .row-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .draggable .row-actions button.remove-problem { grid-column: 1 / -1; width: 100%; padding-inline: 3px; margin: 0; }
+  .page-range { font-size: var(--instruction); }
+  .page-range > .note:first-child { flex-shrink: 1; }
+  .page-range input.pages { flex: 1 1 62px; min-width: 58px; }
+  .page-range .range-help { flex-basis: 100%; }
+  .draggable:has(.range-help.wrong) .extra:has(.pages), .draggable:has(.pages:focus) .extra:has(.pages) { display: flex; grid-column: 1 / -1; grid-row: 3; flex-direction: column; align-items: stretch; }
+  .draggable:has(.range-help.wrong) .page-range, .draggable:has(.pages:focus) .page-range { flex: none; width: 100%; }
+  .draggable:has(.range-help.wrong) .pdf-tools, .draggable:has(.pages:focus) .pdf-tools { margin-top: 0; }
+}
+
+/* Keep all five tools available while making the first useful phone action easier to reach. */
+@media (max-width: 560px) {
+  .header-inner, .panel-heading, .result .buttons { flex-wrap: wrap; }
+  .header-actions { min-width: 0; }
+  .header-actions .privacy { min-height: var(--target); font-size: 14px; }
+  .header-actions .help { margin-right: 0; flex: none; }
+  .panel-heading { row-gap: var(--s3); }
+  .scan-row { margin-block: 0; max-width: 100%; }
+  #scanButton { white-space: normal; font-size: var(--instruction); }
+  .tiles { gap: 6px; }
+  .tile, .tile:nth-child(n+4), .tile:last-child { padding-block: 7px; min-height: 52px; gap: 10px; }
+  .tile-icon { width: 34px; height: 34px; }
+  .tile-title { font-size: max(15px, .9375rem); }
+  .tile-text { font-size: var(--instruction); }
+  /* Descriptions remain available to screen readers through aria-describedby. */
+  .tile:not([aria-checked='true']):not([data-value='pdf']) .tile-text { display: none; }
+  .tasks:has(.tool-summary) { margin-bottom: var(--s3); }
+  main:has(#fileList .draggable) { padding-top: var(--s3); }
+  main:has(#fileList .draggable) #tasksHeading { display: none; }
+  main:has(#fileList .draggable) .tool-summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: 6px 8px 6px 15px; border-radius: var(--radius-row); border: 1px solid var(--accent-line); background: var(--accent-soft); color: var(--accent-text); }
+  #currentTool { min-width: 0; overflow-wrap: anywhere; font-size: max(15px, .9375rem); }
+  #changeTool { flex: none; color: var(--accent-text); }
+  main:has(#fileList .draggable) .tasks:not(.choosing-tool) .tiles { display: none; }
+  .tasks.choosing-tool .tiles { margin-top: var(--s2); }
+  .tasks.choosing-tool .tile .tile-text { display: block; }
+  .files-panel:not(:has(.draggable)) .dropzone { min-height: 0; flex: none; padding-block: var(--s3); }
+  .drop-illustration { width: 102px; height: 52px; margin: 0 0 3px; }
+  .drop-title { font-size: 17px; }
+  .formats { order: 2; font-size: var(--instruction); margin-top: var(--s2); }
+  .pick-files { order: 1; margin-top: var(--s2); min-width: min(161px, 100%); max-width: 100%; }
+  .sign-tip { margin-bottom: var(--s2); text-align: left; }
+  .scan-hint .link { max-width: 100%; }
+  .files-panel:has(.draggable) .dropzone { min-height: 64px; padding: 9px; }
+  .list-tools .plain, .result-details, .scan-looks label, .sig-row, .page-name { font-size: var(--instruction); }
+  .editor-tools, .editor-tools:has(#changeSignature:not([hidden])) { display: flex; flex-wrap: wrap; }
+  .editor-tools button, .editor-tools:has(#changeSignature:not([hidden])) button { flex: 1 1 auto; font-size: var(--instruction); min-width: var(--target); padding-inline: 7px; }
+  .editor-top, .editor-bottom { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .editor-top { max-height: 48dvh; overflow: auto; }
+  .editor-bottom { max-height: 38dvh; overflow: auto; }
+  .editor-top .dialog-heading { flex-wrap: wrap; }
+  .placement-help #editorHint { flex-basis: 155px; }
+  .scan-looks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #scanLookTools .buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result .buttons button { min-width: var(--target); }
+  .run .skip-row label { min-height: var(--target); }
+  .run-info { gap: var(--s1); }
+  .run-info #fixProblem { margin-top: var(--s1); }
+  .run-info #jobHint { font-size: var(--instruction); }
 }
 
 /* Short movements give feedback. Nothing depends on the animation finishing. */

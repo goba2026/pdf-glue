@@ -33,7 +33,7 @@ function updatePdfOptions() {
   compressHint.textContent = {
     off: "",
     gentle: "Shrinks big photos inside the PDF. Text stays selectable.",
-    strong: "Biggest saving, but every page becomes a picture: text can't be selected, searched or copied afterwards.",
+    strong: "Every page becomes a picture. Text will no longer be searchable or selectable, and form fields will no longer be fillable. Choose Gentle to keep them.",
   }[compressSelect.value];
   watermarkHint.textContent = unusableWatermarkCharacters(watermarkBox.value)
     ? "Some characters (like emoji) can't be used in a watermark and will be left out."
@@ -44,7 +44,7 @@ function updatePdfOptions() {
   // (Bookmarks are left out: they're on unless you untick them, and they don't change how pages look.)
   const on = [];
   if (compressSelect.value === "gentle") on.push("smaller");
-  if (compressSelect.value === "strong") on.push("much smaller");
+  if (compressSelect.value === "strong") on.push("Strong: pages become pictures");
   if (samePageSizeSelect.value !== "keep") on.push(samePageSizeSelect.value === "a4" ? "A4 pages" : "Letter pages");
   if (pageNumbersSelect.value !== "off") on.push("page numbers");
   if (watermarkBox.value.trim() !== "") on.push("watermark");
@@ -57,6 +57,32 @@ for (const control of [compressSelect, samePageSizeSelect, pageNumbersSelect, pa
 watermarkBox.addEventListener("input", updatePdfOptions);
 lockCheckbox.addEventListener("change", () => {
   if (lockCheckbox.checked) lockPasswordBox.focus();
+});
+
+// Opening a protected source does not lock the copy we make from it.
+const protectionNote = document.getElementById("protectionNote");
+const protectionText = document.getElementById("protectionText");
+const openLock = document.getElementById("openLock");
+function updateProtectionNote() {
+  const unlocked = selectedFiles.some((file) => {
+    const info = fileInfo.get(file);
+    return info.kind === "pdf" && info.state === "ok" && Boolean(info.password);
+  });
+  const pdf = outputFormat.value === "pdf" || outputFormat.value === "split";
+  protectionNote.hidden = !unlocked || (pdf && lockCheckbox.checked && lockPasswordBox.value !== "");
+  openLock.hidden = !pdf;
+  protectionText.textContent = protectionNote.hidden ? "" : !pdf
+    ? "Your PDF password won’t protect the pictures. Share them only with people you trust."
+    : outputFormat.value === "split"
+      ? "The new PDFs will not need a password. You can lock them in More options."
+      : "The new PDF will not need a password. You can lock it in More options.";
+}
+openLock.addEventListener("click", () => {
+  if (jobRunning) return;
+  pdfOptions.open = true;
+  const field = lockCheckbox.checked ? lockPasswordBox : lockCheckbox;
+  field.focus({ preventScroll: true });
+  field.scrollIntoView({ block: "center" });
 });
 
 // The Show / Hide button next to the password

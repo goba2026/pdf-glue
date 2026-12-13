@@ -341,13 +341,12 @@ if (!window.__extraLoaded_phoneScan) {
   });
 
   test("phone scan: several photos are scanned in a row, named in order, and combine into one PDF", async (h) => {
-    h.output("jpg"); // the first scan into an empty list switches to "Combine into one PDF"
     const one = await paperPhoto("a.jpg");
     const two = await paperPhoto("b.jpg", { tilt: [-10, 12, -5] });
     await choosePhotos(h, one.file, two.file); // chosen together, they're scanned one after the other
     await finish(h, "document");
     h.equal(outputFormat.value, "pdf", "the output after the first scan");
-    h.ok(status.textContent.includes("Combine into one PDF"), "the message suggests combining: " + status.textContent);
+    h.ok(status.textContent.includes(combineButton.textContent), "the message names the main button: " + status.textContent);
     await waitFor(h, () => scanEditor.dataset.step === "corners", "the second photo");
     h.equal(scanTitle.textContent, "Scan 2", "second window title");
     h.ok(scanAnotherButton.hidden === false, "Add another page is there");

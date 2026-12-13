@@ -133,12 +133,12 @@ if (!window.__extraLoaded_pdfOptions) {
     }
     h.output("pdf");
     choose(compressSelect, "strong");
-    h.ok(compressHint.textContent.includes("can't be selected"), "Strong says text can't be selected, got: " + compressHint.textContent);
+    h.ok(compressHint.textContent.includes("no longer be searchable or selectable"), "Strong says text can't be selected, got: " + compressHint.textContent);
     choose(pageNumbersSelect, "right");
     h.ok(!pageNumberStyleSelect.hidden, "the number style shows once numbers are on");
     choose(lockCheckbox, true);
     h.ok(!lockRow.hidden, "the password box shows once Lock is ticked");
-    h.ok(pdfOptionsSummary.textContent.includes("much smaller") && pdfOptionsSummary.textContent.includes("password"),
+    h.ok(pdfOptionsSummary.textContent.includes("pages become pictures") && pdfOptionsSummary.textContent.includes("password"),
       "the folded summary lists what's on, got: " + pdfOptionsSummary.textContent);
     choose(lockPasswordBox, "abc");
     lockShowButton.click();

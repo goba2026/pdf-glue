@@ -3,6 +3,11 @@
 
 // Add files to our list (skipping anything that isn't a PDF or a picture we can read)
 function addFiles(newFiles) {
+  // Drops, pastes and files opened from another app can bypass disabled controls.
+  if (jobRunning) {
+    jobHint.textContent = "Please wait for this result, then add your files again.";
+    return;
+  }
   const skipped = [];
   for (const file of newFiles) {
     const kind = fileKind(file);
@@ -15,12 +20,13 @@ function addFiles(newFiles) {
       kind, state: "checking", pages: null, width: null, height: null, thumb: null,
       password: "", typed: "", rotation: 0, pageRange: "", pageTurns: {},
     });
-    inspectFile(file);
+    // Keep the promise so an immediate click can wait for the real check.
+    fileInfo.get(file).check = inspectFile(file);
   }
   if (skipped.length > 0) {
     setStatus("Skipped " + skipped.join(", ") + ": only PDFs and pictures (JPG, PNG, WebP, GIF, BMP) can be added. " +
       "Save " + (skipped.length === 1 ? "it" : "them") + " as one of those first, then add again.", true);
-  } else {
+  } else if (!currentResult) {
     setStatus("");
   }
   showList();
@@ -51,7 +57,7 @@ function draggingFiles(event) {
 // to know when the drag has really left the page.
 let dragDepth = 0;
 document.addEventListener("dragenter", (event) => {
-  if (!draggingFiles(event)) return;
+  if (jobRunning || !draggingFiles(event)) return;
   dragDepth++;
   dropzone.classList.add("dragging");
 });

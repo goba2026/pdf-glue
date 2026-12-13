@@ -31,6 +31,8 @@ const fileList = document.getElementById("fileList");
 
 // Our own list of chosen files. The page's list is drawn from this.
 let selectedFiles = [];
+// A running job owns the list and settings until it finishes, even during a redraw.
+let jobRunning = false;
 
 // What we know about each file:
 //   kind        "pdf" or "image"

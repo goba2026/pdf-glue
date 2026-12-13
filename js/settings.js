@@ -26,6 +26,8 @@ function saveSettings() {
   for (const id of REMEMBERED_SETTINGS) {
     const control = document.getElementById(id);
     if (control) values[id] = settingValue(control);
+    // Strong changes what people can do with the PDF. Ask them to pick it each visit.
+    if (id === "compressSelect" && values[id] === "strong") values[id] = "off";
   }
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(values));
@@ -45,7 +47,7 @@ function restoreSettings() {
   }
   for (const id of REMEMBERED_SETTINGS) {
     const control = document.getElementById(id);
-    const value = values[id];
+    const value = id === "compressSelect" && values[id] === "strong" ? "off" : values[id];
     if (!control || value === undefined) continue;
     if (control.type === "checkbox") {
       control.checked = value === true;
@@ -57,6 +59,28 @@ function restoreSettings() {
     }
   }
 }
+
+// Reset the native controls to their HTML defaults, including private, unsaved fields.
+// Assigning values directly avoids saving the defaults back into storage.
+document.getElementById("resetOutputSettings").addEventListener("click", () => {
+  if (jobRunning) return;
+  for (const control of settingsControls) {
+    if (control.type === "checkbox") control.checked = control.defaultChecked;
+    else if (control.tagName === "SELECT") {
+      const initial = [...control.options].findIndex((option) => option.defaultSelected);
+      control.selectedIndex = initial < 0 ? 0 : initial;
+    } else control.value = control.defaultValue;
+  }
+  lockPasswordBox.type = "password";
+  lockShowButton.textContent = "Show";
+  lockShowButton.setAttribute("aria-pressed", "false");
+  automaticName = outputName.defaultValue;
+  nameWasTyped = false;
+  try { localStorage.removeItem(SETTINGS_KEY); } catch (error) { /* storage is optional */ }
+  const hadResult = Boolean(currentResult);
+  updateOutputOptions();
+  if (!hadResult && !jobPlan().problem) setStatus("Output settings reset. Check your choices, then create your result.");
+});
 
 // Save whenever one of them changes
 for (const id of REMEMBERED_SETTINGS) {

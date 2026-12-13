@@ -101,6 +101,10 @@
     <!-- The output select below supplies the titles and choices for these cards. -->
     <section class="tasks" id="tasks" hidden>
       <h2 id="tasksHeading">What do you want to do?<svg class="rays" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 19 9 7M12 23 23 12M17 29l12-3" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></h2>
+      <div class="tool-summary">
+        <strong id="currentTool"></strong>
+        <button id="changeTool" type="button" class="small secondary" aria-label="Change tool" aria-controls="taskTiles" aria-expanded="false">Change</button>
+      </div>
       <div class="tiles" id="taskTiles" role="radiogroup" aria-labelledby="tasksHeading"></div>
     </section>
 
@@ -120,6 +124,7 @@
         <span class="sr-only" id="scanHelp">Take or choose a photo of a paper page. It comes out straight and clean, like a scan.</span>
 
         <!-- The file-picker label is part of the drop area's single accessible button. -->
+        <p class="sign-tip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM13 20h8"/></svg><span>You can <strong>sign and fill in PDFs</strong> after adding them.</span></p>
         <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose files: PDFs or images" aria-describedby="formats">
           <svg class="drop-border" aria-hidden="true"><rect x="1" y="1" width="99.6%" height="99.3%" rx="15"/></svg>
           <svg class="drop-illustration" viewBox="0 0 210 114" width="202" height="108" aria-hidden="true">
@@ -163,8 +168,7 @@
         <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp" multiple hidden>
         <input type="file" id="scanInput" accept="image/*" capture="environment" multiple hidden>
         <input type="file" id="scanSavedInput" accept="image/*" multiple hidden>
-        <div class="scan-hint"><span class="touch-only">To scan an existing photo, <button id="scanSavedButton" type="button" class="link">choose a saved photo</button>.</span></div>
-        <p class="sign-tip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM13 20h8"/></svg><span>You can <strong>sign and fill in PDFs</strong> after adding them.</span></p>
+        <div class="scan-hint"><span class="touch-only">To scan an existing photo, <button id="scanSavedButton" type="button" class="link">choose a saved photo</button></span></div>
         <div class="list-tools buttons">
           <span class="reorder-hint desktop-only">Drag to reorder</span>
           <button id="sortButton" class="secondary plain"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h8M4 18h5M18 5v14m-4-4 4 4 4-4"/></svg>Sort A–Z</button>
@@ -172,6 +176,7 @@
         </div>
         <span class="sr-only" id="pageRangeHelp">Leave empty to use all pages, or enter page numbers and ranges, for example 1-3, 5, 8-. A final dash means through the last page.</span>
         <ul id="fileList" aria-label="Selected files"></ul>
+        <span id="listNews" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
       </section>
 
       <!-- These native inputs are also the source of truth for remembered settings. -->
@@ -180,7 +185,7 @@
         <p class="setting" id="outputFormatRow">
           <label for="outputFormat">Output:</label>
           <select id="outputFormat">
-            <option value="pdf" data-icon="combine" data-title="Combine into one PDF" data-description="Merge files in the order you choose.">One PDF (glue everything together)</option>
+            <option value="pdf" data-icon="combine" data-title="Make one PDF" data-description="Combine files, or sign and fill in a PDF.">One PDF (glue everything together)</option>
             <option value="split" data-icon="split" data-title="Split into separate PDFs" data-description="Save each page or image as its own PDF.">Separate PDFs (one per page or image, in a .zip)</option>
             <option value="png" data-icon="png" data-title="Make PNG pictures" data-description="Turn each page into a crisp PNG image.">PNG images (one per picture or PDF page)</option>
             <option value="jpg" data-icon="jpg" data-title="Make JPG pictures" data-description="Smaller images for photos and email.">JPG images (one per picture or PDF page)</option>
@@ -204,8 +209,9 @@
             <input type="number" id="splitEvery" min="1" step="1" value="2" inputmode="numeric">
           </span>
           <span id="splitRangesRow" class="split-extra" hidden>
-            <label for="splitRanges">Ranges</label>
-            <input type="text" id="splitRanges" placeholder="1-3, 4-10, 11-" autocomplete="off" aria-describedby="splitHint">
+            <label for="splitRanges">How to divide them</label>
+            <input type="text" id="splitRanges" placeholder="1-3, 4-10, 11-" autocomplete="off" aria-describedby="splitHint splitError">
+            <span id="splitError" class="field-error" role="status"></span>
           </span>
           <span class="hint" id="splitHint"></span>
         </p>
@@ -229,12 +235,13 @@
             <span class="hint" id="compressHint"></span>
           </p>
           <p class="setting">
-            <label for="samePageSizeSelect">Page sizes</label>
-            <select id="samePageSizeSelect">
+            <label for="samePageSizeSelect">Resize all PDF pages</label>
+            <select id="samePageSizeSelect" aria-describedby="resizeHint">
               <option value="keep">Keep each page's size</option>
               <option value="letter">Make every page US Letter</option>
               <option value="a4">Make every page A4</option>
             </select>
+            <span class="hint" id="resizeHint">Choose a size for every page in the finished PDF, including pictures.</span>
           </p>
           <p class="setting">
             <label for="pageNumbersSelect">Page numbers</label>
@@ -255,7 +262,7 @@
           </p>
           <p class="setting" id="bookmarksRow">
             <label class="check"><input type="checkbox" id="bookmarksCheckbox" checked> Add a bookmark for each file</label>
-            <span class="hint">They show in the PDF reader's sidebar, so you can jump to where each file starts.</span>
+            <span class="hint">Original filenames without extensions become visible bookmark names in the PDF sidebar. Untick this to keep those names out.</span>
           </p>
           <p class="setting"><label class="check"><input type="checkbox" id="lockCheckbox"> Lock with a password</label></p>
           <p class="setting" id="lockRow" hidden>
@@ -264,6 +271,7 @@
             <button type="button" class="small" id="lockShowButton" aria-pressed="false">Show</button>
             <span class="hint" id="lockHelp">Anyone opening the PDF will need it. It's never stored, so keep it somewhere safe: a forgotten password can't be recovered.</span>
           </p>
+          <button id="resetOutputSettings" type="button" class="small plain">Reset output settings</button>
         </details>
         <p class="setting" id="longFormatRow" hidden>
           <label for="longFormatSelect">Picture type</label>
@@ -285,11 +293,19 @@
           <span id="qualityValue">92%</span>
           <span class="hint">Higher looks better but makes bigger files.</span>
         </p>
-        <p class="setting skip-row"><label class="checkbox"><input type="checkbox" id="skipPreview"> Download straight away (skip preview)</label></p>
-        <!-- The toast can sit above this whole bar, even when there's a long error. -->
+        <!-- Keep the download choice, warnings and next step together on phones too. -->
         <div class="run">
-          <div class="buttons"><button id="combineButton" disabled>Combine into one PDF</button></div>
-          <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+          <div class="run-info">
+            <div id="protectionNote" hidden>
+              <span id="protectionText"></span>
+              <button type="button" id="openLock" class="small link">Open password options</button>
+            </div>
+            <p class="setting skip-row"><label class="checkbox"><input type="checkbox" id="skipPreview"> Download straight away (skip preview)</label></p>
+            <p class="hint" id="jobHint" role="status"></p>
+            <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+            <button type="button" class="small secondary" id="fixProblem" hidden>Show file</button>
+          </div>
+          <div class="buttons"><button id="combineButton" disabled aria-describedby="jobHint status protectionText">Combine into one PDF</button></div>
           <div id="undoBar" class="undo-bar"><span id="undoMessage" role="status" aria-live="polite"></span><button id="undoButton" type="button" hidden>Undo</button></div>
         </div>
       </section>
@@ -425,11 +441,14 @@
         <label for="itemText">Text:</label>
         <input type="text" id="itemText" maxlength="200" autocomplete="off">
       </p>
-      <p id="editorHint" class="hint" role="status" aria-live="polite"></p>
+      <div class="placement-help">
+        <p id="editorHint" class="hint" role="status" aria-live="polite"></p>
+        <button type="button" id="cancelPlacement" class="small secondary" hidden>Cancel placement</button>
+      </div>
     </div>
     <div id="editorPages" class="editor-pages" role="region" aria-label="PDF pages" tabindex="0"></div>
     <div class="editor-bottom">
-      <label class="flatten" id="flattenRow" hidden><input type="checkbox" id="flattenBox"> Make the form answers permanent (they can't be changed later)</label>
+      <label class="flatten" id="flattenRow" hidden><input type="checkbox" id="flattenBox"> Make form answers permanent in the new copy (they can’t be changed later)</label>
       <p id="editorMessage" role="status" aria-live="polite"></p>
       <div class="buttons">
         <button id="editorClear" class="secondary">Start over</button>

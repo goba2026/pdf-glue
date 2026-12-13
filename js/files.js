@@ -48,11 +48,12 @@ async function inspectFile(file) {
 
 // Called when you click Unlock (or press Enter) in a locked row
 function unlockFile(file) {
+  if (jobRunning) return;
   const info = fileInfo.get(file);
   info.password = info.typed;
   info.state = "checking";
+  info.check = inspectFile(file);
   showList();
-  inspectFile(file);
 }
 
 // ---------- Page ranges ("1-3, 5") ----------

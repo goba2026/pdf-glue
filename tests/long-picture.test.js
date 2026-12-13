@@ -143,10 +143,11 @@ if (!window.__extraLoaded_longPicture) {
     h.output("long");
     const refused = await h.run();
     h.ok(refused.isError, "should be an error");
-    h.ok(refused.message.includes("locked.pdf is password-protected"), "should explain the lock, got: " + refused.message);
-    h.ok(refused.message.includes('"7"'), "should explain the bad range, got: " + refused.message);
+    h.ok(refused.message.includes("locked.pdf is password-protected"), "should explain the lock first, got: " + refused.message);
     h.equal(refused.downloads.length, 0, "nothing should download");
     await h.unlock(0, "hunter2");
+    const stillRefused = await h.run();
+    h.ok(stillRefused.isError && stillRefused.message.includes('"7"'), "then the bad range, got: " + stillRefused.message);
     h.type(h.pagesBox(1), "2");
     h.ok((await h.runOk()).blob.size > 0, "should work after fixing both");
   });

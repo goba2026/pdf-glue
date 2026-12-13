@@ -832,6 +832,10 @@ for (const input of [scanInput, scanSavedInput]) {
 
 // Scan these photos one after another
 function scanPhotos(photos) {
+  if (jobRunning) {
+    jobHint.textContent = "Please wait for this result, then add your files again.";
+    return;
+  }
   scan.queue.push(...photos);
   // If the window is already open (or busy finishing a page), they wait their turn
   if (!scan.busy && !scanEditor.open) startNextPhoto();
@@ -872,7 +876,7 @@ async function startNextPhoto() {
   scan.corners = (scan.found || insetCorners()).map((corner) => corner.slice());
   scanHint.textContent = scan.found
     ? "We found the page. Drag the purple dots if its corners aren't quite right."
-    : "We couldn't find the page's edges. Drag the 4 purple dots onto the corners of the page.";
+    : "We couldn't find the page's edges. Drag the 4 purple dots onto the corners of the page. For best results, put the paper on a darker surface and include all four corners.";
   showScanStep("corners");
   scanNextButton.focus();
 }
@@ -1036,7 +1040,8 @@ scanNextButton.addEventListener("click", () => {
 });
 
 scanBackButton.addEventListener("click", () => {
-  scanHint.textContent = "Drag the purple dots onto the corners of the page.";
+  scanHint.textContent = "Drag the purple dots onto the corners of the page." +
+    (scan.found ? "" : " For best results, put the paper on a darker surface and include all four corners.");
   setScanStatus("");
   showScanStep("corners");
   scanNextButton.focus();
@@ -1110,20 +1115,12 @@ async function finishPage(anotherAfter) {
   setScanButtonsDisabled(false);
   if (session !== scan.session) return; // closed meanwhile: don't add anything
 
-  const listWasEmpty = selectedFiles.length === 0;
+  // Scanning adds an image to the current task. Never replace the chosen format.
+  const hadResult = Boolean(currentResult);
   addFiles([file]);
-  if (listWasEmpty && outputFormat.value !== "pdf") {
-    // Your first scan: most people want their scans as one PDF, so pick that
-    outputFormat.value = "pdf";
-    outputFormat.dispatchEvent(new Event("change"));
-  }
-  if (anotherAfter) {
-    setStatus("Added " + file.name + ". Take a photo of the next page.");
-  } else if (listWasEmpty) {
-    setStatus("Added " + file.name + ". Scan more pages, or press “Combine into one PDF” to make your PDF.");
-  } else {
-    setStatus("Added " + file.name + " to the end of the list.");
-  }
+  const next = anotherAfter ? "Take a photo of the next page."
+    : "Scan more pages, or press “" + combineButton.textContent + "” to create your result.";
+  if (!jobPlan().problem) setStatus("Added " + file.name + ". " + next + (hadResult ? " " + STALE_RESULT_MESSAGE : ""));
   scan.photo = null;
   startNextPhoto(); // the next waiting photo, or close the window
 }

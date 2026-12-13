@@ -18,6 +18,35 @@ const PREVIEW_THUMBS = 20;  // ...and draws small pictures of this many PDFs ins
 
 // What the panel is showing: { blob, name, kind ("pdf", "picture" or "zip"), files (inside a zip) }
 let currentResult = null;
+const STALE_RESULT_MESSAGE = "Your files or settings changed. Create the result again.";
+
+// Remember only what made the output. A thumbnail or an open help panel isn't a change.
+// File and edit objects are compared by identity; large pictures are never copied here.
+function resultInputs() {
+  return selectedFiles.map((file) => {
+    const info = fileInfo.get(file);
+    let pages = info.pageRange;
+    if (info.kind === "pdf" && info.pages) {
+      try { pages = parsePageRange(pages, info.pages).join(","); } catch (error) { /* still typing */ }
+    }
+    return { file, edits: info.edits, rotation: info.rotation, pages, turns: JSON.stringify(info.pageTurns || {}) };
+  });
+}
+
+function checkCurrentResult() {
+  if (!currentResult) return false;
+  const before = currentResult.inputs;
+  const now = resultInputs();
+  const changed = before.length !== now.length || now.some((entry, index) => {
+    const old = before[index];
+    return entry.file !== old.file || entry.edits !== old.edits || entry.rotation !== old.rotation ||
+      entry.pages !== old.pages || entry.turns !== old.turns;
+  }) || settingsControls.some((control, index) => settingValue(control) !== currentResult.settings[index]);
+  if (!changed) return false;
+  closeResult({ quietly: true });
+  setStatus(STALE_RESULT_MESSAGE);
+  return true;
+}
 // Temporary addresses for blobs (so <img> can show them). Freed when the panel closes.
 let previewUrls = [];
 // Goes up by one each time the panel changes, so a slow preview that's still drawing knows to stop
@@ -62,7 +91,7 @@ function previewUrl(blob) {
 function showResult(blob, fileName, files) {
   closeResult({ quietly: true }); // clear away the last one first
   const kind = resultKind(blob, fileName);
-  currentResult = { blob, name: fileName, kind, files };
+  currentResult = { blob, name: fileName, kind, files, inputs: resultInputs(), settings: settingsControls.map(settingValue) };
   resultName.textContent = fileName;
   resultDetails.textContent = friendlySize(blob.size) + (files ? " · " + files.length + " files inside" : "");
   // Print works for PDFs and pictures (and a .zip that only has pictures in it)
@@ -74,7 +103,7 @@ function showResult(blob, fileName, files) {
   else if (kind === "pdf") showPdfPreview(blob, run);
   else showZipPreview(files, run);
 
-  resultPanel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  resultPanel.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   resultDownload.focus({ preventScroll: true });
 }
 
@@ -223,6 +252,7 @@ resultClose.addEventListener("click", () => closeResult());
 
 resultPrint.addEventListener("click", async () => {
   if (!currentResult) return;
+  const printing = currentResult;
   resultPrint.disabled = true;
   try {
     if (currentResult.kind === "pdf" && browserPrintsPdfsItself()) {
@@ -234,7 +264,7 @@ resultPrint.addEventListener("click", async () => {
       await printPictures(pictures);
     }
   } catch (error) {
-    setStatus("Printing didn't work this time. Download the file and print it from there instead.", true);
+    if (currentResult === printing) setStatus("Printing didn't work this time. Download the file and print it from there instead.", true);
   } finally {
     resultPrint.disabled = false;
   }
@@ -265,6 +295,7 @@ function printPdfInFrame(blob) {
   frame.addEventListener("load", () => {
     // Give the PDF viewer a moment to start, then print
     setTimeout(() => {
+      if (printFrame !== frame || currentResult?.blob !== blob) return;
       try {
         askBrowserToPrint(frame.contentWindow);
       } catch (error) {
@@ -279,12 +310,14 @@ function printPdfInFrame(blob) {
 
 // Draw every page of the PDF as a picture, then print those pictures
 async function printPdfAsPictures(blob) {
+  const run = previewRun;
   const pdfjs = await loadPdfJs();
   const loading = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), BinaryDataFactory: HelperFiles, useWorkerFetch: false, verbosity: 0 });
   const pictures = [];
   try {
     const pdf = await loading.promise;
     for (let number = 1; number <= pdf.numPages; number++) {
+      if (run !== previewRun) return;
       setStatus("Getting page " + number + " of " + pdf.numPages + " ready to print...");
       const page = await pdf.getPage(number);
       // 150 dots per inch: sharp on paper, but not so big that phones run out of memory
@@ -298,6 +331,7 @@ async function printPdfAsPictures(blob) {
   } finally {
     loading.destroy();
   }
+  if (run !== previewRun) return;
   setStatus("Done! Your print window should open.");
   await printPictures(pictures);
 }
@@ -305,6 +339,7 @@ async function printPdfAsPictures(blob) {
 // Put pictures in the print area (each on its own sheet of paper) and print the page.
 // While printing, the page itself is hidden (see "printing-result" in css/style.css).
 async function printPictures(blobs) {
+  const run = previewRun;
   clearPrintArea();
   for (const blob of blobs) {
     const picture = document.createElement("img");
@@ -312,6 +347,7 @@ async function printPictures(blobs) {
     picture.alt = "";
     printArea.append(picture);
     await picture.decode().catch(() => {});
+    if (run !== previewRun) return; // the preview was closed or changed while loading
     // Very tall pictures (like "one long picture") flow over several sheets instead of being squashed onto one
     if (picture.naturalHeight > picture.naturalWidth * 2) picture.classList.add("tall");
   }
