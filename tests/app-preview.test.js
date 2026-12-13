@@ -101,7 +101,7 @@ if (!window.__extraLoaded_appPreview) {
 
       // Open the app again with no internet, and convert a PDF page to a JPG
       const app = await openAppInFrame(location.pathname + "?offline-visit");
-      h.equal(app.document.title, "PDF Glue", "the app opened");
+      h.ok(app.document.title.startsWith("PDF Glue"), "the app opened, got: " + app.document.title);
       const saved = [];
       app.download = (blob, name) => saved.push({ blob, name }); // catch the download
       app.skipPreview.checked = true;
@@ -171,7 +171,7 @@ if (!window.__extraLoaded_appPreview) {
     // What Android does when you share: send the files to share-target. sw.js keeps them and sends
     // the browser on to the app.
     const answer = await fetch("share-target", { method: "POST", body: form });
-    h.ok((await answer.text()).includes("<title>PDF Glue</title>"), "the app page comes back (from the offline copy)");
+    h.ok((await answer.text()).includes("<title>PDF Glue"), "the app page comes back (from the offline copy)");
     h.equal((await (await caches.open("pdf-glue-shared")).keys()).length, 2, "files kept for the page");
 
     history.replaceState(null, "", location.pathname + "?shared=2"); // like arriving at that address

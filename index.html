@@ -2,256 +2,302 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PDF Glue</title>
-  <meta name="description" content="Combine PDFs and images into one PDF, split PDFs, or convert pictures (JPG, PNG, WebP, GIF, BMP). Everything happens in your browser. Nothing is uploaded.">
-  <meta name="theme-color" content="#2563eb">
-  <!-- The app icon (two pages stuck together with a drop of glue). It's the same picture as the
-       logo next to the title below; if you change one, change the other. They are written into
-       the page itself (data: addresses) so the single-file version has them too. -->
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Crect x='9' y='12' width='26' height='35' rx='4' fill='%23bfdbfe' transform='rotate(-9 22 29.5)'/%3E%3Crect x='29' y='17' width='26' height='35' rx='4' fill='%23fff' transform='rotate(7 42 34.5)'/%3E%3Cpath d='M32 19c-5 7-7.5 10.5-7.5 14.5a7.5 7.5 0 0 0 15 0c0-4-2.5-7.5-7.5-14.5z' fill='%2360a5fa' stroke='%232563eb' stroke-width='2.5'/%3E%3Cpath d='M29 33.5a3 3 0 0 0 3 3' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
-  <!-- iPhones and iPads use this picture when you add the page to the home screen (it must be a PNG) -->
-  <link rel="apple-touch-icon" href="data:image/png;base64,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">
-  <!-- The app manifest: what the browser needs to install PDF Glue as an app (name, icons, colors,
-       and which files it can open). Only used on the website; build.py leaves it out of the single file. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PDF Glue — Free, private PDF and image tools</title>
+  <meta name="description" content="Combine, split, sign and fill in PDFs, scan paper, or convert PDFs and images for free. PDF Glue works entirely in your browser, without uploading your files.">
+  <meta name="theme-color" content="#6841d9">
+  <meta property="og:title" content="PDF Glue — Free, private PDF and image tools">
+  <meta property="og:description" content="Combine, split, convert, sign and fill in PDFs right in your browser. Your files never leave your computer.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="PDF Glue — Free, private PDF and image tools">
+  <meta name="twitter:description" content="Work with PDFs and pictures without uploading them. Free, private and entirely in your browser.">
+  <!-- Two sheets joined by a drop of glue. The icon lives in the file, not on a server. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%236841d9'/%3E%3Crect x='10' y='10' width='29' height='39' rx='5' fill='%23c9b8ff' transform='rotate(-12 24.5 29.5)'/%3E%3Cg transform='rotate(9 39 35)'%3E%3Cpath d='M28 14h17l10 10v26a5 5 0 0 1-5 5H28a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5z' fill='white'/%3E%3Cpath d='M45 14v7a3 3 0 0 0 3 3h7z' fill='%23d8ccff'/%3E%3Cpath d='M39 26c-4.8 6.2-7.4 10-7.4 13a7.4 7.4 0 1 0 14.8 0c0-3-2.6-6.8-7.4-13z' fill='%236841d9'/%3E%3Cpath d='M35 39a4 4 0 0 0 4 4' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%236841d9'/%3E%3Crect x='10' y='10' width='29' height='39' rx='5' fill='%23c9b8ff' transform='rotate(-12 24.5 29.5)'/%3E%3Crect x='24' y='15' width='30' height='39' rx='5' fill='white' transform='rotate(9 39 35)'/%3E%3Cpath d='M39 25c-5 7-7.5 10-7.5 14a7.5 7.5 0 0 0 15 0c0-4-2.5-7-7.5-14z' fill='%236841d9'/%3E%3C/svg%3E">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="PDF Glue">
-
-  <!-- CSS: the look of the page -->
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <!-- HTML: the structure of the page -->
-  <h1><svg class="logo" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#2563eb"/><rect x="9" y="12" width="26" height="35" rx="4" fill="#bfdbfe" transform="rotate(-9 22 29.5)"/><rect x="29" y="17" width="26" height="35" rx="4" fill="#fff" transform="rotate(7 42 34.5)"/><path d="M32 19c-5 7-7.5 10.5-7.5 14.5a7.5 7.5 0 0 0 15 0c0-4-2.5-7.5-7.5-14.5z" fill="#60a5fa" stroke="#2563eb" stroke-width="2.5"/><path d="M29 33.5a3 3 0 0 0 3 3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>PDF Glue</h1>
-  <p class="privacy">
-    🔒 Your files never leave your computer. Everything happens right here
-    in your browser, and nothing is uploaded anywhere. Passwords you type are only
-    used to open your files. They are never stored or sent.
-  </p>
-  <!-- Small notes about the app (see js/app.js). They stay hidden unless they apply. -->
-  <p class="notice" id="updateNote" hidden role="status">
-    <span class="notice-text">A new version of PDF Glue is ready. Reloading clears your list of files.</span>
-    <button id="updateReload" class="small">Reload</button>
-    <button id="updateLater" class="small dismiss" aria-label="Not now">✕</button>
-  </p>
-  <p class="notice" id="installNote" hidden>
-    <span class="notice-text">Install PDF Glue to open it like an app, even without internet.</span>
-    <button id="installButton" class="small">Install</button>
-    <button id="installDismiss" class="small dismiss" aria-label="Don't show this again">✕</button>
-  </p>
-  <p class="notice" id="iosInstallNote" hidden>
-    <span class="notice-text">Tip: to keep PDF Glue on your Home Screen, tap Share
-      <svg class="share-icon" viewBox="0 0 20 20" width="16" height="16" aria-label="(the square with an arrow)" role="img"><path d="M10 2v11M6 6l4-4 4 4M5 9H3.5v9h13V9H15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      then “Add to Home Screen”.</span>
-    <button id="iosInstallDismiss" class="small dismiss" aria-label="Don't show this again">✕</button>
-  </p>
-  <noscript><p class="privacy">PDF Glue needs JavaScript turned on to work.</p></noscript>
-
-  <!-- "What do you want to do?" tiles. js/tiles.js makes one tile for each choice in the Output
-       list further down, and hides that list. Picking a tile picks that choice. -->
-  <section class="tasks" id="tasks" hidden>
-    <h2 id="tasksHeading">What do you want to do?</h2>
-    <div class="tiles" id="taskTiles" role="radiogroup" aria-labelledby="tasksHeading"></div>
-  </section>
-
-  <!-- The drop area. Clicking it (or pressing Enter on it) opens the normal file picker too. -->
-  <div class="dropzone" id="dropzone" role="button" tabindex="0">
-    <span class="desktop-only">Drag PDFs or images (JPG, PNG, WebP, GIF, BMP) here, or click to choose them
-      <span class="paste-hint">You can also paste a screenshot or copied files with <kbd id="pasteKeys">Ctrl+V</kbd></span></span>
-    <span class="touch-only">Tap to choose PDFs or images (JPG, PNG, WebP, GIF, BMP)</span>
-  </div>
-  <!-- hidden; multiple = allow several files; accept = only show PDFs and the pictures we can read -->
-  <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp" multiple hidden>
-
-  <!-- Scanning paper with the camera: a photo of a page becomes a straight, clean "scan" (see js/scan.js) -->
-  <div class="scan-row">
-    <button id="scanButton" type="button" class="secondary">📷 Scan paper</button>
-    <span class="scan-hint">
-      <span class="desktop-only">Choose a photo of a paper page: it comes out straight and clean, like a scan.</span>
-      <span class="touch-only">Take a photo of a paper page: it comes out straight and clean, like a scan.
-        Or <button id="scanSavedButton" type="button" class="link">choose a saved photo</button>.</span>
-    </span>
-  </div>
-  <!-- capture="environment" asks phones to open the back camera straight away. Computers ignore it
-       and show the normal file picker. The second box is the same without the camera (photo library). -->
-  <input type="file" id="scanInput" accept="image/*" capture="environment" multiple hidden>
-  <input type="file" id="scanSavedInput" accept="image/*" multiple hidden>
-
-  <ul id="fileList"></ul>
-
-  <!-- The "Removed report.pdf · Undo" bar (see js/undo.js). It's always here but empty until needed,
-       so screen readers notice when a message appears in it. -->
-  <div id="undoBar" class="undo-bar">
-    <span id="undoMessage" role="status" aria-live="polite"></span>
-    <button id="undoButton" type="button" hidden>Undo</button>
-  </div>
-
-  <!-- The Output choice. This list is the one true record of what you picked; the tiles above are a
-       friendlier way to set it. Each choice can say how its tile looks (all optional):
-       data-title, data-description, and data-icon (a picture name from js/tiles.js). -->
-  <p class="setting" id="outputFormatRow">
-    <label for="outputFormat">Output:</label>
-    <select id="outputFormat">
-      <option value="pdf" data-icon="combine" data-title="Combine into one PDF" data-description="Glue all your files together, in order.">One PDF (glue everything together)</option>
-      <option value="split" data-icon="split" data-title="Split into separate PDFs" data-description="One PDF per page or picture, in a .zip.">Separate PDFs (one per page or image, in a .zip)</option>
-      <option value="png" data-icon="png" data-title="Make PNG pictures" data-description="Crisp pictures of every page and image.">PNG images (one per picture or PDF page)</option>
-      <option value="jpg" data-icon="jpg" data-title="Make JPG pictures" data-description="Smaller files, great for photos and email.">JPG images (one per picture or PDF page)</option>
-      <option value="long" data-icon="long" data-title="One long picture" data-description="Every page and picture stacked into one image.">One long picture (everything stacked top to bottom)</option>
-    </select>
-  </p>
-
-  <p class="setting">
-    <label for="outputName">Save as:</label>
-    <input type="text" id="outputName" value="combined" maxlength="100"><span id="outputExtension">.pdf</span>
-    <span class="hint" id="outputHint"></span>
-  </p>
-
-  <!-- How "Separate PDFs" splits each PDF (only shown for that output; see splitToPdfs in js/outputs.js) -->
-  <p class="setting" id="splitModeRow" hidden>
-    <label for="splitModeSelect">Split each PDF:</label>
-    <select id="splitModeSelect">
-      <option value="pages">One file per page</option>
-      <option value="every">Every few pages</option>
-      <option value="ranges">By page ranges</option>
-    </select>
-    <span id="splitEveryRow" class="split-extra" hidden>
-      <label for="splitEvery">Pages in each file:</label>
-      <input type="number" id="splitEvery" min="1" step="1" value="2" inputmode="numeric">
-    </span>
-    <span id="splitRangesRow" class="split-extra" hidden>
-      <label for="splitRanges">Ranges:</label>
-      <input type="text" id="splitRanges" placeholder="1-3, 4-10, 11-" autocomplete="off" aria-describedby="splitHint">
-    </span>
-    <span class="hint" id="splitHint"></span>
-  </p>
-
-  <p class="setting" id="pageSizeRow">
-    <label for="pageSizeSelect">Page size for images:</label>
-    <select id="pageSizeSelect">
-      <option value="letter">US Letter</option>
-      <option value="a4">A4</option>
-      <option value="image">Same size as the image</option>
-    </select>
-  </p>
-
-  <!-- Extra choices for PDF results, folded away behind "More options" (see js/pdf-options.js).
-       Only shown for "One PDF" and "Separate PDFs". -->
-  <details class="pdf-options" id="pdfOptions">
-    <summary>More options <span class="summary-hint" id="pdfOptionsSummary"></span></summary>
-
-    <p class="setting">
-      <label for="compressSelect">Make smaller:</label>
-      <select id="compressSelect">
-        <option value="off">Off</option>
-        <option value="gentle">Gentle (keeps text selectable)</option>
-        <option value="strong">Strong (pages become pictures)</option>
-      </select>
-      <span class="hint" id="compressHint"></span>
-    </p>
-
-    <p class="setting">
-      <label for="samePageSizeSelect">Page sizes:</label>
-      <select id="samePageSizeSelect">
-        <option value="keep">Keep each page's size</option>
-        <option value="letter">Make every page US Letter</option>
-        <option value="a4">Make every page A4</option>
-      </select>
-    </p>
-
-    <p class="setting">
-      <label for="pageNumbersSelect">Page numbers:</label>
-      <select id="pageNumbersSelect">
-        <option value="off">Off</option>
-        <option value="center">Bottom center</option>
-        <option value="right">Bottom right</option>
-      </select>
-      <select id="pageNumberStyleSelect" aria-label="How page numbers look" hidden>
-        <option value="plain">1, 2, 3</option>
-        <option value="of">Page 1 of 9</option>
-      </select>
-    </p>
-
-    <p class="setting">
-      <label for="watermarkBox">Watermark:</label>
-      <input type="text" id="watermarkBox" maxlength="40" placeholder="e.g. DRAFT or CONFIDENTIAL" autocomplete="off">
-      <span class="hint" id="watermarkHint">Leave empty for none. Not remembered.</span>
-    </p>
-
-    <p class="setting" id="bookmarksRow">
-      <label class="check"><input type="checkbox" id="bookmarksCheckbox" checked> Add a bookmark for each file</label>
-      <span class="hint">They show in the PDF reader's sidebar, so you can jump to where each file starts.</span>
-    </p>
-
-    <p class="setting">
-      <label class="check"><input type="checkbox" id="lockCheckbox"> Lock with a password</label>
-    </p>
-    <p class="setting" id="lockRow" hidden>
-      <label for="lockPasswordBox">Password:</label>
-      <input type="password" id="lockPasswordBox" autocomplete="new-password" spellcheck="false">
-      <button type="button" class="small" id="lockShowButton" aria-pressed="false">Show</button>
-      <span class="hint">Anyone opening the PDF will need it. It's never stored, so keep it somewhere safe:
-        a forgotten password can't be recovered.</span>
-    </p>
-  </details>
-
-  <p class="setting" id="longFormatRow" hidden>
-    <label for="longFormatSelect">Picture type:</label>
-    <select id="longFormatSelect">
-      <option value="jpg">JPG (smaller file)</option>
-      <option value="png">PNG (sharpest, bigger file)</option>
-    </select>
-  </p>
-
-  <p class="setting" id="sharpnessRow" hidden>
-    <label for="sharpnessSelect">PDF page sharpness:</label>
-    <select id="sharpnessSelect">
-      <option value="150">Normal (for screens and email)</option>
-      <option value="300">High (for printing, bigger files)</option>
-    </select>
-  </p>
-
-  <p class="setting" id="qualityRow" hidden>
-    <label for="qualityRange">JPG quality:</label>
-    <input type="range" id="qualityRange" min="50" max="100" value="92">
-    <span id="qualityValue">92%</span>
-    <span class="hint">Higher looks better but makes bigger files.</span>
-  </p>
-
-  <p class="setting">
-    <label class="checkbox"><input type="checkbox" id="skipPreview"> Download straight away (skip preview)</label>
-  </p>
-
-  <div class="buttons">
-    <button id="sortButton" class="secondary">Sort A–Z</button>
-    <button id="clearButton" class="secondary">Clear all</button>
-    <button id="combineButton">Combine into one PDF</button>
-  </div>
-  <p id="status" role="status" aria-live="polite"></p>
-
-  <!-- The result: a preview of what was made, with Download, Print and Close (see js/results.js).
-       Skipped when "Download straight away" is ticked. -->
-  <section id="resultPanel" class="result" hidden aria-labelledby="resultName">
-    <div class="result-head">
-      <h2 id="resultName"></h2>
-      <span id="resultDetails" class="result-details"></span>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <h1><svg class="logo" viewBox="0 0 48 50" width="43" height="45" aria-hidden="true">
+        <defs><linearGradient id="brandInk" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#9368f1"/><stop offset="1" stop-color="#5c35c9"/></linearGradient></defs>
+        <rect x="5" y="4" width="27" height="37" rx="5" fill="#bca5fa" transform="rotate(-13 18.5 22.5)"/>
+        <path d="M9 12h14M9 17h11" fill="none" stroke="#e8ddff" stroke-width="2.3" stroke-linecap="round" transform="rotate(-13 18.5 22.5)"/>
+        <g transform="rotate(9 29 27)">
+          <path d="M19 8h14l10 10v23a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="url(#brandInk)"/>
+          <path d="M33 8v7a3 3 0 0 0 3 3h7z" fill="#d9c8ff"/>
+          <path d="M28.5 19.5C24.1 25 21.6 28.7 21.6 32a6.9 6.9 0 1 0 13.8 0c0-3.3-2.5-7-6.9-12.5z" fill="#fff"/>
+          <path d="M25 32a3.5 3.5 0 0 0 3.5 3.5" fill="none" stroke="#ab8bf0" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
+      </svg>PDF Glue</h1>
+      <div class="header-actions">
+        <button type="button" class="privacy" popovertarget="privacyInfo" aria-label="Your files never leave your computer. Learn about privacy">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.5 3 7.4 7.5 9.5 4.5-2.1 7.5-5 7.5-9.5V6z"/><path d="m8.7 11.8 2.2 2.2 4.6-4.7"/></svg>
+          <span class="privacy-long">Your files never leave your computer</span><span class="privacy-short">Files stay local</span>
+          <svg class="icon caret" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+        </button>
+        <span class="header-divider" aria-hidden="true"></span>
+        <button type="button" class="plain help" popovertarget="helpInfo" aria-label="How it works">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 0 1 5.5.5c0 2-2.8 2.3-2.8 4.2M12 17h.01"/></svg><span>How it works</span>
+        </button>
+      </div>
     </div>
-    <div class="buttons">
-      <button id="resultDownload">Download</button>
-      <button id="resultPrint" class="secondary">Print</button>
-      <button id="resultClose" class="secondary">Close</button>
+    <section class="info-pop" id="privacyInfo" popover aria-labelledby="privacyTitle">
+      <h2 id="privacyTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>Private by design</h2>
+      <p><strong>Your files never leave your computer.</strong> Everything happens right here in your browser. Nothing is uploaded anywhere.</p>
+      <p>Passwords are used only to open or lock your PDFs. They are never stored or sent.</p>
+      <p>PDF Glue remembers your settings on this device. It only remembers a signature if you ask it to.</p>
+    </section>
+    <section class="info-pop" id="helpInfo" popover aria-labelledby="helpTitle">
+      <h2 id="helpTitle">How it works</h2>
+      <ol>
+        <li><strong>Choose a tool.</strong> Pick the kind of file you want to make.</li>
+        <li><strong>Add your files.</strong> Choose PDFs or pictures, or scan a paper page. You can change their order, choose pages, sign and fill in PDFs.</li>
+        <li><strong>Check the output settings.</strong> Give your result a name and adjust any options you need.</li>
+        <li><strong>Make your file.</strong> Preview the result, then download or print it.</li>
+      </ol>
+    </section>
+  </header>
+
+  <main class="wrap">
+    <p class="notice" id="updateNote" hidden role="status">
+      <span class="notice-text">A new version of PDF Glue is ready. Reloading clears your list of files.</span>
+      <button id="updateReload" class="small">Reload</button>
+      <button id="updateLater" class="small dismiss" aria-label="Not now">✕</button>
+    </p>
+    <noscript><p class="notice">PDF Glue needs JavaScript turned on to work.</p></noscript>
+
+    <!-- The output select below supplies the titles and choices for these cards. -->
+    <section class="tasks" id="tasks" hidden>
+      <h2 id="tasksHeading">What do you want to do?<svg class="rays" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 19 9 7M12 23 23 12M17 29l12-3" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></h2>
+      <div class="tiles" id="taskTiles" role="radiogroup" aria-labelledby="tasksHeading"></div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel files-panel" aria-labelledby="filesHeading">
+        <div class="panel-heading">
+          <h2 class="panel-title" id="filesHeading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg>
+            Your files <span class="file-count" id="fileCount" aria-label="Number of files">0</span>
+          </h2>
+          <div class="scan-row">
+            <button id="scanButton" type="button" class="secondary" aria-describedby="scanHelp" title="Choose a photo of a paper page to straighten and clean it up">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3M3 12h18"/><path d="M7 9V7h10v2m0 6v2H7v-2"/></svg>Scan paper
+            </button>
+          </div>
+        </div>
+        <span class="sr-only" id="scanHelp">Take or choose a photo of a paper page. It comes out straight and clean, like a scan.</span>
+
+        <!-- The purple file-picker label is part of the drop area's single accessible button. -->
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose files: PDFs or images" aria-describedby="formats">
+          <svg class="drop-border" aria-hidden="true"><rect x="1" y="1" width="99.6%" height="99.3%" rx="15"/></svg>
+          <svg class="drop-illustration" viewBox="0 0 210 114" width="202" height="108" aria-hidden="true">
+            <defs>
+              <linearGradient id="sheetWash" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f0eaff"/></linearGradient>
+              <linearGradient id="photoSky" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ccbcff"/><stop offset="1" stop-color="#e6dcff"/></linearGradient>
+              <linearGradient id="photoHill" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#a483ef"/><stop offset="1" stop-color="#7653ce"/></linearGradient>
+              <linearGradient id="plusInk" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#9568f0"/><stop offset="1" stop-color="#6038d0"/></linearGradient>
+              <filter id="sheetShadow" x="-40%" y="-25%" width="190%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="3.2" flood-color="#39227d" flood-opacity=".15"/></filter>
+              <clipPath id="photoClip"><rect x="105" y="31" width="55" height="49" rx="4"/></clipPath>
+            </defs>
+            <path d="M47 84C7 80 13 48 34 56c14 5 3 16-8 9M165 35c28-25 42 7 22 13-11 3-13-5-5-9" fill="none" stroke="#b7a2eb" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 5"/>
+            <path d="M43 20v12m-6-6h12M175 73v10m-5-5h10" fill="none" stroke="#9c7aea" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M157 5c0 6-2 8-8 9 6 1 8 3 8 9 1-6 3-8 9-9-6-1-8-3-9-9z" fill="#ffbb75"/>
+            <circle cx="34" cy="92" r="2.7" fill="#c0a9f7"/><circle cx="181" cy="18" r="2.5" fill="#ae90f2"/>
+            <g transform="rotate(-13 83 54)" filter="url(#sheetShadow)">
+              <path d="M61 10h35l17 17v61a6 6 0 0 1-6 6H61a6 6 0 0 1-6-6V16a6 6 0 0 1 6-6z" fill="url(#sheetWash)" stroke="#bda8f4" stroke-width="1.5"/>
+              <path d="M96 10v12a5 5 0 0 0 5 5h12z" fill="#d8c8ff" stroke="#bda8f4" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M66 30h17" stroke="#8964df" stroke-width="4" stroke-linecap="round"/>
+              <path d="M66 42h34M66 51h30M66 60h34M66 69h24" stroke="#c7b3f5" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g transform="rotate(12 132 56)" filter="url(#sheetShadow)">
+              <rect x="98" y="24" width="69" height="64" rx="7" fill="#fff" stroke="#b9a1ed" stroke-width="1.5"/>
+              <g clip-path="url(#photoClip)">
+                <rect x="105" y="31" width="55" height="49" fill="url(#photoSky)"/>
+                <circle cx="143" cy="43" r="6.5" fill="#ffbd71"/>
+                <path d="m102 69 16-17q3-3 6 0l16 17 14-14q3-3 6 0l9 10v20h-67z" fill="#ad8aef"/>
+                <path d="m99 74 17-10q4-3 8 0l8 5 12-9q4-3 8 0l13 9v16H99z" fill="url(#photoHill)"/>
+              </g>
+            </g>
+            <g filter="url(#sheetShadow)">
+              <circle cx="108" cy="87" r="19" fill="url(#plusInk)" stroke="#fff" stroke-width="3.5"/>
+              <path d="M108 79v16m-8-8h16" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <span class="drop-title"><span class="desktop-only">Drop PDFs or images here</span><span class="touch-only">Add PDFs or images</span></span>
+          <span class="formats" id="formats">PDF, JPG, PNG, WebP, GIF, BMP</span>
+          <span class="pick-files"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17V6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v1"/><path d="M5.5 11H21a1.5 1.5 0 0 1 1.4 2l-2.3 6a2 2 0 0 1-1.9 1H5a2 2 0 0 1-2-2l1-5.5A1.5 1.5 0 0 1 5.5 11z"/></svg>Choose files</span>
+          <span class="paste-hint desktop-only">or paste with <kbd id="pasteKeys">Ctrl+V</kbd></span>
+        </div>
+        <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp" multiple hidden>
+        <input type="file" id="scanInput" accept="image/*" capture="environment" multiple hidden>
+        <input type="file" id="scanSavedInput" accept="image/*" multiple hidden>
+        <div class="scan-hint"><span class="touch-only">To scan an existing photo, <button id="scanSavedButton" type="button" class="link">choose a saved photo</button>.</span></div>
+        <p class="sign-tip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM13 20h8"/></svg><span>You can <strong>sign and fill in PDFs</strong> after adding them.</span></p>
+        <div class="list-tools buttons">
+          <span class="reorder-hint desktop-only">Drag to reorder</span>
+          <button id="sortButton" class="secondary plain"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h8M4 18h5M18 5v14m-4-4 4 4 4-4"/></svg>Sort A–Z</button>
+          <button id="clearButton" class="secondary plain"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></svg>Clear all</button>
+        </div>
+        <ul id="fileList" aria-label="Selected files"></ul>
+      </section>
+
+      <!-- These native inputs are also the source of truth for remembered settings. -->
+      <section class="panel settings-panel" aria-labelledby="settingsHeading">
+        <h2 class="panel-title" id="settingsHeading"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg>Output settings</h2>
+        <p class="setting" id="outputFormatRow">
+          <label for="outputFormat">Output:</label>
+          <select id="outputFormat">
+            <option value="pdf" data-icon="combine" data-title="Combine into one PDF" data-description="Merge files in the order you choose.">One PDF (glue everything together)</option>
+            <option value="split" data-icon="split" data-title="Split into separate PDFs" data-description="Save each page or image as its own PDF.">Separate PDFs (one per page or image, in a .zip)</option>
+            <option value="png" data-icon="png" data-title="Make PNG pictures" data-description="Turn each page into a crisp PNG image.">PNG images (one per picture or PDF page)</option>
+            <option value="jpg" data-icon="jpg" data-title="Make JPG pictures" data-description="Smaller images for photos and email.">JPG images (one per picture or PDF page)</option>
+            <option value="long" data-icon="long" data-title="One long picture" data-description="Stack pages and images from top to bottom.">One long picture (everything stacked top to bottom)</option>
+          </select>
+        </p>
+        <p class="setting">
+          <label for="outputName">Save as</label>
+          <span class="name-field"><input type="text" id="outputName" value="combined" maxlength="100" aria-describedby="outputExtension outputHint"><span id="outputExtension">.pdf</span></span>
+          <span class="hint" id="outputHint"></span>
+        </p>
+        <p class="setting" id="splitModeRow" hidden>
+          <label for="splitModeSelect">Split each PDF</label>
+          <select id="splitModeSelect">
+            <option value="pages">One file per page</option>
+            <option value="every">Every few pages</option>
+            <option value="ranges">By page ranges</option>
+          </select>
+          <span id="splitEveryRow" class="split-extra" hidden>
+            <label for="splitEvery">Pages in each file</label>
+            <input type="number" id="splitEvery" min="1" step="1" value="2" inputmode="numeric">
+          </span>
+          <span id="splitRangesRow" class="split-extra" hidden>
+            <label for="splitRanges">Ranges</label>
+            <input type="text" id="splitRanges" placeholder="1-3, 4-10, 11-" autocomplete="off" aria-describedby="splitHint">
+          </span>
+          <span class="hint" id="splitHint"></span>
+        </p>
+        <p class="setting" id="pageSizeRow">
+          <label for="pageSizeSelect">Page size for images</label>
+          <select id="pageSizeSelect">
+            <option value="letter">US Letter</option>
+            <option value="a4">A4</option>
+            <option value="image">Same size as the image</option>
+          </select>
+        </p>
+        <details class="pdf-options" id="pdfOptions">
+          <summary>More options <span class="summary-hint" id="pdfOptionsSummary"></span></summary>
+          <p class="setting">
+            <label for="compressSelect">Make smaller</label>
+            <select id="compressSelect">
+              <option value="off">Off</option>
+              <option value="gentle">Gentle (keeps text selectable)</option>
+              <option value="strong">Strong (pages become pictures)</option>
+            </select>
+            <span class="hint" id="compressHint"></span>
+          </p>
+          <p class="setting">
+            <label for="samePageSizeSelect">Page sizes</label>
+            <select id="samePageSizeSelect">
+              <option value="keep">Keep each page's size</option>
+              <option value="letter">Make every page US Letter</option>
+              <option value="a4">Make every page A4</option>
+            </select>
+          </p>
+          <p class="setting">
+            <label for="pageNumbersSelect">Page numbers</label>
+            <select id="pageNumbersSelect">
+              <option value="off">Off</option>
+              <option value="center">Bottom center</option>
+              <option value="right">Bottom right</option>
+            </select>
+            <select id="pageNumberStyleSelect" aria-label="How page numbers look" hidden>
+              <option value="plain">1, 2, 3</option>
+              <option value="of">Page 1 of 9</option>
+            </select>
+          </p>
+          <p class="setting">
+            <label for="watermarkBox">Watermark</label>
+            <input type="text" id="watermarkBox" maxlength="40" placeholder="e.g. DRAFT or CONFIDENTIAL" autocomplete="off" aria-describedby="watermarkHint">
+            <span class="hint" id="watermarkHint">Leave empty for none. Not remembered.</span>
+          </p>
+          <p class="setting" id="bookmarksRow">
+            <label class="check"><input type="checkbox" id="bookmarksCheckbox" checked> Add a bookmark for each file</label>
+            <span class="hint">They show in the PDF reader's sidebar, so you can jump to where each file starts.</span>
+          </p>
+          <p class="setting"><label class="check"><input type="checkbox" id="lockCheckbox"> Lock with a password</label></p>
+          <p class="setting" id="lockRow" hidden>
+            <label for="lockPasswordBox">Password</label>
+            <input type="password" id="lockPasswordBox" autocomplete="new-password" spellcheck="false">
+            <button type="button" class="small" id="lockShowButton" aria-pressed="false">Show</button>
+            <span class="hint">Anyone opening the PDF will need it. It's never stored, so keep it somewhere safe: a forgotten password can't be recovered.</span>
+          </p>
+        </details>
+        <p class="setting" id="longFormatRow" hidden>
+          <label for="longFormatSelect">Picture type</label>
+          <select id="longFormatSelect">
+            <option value="jpg">JPG (smaller file)</option>
+            <option value="png">PNG (sharpest, bigger file)</option>
+          </select>
+        </p>
+        <p class="setting" id="sharpnessRow" hidden>
+          <label for="sharpnessSelect">PDF page sharpness</label>
+          <select id="sharpnessSelect">
+            <option value="150">Normal (for screens and email)</option>
+            <option value="300">High (for printing, bigger files)</option>
+          </select>
+        </p>
+        <p class="setting" id="qualityRow" hidden>
+          <label for="qualityRange">JPG quality</label>
+          <input type="range" id="qualityRange" min="50" max="100" value="92" aria-describedby="qualityValue">
+          <span id="qualityValue">92%</span>
+          <span class="hint">Higher looks better but makes bigger files.</span>
+        </p>
+        <p class="setting skip-row"><label class="checkbox"><input type="checkbox" id="skipPreview"> Download straight away (skip preview)</label></p>
+        <div class="run">
+          <div class="buttons"><button id="combineButton" disabled>Combine into one PDF</button></div>
+          <p id="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
     </div>
-    <div id="resultPreview" class="result-preview" tabindex="0" aria-label="Preview"></div>
-  </section>
-  <!-- What gets printed when you click Print on a picture (only visible on paper) -->
+
+    <!-- Results stay on the page until closed, so you can inspect them before saving. -->
+    <section id="resultPanel" class="result" hidden aria-labelledby="resultName">
+      <div class="result-head">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+        <div><h2 id="resultName"></h2><span id="resultDetails" class="result-details"></span></div>
+      </div>
+      <div class="buttons">
+        <button id="resultDownload"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Download</button>
+        <button id="resultPrint" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 11h1"/></svg>Print</button>
+        <button id="resultClose" class="secondary">Close</button>
+      </div>
+      <div id="resultPreview" class="result-preview" tabindex="0" aria-label="Preview"></div>
+    </section>
+
+    <p class="notice" id="installNote" hidden>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M8 21h8M12 18v3M18 2v9m-4-4 4 4 4-4"/></svg>
+      <span class="notice-text">Install PDF Glue to open it like an app, even without internet.</span>
+      <button id="installButton" class="small">Install</button>
+      <button id="installDismiss" class="small dismiss" aria-label="Don't show this again">✕</button>
+    </p>
+    <p class="notice" id="iosInstallNote" hidden>
+      <span class="notice-text">Tip: to keep PDF Glue on your Home Screen, tap Share <svg class="share-icon" viewBox="0 0 20 20" width="16" height="16" aria-label="(the square with an arrow)" role="img"><path d="M10 2v11M6 6l4-4 4 4M5 9H3.5v9h13V9H15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> then “Add to Home Screen”.</span>
+      <button id="iosInstallDismiss" class="small dismiss" aria-label="Don't show this again">✕</button>
+    </p>
+  </main>
+
+  <div id="undoBar" class="undo-bar"><span id="undoMessage" role="status" aria-live="polite"></span><button id="undoButton" type="button" hidden>Undo</button></div>
   <div id="printArea"></div>
 
-  <!-- The page view: a window showing every page of one PDF, opened by "Choose pages…" in its row.
-       You can untick pages to leave them out and change their order (see js/pages.js). -->
+  <!-- Choose pages, rotate them and change their order. -->
   <dialog id="pageView" aria-labelledby="pageViewTitle">
     <h2 id="pageViewTitle">Pages</h2>
     <p class="hint">
-      <span class="desktop-only">Click a page (or untick it) to leave it out, and again to use it. ↻ turns a page.
-        Drag pages, or use ← →, to change the order.</span>
+      <span class="desktop-only">Click a page (or untick it) to leave it out, and again to use it. ↻ turns a page. Drag pages, or use ← →, to change the order.</span>
       <span class="touch-only">Tap a page to leave it out, and again to use it. ↻ turns a page. Use ← → to change the order.</span>
     </p>
     <p class="hint warning" id="pageViewWarning" hidden></p>
@@ -264,8 +310,7 @@
     </div>
   </dialog>
 
-  <!-- The scan window (js/scan.js): first place the 4 corners of the page on the photo,
-       then pick how the straightened page looks. -->
+  <!-- The scanner first finds the paper, then lets you choose a look. -->
   <dialog id="scanEditor" aria-labelledby="scanTitle" aria-describedby="scanHint">
     <div class="scan-top">
       <h2 id="scanTitle">Scan</h2>
@@ -275,12 +320,10 @@
     <div id="scanStage">
       <div id="scanFrame" hidden>
         <canvas id="scanPhoto" aria-hidden="true"></canvas>
-        <!-- The outline of the page, and a dark veil over the rest of the photo -->
         <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
           <path id="scanShade" fill-rule="evenodd"/>
           <polygon id="scanOutline"/>
         </svg>
-        <!-- The 4 dots you drag onto the page's corners (or move with the arrow keys) -->
         <button type="button" class="scan-corner" aria-label="Top-left corner" aria-describedby="scanCornerHelp"></button>
         <button type="button" class="scan-corner" aria-label="Top-right corner" aria-describedby="scanCornerHelp"></button>
         <button type="button" class="scan-corner" aria-label="Bottom-right corner" aria-describedby="scanCornerHelp"></button>
@@ -313,17 +356,15 @@
     <p id="scanStatus" role="status" aria-live="polite"></p>
   </dialog>
 
-  <!-- The sign / fill in window, opened by "Sign / fill in…" in a PDF's row (see js/editor.js).
-       It shows the pages one under another; you put signatures, text and dates on them and type
-       into the PDF's own form fields. -->
+  <!-- Signatures, text, dates and the PDF's own form fields. -->
   <dialog id="editor" aria-labelledby="editorTitle">
     <div class="editor-top">
       <h2 id="editorTitle">Sign / fill in</h2>
       <div class="editor-tools" role="toolbar" aria-label="Add to the pages">
-        <button id="addSignature" class="secondary"><span aria-hidden="true">✍</span> Signature<img alt="" hidden></button>
+        <button id="addSignature" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM13 20h8"/></svg>Signature<img alt="" hidden></button>
         <button id="changeSignature" class="small" aria-label="Change signature" title="Make a new signature" hidden>Change…</button>
-        <button id="addText" class="secondary"><span aria-hidden="true">Aa</span> Text</button>
-        <button id="addDate" class="secondary"><span aria-hidden="true">📅</span> Date</button>
+        <button id="addText" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V4h14v3M12 4v16m-4 0h8"/></svg>Text</button>
+        <button id="addDate" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg>Date</button>
         <span class="zoom">
           <button id="zoomOut" class="small" aria-label="Zoom out" title="Zoom out">−</button>
           <span id="zoomLabel" aria-live="polite">100%</span>
@@ -338,8 +379,7 @@
     </div>
     <div id="editorPages" class="editor-pages"></div>
     <div class="editor-bottom">
-      <label class="flatten" id="flattenRow" hidden><input type="checkbox" id="flattenBox">
-        Make the form answers permanent (they can't be changed later)</label>
+      <label class="flatten" id="flattenRow" hidden><input type="checkbox" id="flattenBox"> Make the form answers permanent (they can't be changed later)</label>
       <p id="editorMessage" role="status" aria-live="polite"></p>
       <div class="buttons">
         <button id="editorClear" class="secondary">Start over</button>
@@ -349,7 +389,7 @@
     </div>
   </dialog>
 
-  <!-- The signature window: draw, type or choose a picture of your signature (see js/signature.js) -->
+  <!-- The signature is saved on this device only when the user opts in. -->
   <dialog id="signaturePad" aria-labelledby="signaturePadTitle">
     <h2 id="signaturePadTitle">Your signature</h2>
     <div class="sig-saved" id="sigSaved" hidden>
@@ -364,12 +404,10 @@
     </div>
     <div id="sigDraw" class="sig-panel" role="tabpanel" aria-labelledby="sigTabDraw">
       <canvas id="sigCanvas" role="img" aria-label="Drawing area for your signature"></canvas>
-      <p class="sig-row"><span class="hint">Sign above with your mouse, finger or pen.</span>
-        <button id="sigClear" class="small">Clear</button></p>
+      <p class="sig-row"><span class="hint">Sign above with your mouse, finger or pen.</span><button id="sigClear" class="small">Clear</button></p>
     </div>
     <div id="sigType" class="sig-panel" role="tabpanel" aria-labelledby="sigTabType" hidden>
-      <p class="sig-row"><label for="sigName">Your name:</label>
-        <input type="text" id="sigName" maxlength="60" autocomplete="name"></p>
+      <p class="sig-row"><label for="sigName">Your name:</label><input type="text" id="sigName" maxlength="60" autocomplete="name"></p>
       <div id="sigStyles" class="sig-styles" role="radiogroup" aria-label="Handwriting style"></div>
     </div>
     <div id="sigPicture" class="sig-panel" role="tabpanel" aria-labelledby="sigTabPicture" hidden>
@@ -389,12 +427,28 @@
     </div>
   </dialog>
 
-  <footer>
-    Everything runs in your browser. Built with the open-source libraries
-    <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> and
-    <a href="https://github.com/101arrowz/fflate">fflate</a> (MIT license) and
-    <a href="https://mozilla.github.io/pdf.js/">pdf.js</a> by Mozilla (Apache 2.0 license).
+  <footer class="wrap">
+    <span class="local"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M2 20h20M9 10l2 2 4-4"/></svg>Everything runs in your browser.</span>
+    <span>Built with <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> and <a href="https://github.com/101arrowz/fflate">fflate</a> (MIT license) and <a href="https://mozilla.github.io/pdf.js/">pdf.js</a> by Mozilla (Apache 2.0 license).</span>
   </footer>
+
+  <!-- Make the new inline app artwork a PNG for the iPhone Home Screen. -->
+  <script>
+    (() => {
+      const icon = new Image();
+      icon.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 180;
+        const context = canvas.getContext('2d');
+        if (!context) return;
+        context.fillStyle = '#6841d9';
+        context.fillRect(0, 0, 180, 180);
+        context.drawImage(icon, 0, 0, 180, 180);
+        document.querySelector('link[rel="apple-touch-icon"]').href = canvas.toDataURL('image/png');
+      };
+      icon.src = document.querySelector('link[rel="icon"]').href;
+    })();
+  </script>
 
   <!-- The library: @cantoo/pdf-lib (pdf-lib plus the ability to open password-protected PDFs).
        Copies live in the "lib" folder next to this file, so no internet is needed.
@@ -402,11 +456,6 @@
   <script src="lib/pdf-lib.min.js"></script>
   <!-- fflate: a small library for making .zip files (used when there are several results) -->
   <script src="lib/fflate.min.js"></script>
-  <!-- pdf.js (Mozilla's PDF reader) draws PDF pages as pictures. It's big, so it's only loaded
-       when first needed: for a PDF's thumbnail, the page view, or turning a PDF into images
-       (see loadPdfJs in js/pdfs.js). -->
-
-  <!-- JavaScript: the behavior of the page, split by topic (see the js folder) -->
   <script src="js/state.js"></script>
   <script src="js/files.js"></script>
   <script src="js/images.js"></script>

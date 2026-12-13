@@ -9,7 +9,7 @@
 // the same version, so old and new files never get mixed.
 
 // ---- build.py writes the lines below. Don't edit them by hand: run  python3 build.py  ----
-const VERSION = "0afe6c4bf81c";
+const VERSION = "0dc4f7983855";
 const FILES = [
   "./",
   "manifest.webmanifest",

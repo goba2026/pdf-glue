@@ -15,30 +15,40 @@ const outputFormatRow = document.getElementById("outputFormatRow");
 // class="paper" parts are filled with the card color (see .tile svg in css/style.css).
 const TILE_ICONS = {
   // A stack of pages: several files glued into one
-  combine: '<rect class="paper" x="11" y="3" width="16" height="21" rx="2"/>' +
-    '<path d="M7 8v19a2 2 0 0 0 2 2h14"/><path d="M15 10h8M15 14h8M15 18h5"/>',
+  combine: '<g transform="rotate(-12 12 15)"><rect class="back" x="4" y="3" width="17" height="23" rx="3"/>' +
+    '<path class="ink" d="M8 9h8M8 13h6"/></g>' +
+    '<g transform="rotate(6 19 18)"><path class="paper" d="M13 5h10l6 6v16a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z"/>' +
+    '<path class="back" d="M23 5v4a2 2 0 0 0 2 2h4z"/>' +
+    '<path class="ink" d="M14.5 15h10m-10 4h10m-10 4h6"/></g>',
   // Two pages coming apart, with a dotted cutting line between them
-  split: '<g transform="rotate(-10 8 16)"><rect class="paper" x="3" y="8" width="10" height="16" rx="2"/>' +
-    '<path d="M6 13h4M6 17h4"/></g>' +
-    '<g transform="rotate(10 24 16)"><rect class="paper" x="19" y="8" width="10" height="16" rx="2"/>' +
-    '<path d="M22 13h4M22 17h4"/></g>' +
-    '<path d="M16 4v24" stroke-dasharray="2 3"/>',
+  split: '<g transform="rotate(-10 7 16)"><rect class="paper" x="1" y="6" width="12" height="21" rx="2.5"/>' +
+    '<path class="ink" d="M4.5 12h5M4.5 16h5M4.5 20h3"/></g>' +
+    '<g transform="rotate(10 25 16)"><rect class="back" x="19" y="6" width="12" height="21" rx="2.5"/>' +
+    '<path class="ink" d="M22.5 12h5M22.5 16h5M22.5 20h3"/></g>' +
+    '<path class="cut" d="M16 2v28" stroke-dasharray="2 3"/>',
   // A picture (sun and hills) with a little PNG or JPG label
   png: pictureIcon("PNG"),
   jpg: pictureIcon("JPG"),
   // One tall picture made of pages stacked top to bottom
-  long: '<rect class="paper" x="10" y="2" width="12" height="28" rx="2"/><path d="M10 11h12M10 20h12"/>' +
-    '<circle cx="14" cy="6.5" r="1.3"/><path d="M12 17l3-3 2 2 2-2 3 3"/>',
+  long: '<rect class="paper" x="6" y="1" width="18" height="30" rx="3"/>' +
+    '<rect class="back" x="8" y="3" width="14" height="7" rx="1.3"/>' +
+    '<rect class="back" x="8" y="12" width="14" height="7" rx="1.3"/>' +
+    '<rect class="back" x="8" y="21" width="14" height="8" rx="1.3"/>' +
+    '<circle class="white" cx="12" cy="6" r="1.5"/>' +
+    '<path class="white" d="m8 18 4-4 3 3 3-3 4 4v1H8zm0 10 4-4 2 2 3-3 5 5v1H8z"/>' +
+    '<path class="cut" d="M28.5 5v22m-2.5-3 2.5 3 2.5-3"/>',
   // A plain page, for any choice without its own picture
   page: '<path class="paper" d="M8 3h11l6 6v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M19 3v6h6"/>',
 };
 
 // The picture used for PNG and JPG: a framed picture with the format written on a tag
 function pictureIcon(label) {
-  return '<rect class="paper" x="3" y="5" width="24" height="19" rx="2"/>' +
-    '<circle cx="10" cy="11" r="2"/><path d="M3 21l7-6 5 4 4-3 8 6"/>' +
-    '<rect class="tag" x="13" y="19" width="18" height="11" rx="2.5"/>' +
-    '<text x="22" y="27.2" text-anchor="middle">' + label + '</text>';
+  return '<g transform="rotate(-6 15 15)">' +
+    '<rect class="back" x="2" y="4" width="26" height="23" rx="3.5"/>' +
+    '<circle class="white" cx="10" cy="11" r="2.7"/>' +
+    '<path class="paper" d="m2 21 6-5q2-2 4 0l3 3 6-7q1.5-1.5 3 0l4 4v7.5a3.5 3.5 0 0 1-3.5 3.5h-19A3.5 3.5 0 0 1 2 23.5z"/></g>' +
+    '<rect class="deep tag" x="11" y="18" width="20" height="12" rx="3"/>' +
+    '<text x="21" y="26.5" text-anchor="middle">' + label + '</text>';
 }
 
 // Make one tile for one <option>. A tile is a button that behaves like a radio button

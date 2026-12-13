@@ -2,1044 +2,1151 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PDF Glue</title>
-  <meta name="description" content="Combine PDFs and images into one PDF, split PDFs, or convert pictures (JPG, PNG, WebP, GIF, BMP). Everything happens in your browser. Nothing is uploaded.">
-  <meta name="theme-color" content="#2563eb">
-  <!-- The app icon (two pages stuck together with a drop of glue). It's the same picture as the
-       logo next to the title below; if you change one, change the other. They are written into
-       the page itself (data: addresses) so the single-file version has them too. -->
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%232563eb'/%3E%3Crect x='9' y='12' width='26' height='35' rx='4' fill='%23bfdbfe' transform='rotate(-9 22 29.5)'/%3E%3Crect x='29' y='17' width='26' height='35' rx='4' fill='%23fff' transform='rotate(7 42 34.5)'/%3E%3Cpath d='M32 19c-5 7-7.5 10.5-7.5 14.5a7.5 7.5 0 0 0 15 0c0-4-2.5-7.5-7.5-14.5z' fill='%2360a5fa' stroke='%232563eb' stroke-width='2.5'/%3E%3Cpath d='M29 33.5a3 3 0 0 0 3 3' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E">
-  <!-- iPhones and iPads use this picture when you add the page to the home screen (it must be a PNG) -->
-  <link rel="apple-touch-icon" href="data:image/png;base64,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">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>PDF Glue — Free, private PDF and image tools</title>
+  <meta name="description" content="Combine, split, sign and fill in PDFs, scan paper, or convert PDFs and images for free. PDF Glue works entirely in your browser, without uploading your files.">
+  <meta name="theme-color" content="#6841d9">
+  <meta property="og:title" content="PDF Glue — Free, private PDF and image tools">
+  <meta property="og:description" content="Combine, split, convert, sign and fill in PDFs right in your browser. Your files never leave your computer.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="PDF Glue — Free, private PDF and image tools">
+  <meta name="twitter:description" content="Work with PDFs and pictures without uploading them. Free, private and entirely in your browser.">
+  <!-- Two sheets joined by a drop of glue. The icon lives in the file, not on a server. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%236841d9'/%3E%3Crect x='10' y='10' width='29' height='39' rx='5' fill='%23c9b8ff' transform='rotate(-12 24.5 29.5)'/%3E%3Cg transform='rotate(9 39 35)'%3E%3Cpath d='M28 14h17l10 10v26a5 5 0 0 1-5 5H28a5 5 0 0 1-5-5V19a5 5 0 0 1 5-5z' fill='white'/%3E%3Cpath d='M45 14v7a3 3 0 0 0 3 3h7z' fill='%23d8ccff'/%3E%3Cpath d='M39 26c-4.8 6.2-7.4 10-7.4 13a7.4 7.4 0 1 0 14.8 0c0-3-2.6-6.8-7.4-13z' fill='%236841d9'/%3E%3Cpath d='M35 39a4 4 0 0 0 4 4' fill='none' stroke='white' stroke-width='1.7' stroke-linecap='round'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%236841d9'/%3E%3Crect x='10' y='10' width='29' height='39' rx='5' fill='%23c9b8ff' transform='rotate(-12 24.5 29.5)'/%3E%3Crect x='24' y='15' width='30' height='39' rx='5' fill='white' transform='rotate(9 39 35)'/%3E%3Cpath d='M39 25c-5 7-7.5 10-7.5 14a7.5 7.5 0 0 0 15 0c0-4-2.5-7-7.5-14z' fill='%236841d9'/%3E%3C/svg%3E">
   <meta name="apple-mobile-web-app-title" content="PDF Glue">
-
-  <!-- CSS: the look of the page -->
   <style>
 /* css/style.css */
-/* CSS: the look of the page */
-
-/* Colors live here, in one place. The dark-mode block below swaps them
-   automatically when your computer or phone is set to dark mode. */
+/* PDF Glue — the colors, spacing and sizes shared by the whole app. */
 :root {
-  color-scheme: light dark;
-  --bg: #f4f7fb;
-  --text: #1f2a37;
+  color-scheme: light;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --bg: #f7f7fa;
   --card: #ffffff;
-  --accent: #2563eb;        /* big blue buttons */
-  --accent-text: #2563eb;   /* blue text and small buttons */
-  --accent-soft: #e0edff;   /* pale blue backgrounds */
-  --border: #93b4ea;
-  --muted: #6b7280;
-  --faint: #9ca3af;
-  --error: #b91c1c;
-  --error-bg: #fee2e2;
-  --toast-bg: #1f2a37;      /* the Undo bar: dark in light mode... */
+  --surface: #f4f4f8;
+  --field: #ffffff;
+  --text: #22212e;
+  --secondary: #454453;
+  --muted: #676778;
+  --faint: #888797;
+  --line: #e3e2eb;
+  --border: #d1d0dd;
+  --accent: #6841d9;
+  --accent-hover: #5831c4;
+  --accent-text: #5f36cc;
+  --accent-soft: #f3efff;
+  --accent-line: #b6a4ef;
+  --on-accent: #ffffff;
+  --drop-bg: #f9f7ff;
+  --dot: #dcd3f6;
+  --disabled-bg: #e9e3f9;
+  --disabled-text: #75629e;
+  --green: #17694e;
+  --green-bg: #eaf8f1;
+  --green-line: #ceeadd;
+  --error: #ac303e;
+  --error-bg: #fff0f1;
+  --error-line: #f4c7cc;
+  --toast-bg: #292735;
   --toast-text: #ffffff;
-  --toast-accent: #93c5fd;
+  --toast-accent: #d2bfff;
+  --backdrop: rgb(22 19 37 / 0.48);
+  --paper: #ffffff;
+  --paper-ink: #18171f;
+  --paper-accent: #6841d9;
+  --paper-field: rgb(235 229 255 / 0.85);
+  --scan-blue: #3678ed;
+  --shadow: 0 2px 4px rgb(35 26 66 / 0.035), 0 1px 2px rgb(35 26 66 / 0.025);
+  --panel-shadow: 0 3px 8px rgb(35 26 66 / 0.035), 0 1px 2px rgb(35 26 66 / 0.025);
+  --lift: 0 6px 18px rgb(52 34 105 / 0.09);
+  --action-shadow: 0 3px 6px rgb(85 46 181 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.15);
+  --dialog-shadow: 0 28px 90px rgb(18 12 40 / 0.23), 0 6px 22px rgb(18 12 40 / 0.1);
+  --paper-shadow: 0 2px 8px rgb(20 17 40 / 0.16);
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+  --s10: 40px;
+  --radius-sm: 8px;
+  --radius: 11px;
+  --radius-lg: 16px;
+  --radius-panel: 20px;
+  --radius-round: 999px;
+  --content: 1120px;
+  --gutter: clamp(20px, 4.7vw, 64px);
+  --panel-pad: 24px;
+  --target: 44px;
+  --speed: 160ms;
+  --ease: cubic-bezier(.2,.7,.25,1);
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8 3 3 6-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%2379788c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 12h16m-7-7 7 7-7 7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --turn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 10a8 8 0 1 0-.8 6M20 4v6h-6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 6 12 12M6 18 18 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
 }
+
+/* Follow the device theme. Paper and ink stay the same in both themes. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f172a;
-    --text: #e5e7eb;
-    --card: #1e293b;
-    --accent-text: #93c5fd;
-    --accent-soft: #1e3a5f;
-    --border: #475569;
-    --muted: #94a3b8;
-    --faint: #64748b;
-    --error: #fca5a5;
-    --error-bg: #450a0a;
-    --toast-bg: #e5e7eb;    /* ...and light in dark mode, so it stands out */
-    --toast-text: #0f172a;
-    --toast-accent: #1d4ed8;
+    color-scheme: dark;
+    --bg: #15151c;
+    --card: #202029;
+    --surface: #2b2b36;
+    --field: #1a1a22;
+    --text: #f3f2f9;
+    --secondary: #d3d2df;
+    --muted: #aaa9bd;
+    --faint: #9190a5;
+    --line: #353541;
+    --border: #4a495b;
+    --accent: #8155ea;
+    --accent-hover: #7041db;
+    --accent-text: #bea6ff;
+    --accent-soft: #33294c;
+    --accent-line: #7863ac;
+    --drop-bg: #252234;
+    --dot: #443859;
+    --disabled-bg: #39304f;
+    --disabled-text: #b8a8df;
+    --green: #8cdbba;
+    --green-bg: #1c362f;
+    --green-line: #2a5144;
+    --error: #ffabb4;
+    --error-bg: #40252e;
+    --error-line: #6a3542;
+    --toast-bg: #f2effb;
+    --toast-text: #252337;
+    --toast-accent: #5c36c6;
+    --backdrop: rgb(5 4 11 / 0.7);
+    --shadow: 0 2px 4px rgb(0 0 0 / 0.12);
+    --panel-shadow: 0 4px 12px rgb(0 0 0 / 0.1);
+    --lift: 0 6px 20px rgb(0 0 0 / 0.2);
+    --action-shadow: 0 3px 8px rgb(0 0 0 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.12);
+    --dialog-shadow: 0 28px 90px rgb(0 0 0 / 0.45);
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%23bbb9cf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
 }
 
+/* Make sizing predictable, even for long file names and small screens. */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { min-height: 100%; scroll-padding-block: var(--s5); }
 body {
-  font-family: system-ui, sans-serif;
+  margin: 0;
+  min-height: 100vh;
   background: var(--bg);
   color: var(--text);
-  max-width: 600px;
-  margin: 40px auto;
-  padding: 0 16px;
+  font: 15px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
 }
-h1 { color: var(--accent-text); display: flex; align-items: center; gap: 12px; }
-h1 .logo { flex: none; } /* the app icon next to the title */
-h2 { font-size: 1.15em; margin: 24px 0 10px; }
-[hidden] { display: none !important; }
-
-.privacy {
-  background: var(--accent-soft);
-  border-radius: 8px;
-  padding: 12px 16px;
-}
-
-/* The "What do you want to do?" tiles (made by js/tiles.js). Two side by side on wide screens,
-   one per line on phones: the grid fits as many 240px-wide tiles as there's room for. */
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 8px;
-}
-.tile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-  background: var(--card);
-  color: var(--text);
-  border: 2px solid transparent;
-  border-radius: 12px;
-  padding: 10px 12px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-}
-.tile:hover { border-color: var(--border); }
-/* The chosen tile: blue border, pale blue background and a tick in the corner */
-.tile[aria-checked="true"] {
-  border-color: var(--accent-text);
-  background: var(--accent-soft);
-  position: relative;
-}
-.tile[aria-checked="true"]::after {
-  content: "✓";
+body:has(dialog[open]) { overflow: hidden; }
+h1, h2, h3, p, ul, ol, fieldset { margin: 0; }
+h1, h2, h3 { line-height: 1.24; letter-spacing: -.035em; }
+h2 { font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+ul, ol { padding: 0; list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
+button, input, select, summary, .dropzone, label { -webkit-tap-highlight-color: transparent; }
+button, select, input, textarea { min-width: 0; max-width: 100%; }
+a { color: var(--accent-text); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; }
+::selection { background: var(--accent-soft); color: var(--accent-text); }
+.icon { display: inline-block; width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.wrap { width: min(var(--content), calc(100% - 2 * var(--gutter))); margin-inline: auto; }
+.sr-only, #fileList .empty {
   position: absolute;
-  top: 6px;
-  right: 8px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--accent-text);
-  color: var(--card);
-  font-size: 13px;
-  font-weight: bold;
-  line-height: 20px;
-  text-align: center;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
-.tile-icon {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  fill: none;
-  stroke: var(--accent-text);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.tile-icon .paper { fill: var(--card); }
-.tile-icon .tag { fill: var(--accent-text); stroke: none; }
-.tile-icon text {
-  fill: var(--card);
-  stroke: none;
-  font: bold 7.5px system-ui, sans-serif;
-}
-.tile-icon circle { fill: var(--accent-text); stroke: none; }
-.tile-words { min-width: 0; padding-right: 18px; } /* room for the tick */
-.tile-title { display: block; font-weight: 600; }
-.tile-text { display: block; color: var(--muted); font-size: 0.85em; margin-top: 2px; }
-
-/* The drop area. On touch screens (phones) we show "Tap" instead of "Drag". */
-.dropzone {
-  border: 2px dashed var(--border);
-  border-radius: 12px;
-  background: var(--card);
-  padding: 32px 16px;
-  margin: 20px 0;
-  text-align: center;
-  cursor: pointer;
-}
-.dropzone.dragging { background: var(--accent-soft); border-color: var(--accent); }
-.dropzone .paste-hint { display: block; margin-top: 6px; color: var(--muted); font-size: 0.85em; }
-kbd { font-family: inherit; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
 .touch-only { display: none; }
-@media (hover: none) {
-  .desktop-only { display: none; }
+@media (hover: none), (pointer: coarse) {
+  .desktop-only { display: none !important; }
   .touch-only { display: inline; }
 }
 
-/* The list of files. Each row has a main part, a size, buttons, and optional extra lines. */
-ul { list-style: none; padding: 0; }
-li {
-  background: var(--card);
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-li.empty {
-  flex-direction: column;
-  justify-content: center;
-  color: var(--muted);
-  background: transparent;
-  text-align: center;
-}
-/* The little picture of empty pages above the "No files yet" words */
-.empty-picture { width: 96px; height: 64px; }
-.empty-picture rect { fill: var(--card); stroke: var(--border); stroke-width: 2; stroke-dasharray: 5 4; }
-.empty-picture .drop { fill: var(--accent-soft); stroke: var(--accent-text); stroke-width: 2; }
-li.draggable { cursor: grab; }
-li.dragging { opacity: 0.4; }
-li.drop-target { outline: 2px solid var(--accent); }
-li .row-main { display: flex; align-items: center; gap: 8px; flex: 1 1 150px; min-width: 0; }
-li .row-text { flex: 1; min-width: 0; }
-li .handle { color: var(--faint); user-select: none; }
-li .thumb {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  object-fit: contain;
-  background: var(--bg);
-  border-radius: 6px;
-  display: flex;
+/* Shared buttons. Primary actions are violet; secondary ones look like paper. */
+button, .pick-files {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.7em;
-  color: var(--muted);
-}
-li .name { display: block; overflow-wrap: anywhere; }
-li .size { display: block; color: var(--muted); font-size: 0.85em; }
-li .row-actions { display: flex; gap: 6px; }
-li .extra { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-li .extra .note { color: var(--muted); }
-li .extra .note.wrong { color: var(--error); }
-
-/* Form controls */
-input[type="text"], input[type="password"], select {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 1em;
-  background: var(--card);
-  color: var(--text);
-}
-input.invalid { border-color: var(--error); background: var(--error-bg); }
-li .extra input { padding: 4px 8px; }
-li .extra input.pages { width: 9em; }
-
-.setting { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.setting input[type="text"] { width: 200px; }
-.setting input[type="range"] { width: 160px; }
-.setting .hint { color: var(--muted); font-size: 0.85em; flex-basis: 100%; }
-
-/* "More options" for PDF results (js/pdf-options.js): a folded card under the Save as name */
-.pdf-options {
-  background: var(--card);
-  border-radius: 8px;
-  margin: 12px 0;
-  padding: 0 14px;
-}
-.pdf-options summary {
-  cursor: pointer;
-  padding: 10px 0;
-  color: var(--accent-text);
-  font-weight: 600;
-}
-.pdf-options[open] { padding-bottom: 4px; }
-.pdf-options[open] summary { border-bottom: 1px solid var(--bg); margin-bottom: 4px; }
-.pdf-options .summary-hint { color: var(--muted); font-weight: normal; font-size: 0.9em; }
-.pdf-options .setting { margin: 10px 0 14px; }
-.pdf-options .hint.warning { color: var(--error); }
-.setting label.check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.setting input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
-.setting input[type="password"], .pdf-options .setting input[type="text"] { width: 200px; }
-
-/* Buttons */
-button {
-  background: var(--accent);
-  color: #fff;
-  border: 0;
-  border-radius: 8px;
+  gap: var(--s2);
+  min-height: var(--target);
   padding: 10px 18px;
-  font-size: 1em;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: var(--action-shadow);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.015em;
   cursor: pointer;
+  transition: background-color var(--speed), border-color var(--speed), box-shadow var(--speed), transform var(--speed) var(--ease), color var(--speed);
 }
-button.secondary, button.small { background: var(--accent-soft); color: var(--accent-text); }
-button.small { padding: 4px 10px; }
-button:disabled { opacity: 0.5; cursor: default; }
-button.small:disabled { opacity: 0.35; }
-.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-
-button:focus-visible, input:focus-visible, select:focus-visible, .dropzone:focus-visible, .tile:focus-visible,
-summary:focus-visible {
-  outline: 2px solid var(--accent-text);
-  outline-offset: 2px;
-}
-
-/* The "Removed report.pdf · Undo" bar, floating at the bottom of the screen.
-   It's always on the page (so screen readers notice new messages) but empty and invisible until needed. */
-.undo-bar {
-  position: fixed;
-  left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100% - 32px);
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  z-index: 10;
-  pointer-events: none; /* while invisible, don't block clicks on the page underneath */
-}
-.undo-bar.showing {
-  background: var(--toast-bg);
-  color: var(--toast-text);
-  border-radius: 10px;
-  padding: 4px 6px 4px 16px;
-  min-height: 36px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
-  pointer-events: auto;
-}
-#undoMessage {
-  min-width: 0;
-  padding: 6px 10px 6px 0;
-  overflow: hidden;           /* a very long file name ends in "..." instead of running off the screen */
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#undoButton {
-  background: transparent;
-  color: var(--toast-accent);
-  font-weight: 600;
-  padding: 6px 12px;
-}
-#undoButton:focus-visible { outline-color: var(--toast-accent); outline-offset: -2px; }
-
-#status.error { color: var(--error); background: var(--error-bg); border-radius: 8px; padding: 10px 14px; }
-footer { margin-top: 32px; color: var(--muted); font-size: 0.8em; }
-footer a { color: inherit; }
-
-/* The page view: a window over the page showing every page of one PDF (js/pages.js) */
-#pageView {
-  width: min(860px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: 16px;
-  border: 0;
-  border-radius: 12px;
+button.secondary, button.small {
+  color: var(--secondary);
   background: var(--card);
-  color: var(--text);
-  box-sizing: border-box;
+  border-color: var(--line);
+  box-shadow: var(--shadow);
 }
-#pageView[open] { display: flex; flex-direction: column; gap: 8px; }
-#pageView::backdrop { background: rgb(0 0 0 / 0.5); }
-#pageView h2 { margin: 0; font-size: 1.2em; overflow-wrap: anywhere; }
-#pageView .hint { margin: 0; color: var(--muted); font-size: 0.9em; }
-#pageView .hint.warning { color: var(--text); background: var(--accent-soft); border-radius: 6px; padding: 6px 10px; }
-#pageView .buttons { margin: 0; justify-content: flex-end; }
-#pageView .buttons button { padding: 10px 14px; } /* a little narrower, so all three fit on a phone */
-#pageViewSummary { margin: 0; min-height: 1.3em; }
-#pageViewSummary.error { color: var(--error); background: var(--error-bg); border-radius: 6px; padding: 6px 10px; }
+button.small { font-size: 14px; padding: 8px 12px; border-radius: var(--radius-sm); }
+button.link, button.plain { color: var(--accent-text); background: transparent; border-color: transparent; box-shadow: none; padding: 0 var(--s2); }
+button.link { text-decoration: underline; text-underline-offset: 3px; }
+button:disabled { opacity: .43; cursor: default; box-shadow: none; }
+button:active:not(:disabled):not(.scan-corner), .dropzone:active .pick-files { transform: scale(.98); }
+.buttons { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s2); }
+@media (hover: hover) {
+  button:not(:disabled):hover, .dropzone:hover .pick-files { background-color: var(--accent-hover); }
+  button.secondary:not(:disabled):hover, button.small:not(:disabled):hover { background: var(--surface); border-color: var(--border); }
+  button.plain:not(:disabled):hover, button.link:not(:disabled):hover { background: var(--accent-soft); }
+}
 
-/* The grid of pages: as many columns as fit, scrolling when there are lots */
-#pageGrid {
-  list-style: none;
-  margin: 0;
-  padding: 4px;
-  flex: 1;
-  min-height: 120px;
-  overflow-y: auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 10px;
+/* The header keeps the privacy promise visible without taking over the page. */
+.site-header { background: var(--card); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+.header-inner { display: flex; align-items: center; justify-content: space-between; min-height: 78px; gap: var(--s4); }
+h1 { display: flex; align-items: center; gap: 11px; font-size: 26px; font-weight: 760; letter-spacing: -.05em; white-space: nowrap; }
+.logo { display: block; width: 43px; height: 45px; flex: none; filter: drop-shadow(0 2px 2px rgb(77 40 168 / .12)); }
+.header-actions { display: flex; align-items: center; gap: var(--s5); }
+.header-actions button { box-shadow: none; font-size: 14px; }
+.privacy { position: relative; padding: 7px 13px; gap: 8px; background: var(--green-bg); border-color: var(--green-line); border-radius: var(--radius-round); color: var(--green); min-height: 38px; font-weight: 550; }
+.privacy::before { content: ''; position: absolute; inset: -4px 0; }
+.privacy .icon { width: 18px; height: 18px; stroke-width: 2; }
+.privacy .caret { width: 14px; height: 14px; }
+.privacy-short { display: none; }
+.header-actions .help { color: var(--secondary); padding-inline: 0; gap: 7px; }
+.header-divider { height: 22px; width: 1px; background: var(--line); }
+@media (hover: hover) {
+  .header-actions .privacy:hover { background: var(--green-bg); border-color: var(--green); }
+  .header-actions .help:hover { background: transparent; color: var(--accent-text); }
 }
-#pageGrid li {
-  display: flex;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: stretch; /* the picture and buttons use the card's full width (rows in the file list are centered) */
-  gap: 4px;
-  margin: 0;
-  padding: 6px;
-  border-radius: 8px;
-  background: var(--bg);
-  border: 2px solid var(--accent);
-  cursor: grab;
-}
-#pageGrid li.left-out { border-color: transparent; }
-#pageGrid li.left-out .page-picture img, #pageGrid li.left-out .page-blank { opacity: 0.35; } /* faded, but not the note */
-#pageGrid li.dragging { opacity: 0.4; }
-#pageGrid li.drop-target { outline: 3px solid var(--accent-text); }
-.page-choice { display: flex; flex-direction: column; gap: 4px; cursor: pointer; user-select: none; }
-/* container-type lets the turned pictures below measure this box (cqw = its width, cqh = its height) */
-.page-picture { height: 130px; display: flex; align-items: center; justify-content: center; position: relative; container-type: size; }
-.page-picture img { max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.35); }
-/* A page turned on its side: it's turned after it's sized, so size it as if the box were turned too */
-.page-picture img.sideways { max-width: 100cqh; max-height: 100cqw; }
-/* Small notes over the picture: "Left out" (only on unticked pages) and how far the page is turned */
-.page-left-out-note, .page-turn-note {
-  position: absolute;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 0.8em;
-  font-weight: 600;
-  pointer-events: none;
-}
-.page-left-out-note { display: none; background: var(--text); color: var(--bg); }
-#pageGrid li.left-out .page-left-out-note { display: block; }
-.page-turn-note { top: 2px; right: 2px; background: var(--accent); color: #fff; }
-.page-turn-note[hidden] { display: none; }
-.page-blank { width: 70%; aspect-ratio: 8.5 / 11; background: var(--card); border: 1px dashed var(--border); }
-.page-name { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 0.9em; }
-.page-name input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
-.page-moves { display: flex; justify-content: space-between; gap: 4px; }
-.page-moves button { flex: 1; min-width: 0; padding-left: 0; padding-right: 0; } /* three share the card's width */
 
-/* The note in a row when a PDF has been signed or filled in */
-li .edits-note { display: block; color: var(--accent-text); font-size: 0.85em; }
+/* These native popovers close with Escape or a click outside. */
+.info-pop { position: fixed; inset: calc(70px + env(safe-area-inset-top)) max(var(--gutter), calc((100vw - var(--content)) / 2)) auto auto; width: min(370px, calc(100% - 32px)); margin: 0; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: var(--s5); color: var(--text); background: var(--card); box-shadow: var(--dialog-shadow); max-height: calc(100dvh - 100px); overflow: auto; }
+.info-pop:popover-open { animation: appear var(--speed) var(--ease); }
+.info-pop h2 { display: flex; align-items: center; gap: var(--s2); font-size: 18px; margin-bottom: var(--s3); }
+.info-pop p, .info-pop li { font-size: 14px; color: var(--secondary); }
+.info-pop p + p, .info-pop li + li { margin-top: var(--s3); }
+.info-pop ol { list-style: decimal; padding-left: 18px; }
+.info-pop li::marker { color: var(--accent-text); font-weight: 700; }
+#privacyInfo h2 .icon { color: var(--green); }
 
-/* The sign / fill in window (js/editor.js): nearly the whole screen, with the pages scrolling
-   in the middle and the buttons staying at the top and bottom */
-#editor {
-  width: min(1000px, calc(100vw - 24px));
-  height: calc(100dvh - 24px);
-  max-width: none;
-  max-height: none;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--text);
-  box-sizing: border-box;
-}
-#editor[open] { display: flex; flex-direction: column; }
-#editor::backdrop { background: rgb(0 0 0 / 0.5); }
-#editor h2 { margin: 0 0 8px; font-size: 1.2em; overflow-wrap: anywhere; }
-.editor-top { padding: 12px 16px 8px; border-bottom: 1px solid var(--border); }
-.editor-bottom { padding: 8px 16px 12px; border-top: 1px solid var(--border); }
-.editor-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.editor-tools button.secondary { padding: 8px 12px; display: inline-flex; align-items: center; gap: 6px; }
-.editor-tools button span[aria-hidden] { margin-right: 2px; } /* a little space after the ✍ 📅 symbols */
-/* A small picture of your signature inside the Signature button */
-#addSignature img { height: 22px; max-width: 70px; object-fit: contain; background: #fff; border-radius: 4px; }
-.editor-tools .zoom { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-#zoomLabel { min-width: 3.2em; text-align: center; font-size: 0.9em; color: var(--muted); }
-.item-text { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; }
-.item-text input { flex: 1; min-width: 0; max-width: 360px; }
-#editorHint { margin: 8px 0 0; color: var(--muted); font-size: 0.9em; }
-#editorHint.warning { color: var(--text); background: var(--accent-soft); border-radius: 6px; padding: 6px 10px; }
-#editorMessage { margin: 0; }
-#editorMessage.error { color: var(--error); background: var(--error-bg); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }
-#editor .buttons { margin: 0; justify-content: flex-end; }
-#editor .buttons button { padding: 10px 14px; }
-.flatten { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 8px; font-size: 0.95em; }
-
-/* The scrolling column of pages. The pages are white paper in both light and dark mode. */
-.editor-pages {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  background: var(--bg);
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-.edit-page {
-  color-scheme: light; /* the page is paper: its boxes and ticks stay light in dark mode too */
+/* The five tools form one row on a laptop. Each has its own paper illustration. */
+main { padding-top: 35px; }
+.tasks { margin-bottom: var(--s6); }
+#tasksHeading { font-size: clamp(26px, 2.6vw, 32px); font-weight: 720; letter-spacing: -.046em; margin-bottom: 19px; }
+.rays { width: 29px; height: 29px; margin-left: 5px; vertical-align: 6px; color: var(--accent); overflow: visible; }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.tile {
+  --tool: #7850df;
+  --tool-light: #c8b6ff;
+  --tool-dark: #5834bf;
   position: relative;
-  flex: none;
-  margin: 0 auto; /* in the middle, but zoomed-in pages can still scroll to their left edge */
-  background: #fff;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 13px;
+  padding: 17px 17px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  text-align: left;
+  color: var(--text);
+  box-shadow: var(--shadow);
 }
-.edit-page > img { display: block; width: 100%; height: 100%; user-select: none; }
-.edit-page-number {
-  position: absolute;
-  right: 6px;
-  bottom: 4px;
-  font-size: 0.75em;
-  color: #6b7280;
-  pointer-events: none;
+.tile[data-value='split'] { --tool: #f08b48; --tool-light: #ffcb9c; --tool-dark: #cc5b28; }
+.tile[data-value='png'] { --tool: #39ae87; --tool-light: #a3e5ca; --tool-dark: #168364; }
+.tile[data-value='jpg'] { --tool: #4c91e9; --tool-light: #aad6ff; --tool-dark: #2d6bc4; }
+.tile[data-value='long'] { --tool: #de6c9d; --tool-light: #fab6d3; --tool-dark: #bb427c; }
+.tile-icon { width: 48px; height: 48px; flex: none; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 1px rgb(35 25 68 / .07)); }
+.tile-icon .paper { fill: var(--tool); }
+.tile-icon .back { fill: var(--tool-light); }
+.tile-icon .deep { fill: var(--tool-dark); }
+.tile-icon .white { fill: var(--paper); }
+.tile-icon .ink { stroke: var(--paper); stroke-width: 1.7; }
+.tile-icon .cut { stroke: var(--tool-dark); stroke-width: 1.45; }
+.tile-icon text { fill: var(--paper); font: 800 6.8px var(--font); letter-spacing: .15px; }
+.tile-words { display: block; min-width: 0; width: 100%; }
+.tile-title { display: block; font-size: 15.5px; line-height: 1.32; font-weight: 680; letter-spacing: -.027em; }
+.tile-text { display: block; margin-top: 5px; font-size: 14px; color: var(--muted); line-height: 1.42; font-weight: 400; letter-spacing: -.005em; text-wrap: pretty; }
+.tile::after { content: ''; position: absolute; top: 16px; right: 16px; width: 19px; height: 19px; background: var(--field); border: 1.5px solid var(--border); border-radius: 50%; }
+.tile[aria-checked='true'] { background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--shadow); }
+.tile[aria-checked='true'] .tile-title { color: var(--accent-text); }
+.tile[aria-checked='true']::after { background: var(--accent) var(--tick) center / 15px no-repeat; border-color: var(--accent); }
+@media (hover: hover) {
+  .tiles .tile:hover { background: var(--card); border-color: var(--accent-line); box-shadow: var(--lift); transform: translateY(-2px); }
+  .tiles .tile[aria-checked='true']:hover { background: var(--accent-soft); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--lift); }
 }
-#editor.placing .edit-page { cursor: crosshair; outline: 2px dashed var(--accent-text); outline-offset: 2px; }
 
-/* A signature, text box or date on a page. Its handles show when it's selected. */
-.placed {
-  position: absolute;
-  box-sizing: border-box;
-  border: 1px dashed transparent;
-  cursor: move;
-  touch-action: none; /* dragging it with a finger moves it instead of scrolling the page */
-  z-index: 2;
-}
-.placed:hover { border-color: #93b4ea; }
-.placed.selected, .placed:focus-visible { border-color: #2563eb; outline: none; background: rgb(37 99 235 / 0.06); }
-.placed img { position: absolute; left: 50%; top: 50%; pointer-events: none; user-select: none; }
-.placed-remove, .placed-resize { display: none; position: absolute; }
-.placed.selected .placed-remove, .placed.selected .placed-resize,
-.placed:focus-within .placed-remove { display: flex; }
-/* ✕ at the top-left corner, the resize handle at the bottom-right, so they never overlap */
-.placed-remove {
-  top: -14px;
-  left: -14px;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  border-radius: 50%;
+/* The files get more room than the settings. Both panels line up at the top. */
+.workspace { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(370px, 1fr); gap: 22px; align-items: start; }
+.panel, .result { min-width: 0; padding: var(--panel-pad); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: var(--panel-shadow); }
+.files-panel { display: flex; flex-direction: column; min-height: 444px; }
+.workspace:not(:has(.draggable, .pdf-options[open]:not([hidden]), #splitModeRow:not([hidden]), #qualityRow:not([hidden]))) .files-panel { align-self: stretch; }
+.panel-heading, .panel-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.panel-heading { justify-content: space-between; min-height: 28px; margin-bottom: 22px; }
+.panel-title { line-height: 1.4; font-size: 20px; }
+.panel-title > .icon { color: var(--accent-text); width: 22px; height: 22px; }
+.file-count { display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; min-width: 25px; height: 23px; border-radius: var(--radius-sm); background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.files-panel:has(.draggable) .file-count { background: var(--accent-soft); color: var(--accent-text); }
+.scan-row { display: flex; align-items: center; margin-block: -8px; gap: var(--s2); }
+#scanButton { min-height: 40px; padding: 8px 13px; font-size: 14px; border-color: var(--border); gap: 7px; }
+#scanButton .icon { width: 18px; height: 18px; }
+.scan-hint { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.scan-hint .link { font-size: inherit; padding-inline: 2px; }
+
+/* The whole dashed area opens the picker. Its dots fade near the text. */
+.dropzone {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
-  line-height: 1;
-  background: #2563eb;
-  color: #fff;
+  min-height: 303px;
+  padding: var(--s5) var(--s4);
+  border-radius: var(--radius-lg);
+  background: var(--drop-bg);
+  color: var(--text);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--speed), box-shadow var(--speed);
 }
-.placed-resize {
-  right: -9px;
-  bottom: -9px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  border: 3px solid #2563eb;
-  box-sizing: border-box;
-  cursor: nwse-resize;
-}
-@media (pointer: coarse) {
-  /* Bigger handles for fingers */
-  .placed-remove { width: 30px; height: 30px; top: -18px; left: -18px; min-width: 0; min-height: 0; }
-  .placed-resize { width: 26px; height: 26px; right: -14px; bottom: -14px; }
-}
-
-/* The PDF's own form fields, as boxes you can type into on the page.
-   --k is screen pixels per page point (set by js/editor.js), so the letters grow with the zoom. */
-#editor .form-field {
+.dropzone::before {
+  content: '';
   position: absolute;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0 2px;
-  border: 1px solid #93b4ea;
-  border-radius: 2px;
-  background: rgb(224 237 255 / 0.85);
-  color: #111;
-  font: calc(var(--k) * var(--letters) * 1px) Helvetica, Arial, sans-serif;
-  z-index: 1;
+  z-index: -1;
+  inset: 2px;
+  border-radius: inherit;
+  background: radial-gradient(circle, var(--dot) .85px, transparent 1.05px) center / 16px 16px;
+  mask-image: linear-gradient(to right, #0008, transparent 39%, transparent 61%, #0008);
+  pointer-events: none;
 }
-#editor textarea.form-field { resize: none; }
-#editor input.form-field[type="checkbox"], #editor input.form-field[type="radio"] { accent-color: #2563eb; padding: 0; }
-#editor .form-field:focus { outline: 2px solid #2563eb; background: #fff; }
-#editor .form-field:disabled { background: rgb(229 231 235 / 0.7); }
+.drop-border { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--accent-line); stroke-width: 1.6; stroke-dasharray: 7 6; pointer-events: none; }
+.drop-illustration { display: block; width: 202px; height: 108px; margin: -4px 0 9px; overflow: visible; transition: transform 220ms var(--ease); }
+.drop-title { font-weight: 690; font-size: 21px; line-height: 1.32; letter-spacing: -.035em; }
+.formats { margin-top: var(--s1); font-size: 14px; color: var(--muted); }
+.pick-files { min-width: 161px; min-height: 46px; margin-top: 18px; padding: 11px 22px; font-size: 15px; }
+.pick-files .icon { width: 19px; height: 19px; }
+.paste-hint { font-size: 13px; color: var(--muted); margin-top: 11px; }
+kbd { display: inline-block; padding: 1px 6px; margin-left: 2px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; color: var(--secondary); background: var(--card); font: 500 12px/1.4 var(--font); }
+.dropzone.dragging { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.dropzone.dragging .drop-border { stroke: var(--accent); }
+.dropzone.dragging .drop-illustration { transform: translateY(-5px) scale(1.06); }
+@media (hover: hover) {
+  .dropzone:hover { background: var(--accent-soft); }
+  .dropzone:hover .drop-border { stroke: var(--accent); }
+  .dropzone:hover .drop-illustration { transform: translateY(-3px); }
+}
+.sign-tip { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 17px; text-align: center; font-size: 13.5px; color: var(--muted); }
+.sign-tip .icon { width: 17px; height: 17px; color: var(--accent-text); }
+.sign-tip strong { color: var(--secondary); font-weight: 600; }
 
-/* The signature window */
-#signaturePad {
-  width: min(560px, calc(100vw - 24px));
-  max-height: calc(100dvh - 24px);
-  padding: 16px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--text);
-  box-sizing: border-box;
+/* Once there are files, leave a shorter drop area for adding more. */
+.files-panel:has(.draggable) { min-height: 0; }
+.files-panel:has(.draggable) .dropzone { flex: none; flex-direction: row; gap: var(--s3); padding: var(--s4); min-height: 88px; flex-wrap: wrap; }
+.files-panel:has(.draggable) :is(.drop-illustration, .formats, .sign-tip) { display: none; }
+.files-panel:has(.draggable) .drop-title { font-size: 15px; letter-spacing: -.015em; font-weight: 550; }
+.files-panel:has(.draggable) .pick-files { margin: 0; min-width: 0; min-height: var(--target); padding: 9px 15px; font-size: 14px; order: -1; }
+.files-panel:has(.draggable) .paste-hint { margin: 0; }
+.list-tools { display: flex; align-items: center; justify-content: flex-end; gap: var(--s1); margin: 10px 0 6px; }
+.files-panel:not(:has(.draggable)) .list-tools { display: none; }
+.list-tools .plain { font-size: 13.5px; font-weight: 550; min-height: 40px; }
+.list-tools .icon { width: 16px; height: 16px; }
+.list-tools #clearButton { color: var(--muted); }
+.list-tools #clearButton:hover { color: var(--error); background: var(--error-bg); }
+.reorder-hint { margin-right: auto; font-size: 13px; color: var(--muted); }
+#fileList { min-width: 0; display: grid; gap: 10px; }
+#fileList:has(.empty) { display: block; }
+.draggable, .result-files li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); min-width: 0; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 13px; }
+.draggable { cursor: grab; transition: border-color var(--speed), background-color var(--speed); }
+.draggable:focus-within { border-color: var(--accent-line); }
+li.dragging { opacity: .4; }
+li.drop-target { outline: 2px solid var(--accent); outline-offset: 1px; background: var(--accent-soft); }
+.row-main, .row-actions, .extra { display: flex; align-items: center; }
+.row-main { min-width: 0; flex: 1 1 180px; gap: var(--s3); }
+.handle { color: var(--faint); user-select: none; font-size: 19px; line-height: 1; }
+.thumb { width: 44px; height: 44px; background: var(--surface); object-fit: contain; border: 1px solid var(--line); border-radius: 7px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+.row-text { min-width: 0; flex: 1; }
+.name { display: block; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.size, .edits-note { display: block; font-size: 13px; line-height: 1.45; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.edits-note { color: var(--accent-text); }
+.row-actions { gap: 3px; margin-left: auto; }
+.row-actions button.small, .page-moves button.small { padding: 0; width: var(--target); height: var(--target); border: 0; box-shadow: none; background: var(--surface); font-size: 0; color: var(--secondary); }
+.row-actions button::before, .page-moves button::before, #combineButton::after {
+  content: '';
+  display: block;
+  width: 19px;
+  height: 19px;
+  background: currentColor;
+  mask: var(--arrow) center / contain no-repeat;
 }
-#signaturePad::backdrop { background: rgb(0 0 0 / 0.5); }
-#signaturePad h2 { margin: 0 0 10px; font-size: 1.2em; }
-#signaturePad .buttons { margin: 8px 0 0; justify-content: flex-end; }
-.sig-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px; background: var(--accent-soft); border-radius: 8px; }
-.sig-saved img { height: 44px; max-width: 160px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px 6px; }
-.sig-ways { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
-.sig-ways button {
-  background: transparent;
-  color: var(--text);
-  border-radius: 8px 8px 0 0;
-  padding: 8px 14px;
-  border-bottom: 3px solid transparent;
+.row-actions button:nth-child(1)::before { transform: rotate(-90deg); }
+.row-actions button:nth-child(2)::before { transform: rotate(90deg); }
+.row-actions button:nth-child(3)::before, .page-moves button:nth-child(2)::before { mask-image: var(--turn); }
+.row-actions button:nth-child(4)::before { mask-image: var(--cross); }
+.page-moves button:first-child::before { transform: rotate(180deg); }
+@media (hover: hover) {
+  .row-actions button.small:not(:disabled):hover, .page-moves button.small:not(:disabled):hover { color: var(--accent-text); background: var(--accent-soft); }
+  .row-actions button.small:last-child:hover { color: var(--error); background: var(--error-bg); }
 }
-.sig-ways button[aria-selected="true"] { color: var(--accent-text); border-bottom-color: var(--accent-text); font-weight: 600; }
-.sig-panel { padding: 12px 0 4px; }
-.sig-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
-.sig-row .hint { color: var(--muted); font-size: 0.9em; flex: 1; }
-.sig-row label { display: inline-flex; align-items: center; gap: 4px; }
-.sig-row input[type="text"] { flex: 1; min-width: 0; }
-/* The drawing area is white paper in both light and dark mode, with a line to sign on */
-#sigCanvas {
+.extra { padding-top: var(--s3); border-top: 1px solid var(--line); gap: var(--s2); flex-wrap: wrap; flex: 1 0 100%; min-width: 0; font-size: 13.5px; }
+.extra .note { color: var(--muted); }
+.extra .wrong, .note.wrong { color: var(--error); }
+.extra input.pages { width: 85px; }
+.extra input[type='password'] { flex: 1 1 125px; }
+.extra .small { padding-inline: 11px; font-size: 13.5px; color: var(--accent-text); background: var(--accent-soft); border-color: transparent; box-shadow: none; }
+.extra .choose-pages { margin-left: auto; }
+.draggable[data-state='unreadable'] { border-color: var(--error-line); background: var(--error-bg); }
+.draggable[data-state='unreadable'] .thumb, .draggable[data-state='unreadable'] .name { color: var(--error); }
+.draggable[data-state='checking'] .thumb { animation: pulse 1.2s ease-in-out infinite alternate; }
+
+/* Form controls keep their normal keyboard and screen-reader behavior. */
+:is(input[type='text'], input[type='password'], input[type='number'], select):not(.form-field) {
   display: block;
   width: 100%;
-  height: 180px;
-  background: #fff linear-gradient(to right, #cbd5e1, #cbd5e1) no-repeat 16px calc(100% - 40px) / calc(100% - 32px) 1px;
+  min-height: var(--target);
+  padding: 10px 13px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  cursor: crosshair;
-  touch-action: none; /* drawing with a finger draws instead of scrolling */
+  border-radius: var(--radius);
+  background-color: var(--field);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+  transition: border-color var(--speed), box-shadow var(--speed);
 }
-.sig-styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
-.sig-style {
-  background: #fff;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  padding: 10px 12px;
-  font-size: 1.7em;
-  text-align: left;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.sig-style[aria-checked="true"] { border-color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-text); }
-.sig-preview { min-height: 60px; display: flex; justify-content: center; }
-.sig-preview img {
-  max-width: 100%;
-  max-height: 160px;
-  /* a checkerboard behind the picture shows which parts are see-through */
-  background: repeating-conic-gradient(#e5e7eb 0% 25%, #fff 0% 50%) 0 0 / 16px 16px;
-  border-radius: 6px;
-}
-#sigMessage { margin: 6px 0 0; min-height: 1.2em; color: var(--error); }
+select:not(.form-field) { appearance: none; cursor: pointer; background-image: var(--chevron); background-position: right 12px center; background-size: 19px; background-repeat: no-repeat; padding-right: 38px; text-overflow: ellipsis; }
+input::placeholder { color: var(--faint); opacity: 1; }
+:is(input[type='text'], input[type='password'], input[type='number'], select):not(.form-field):focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: 1px solid var(--accent); outline-offset: 0; }
+input.invalid:not(.form-field), input.invalid:not(.form-field):focus { border-color: var(--error); background-color: var(--error-bg); outline-color: var(--error); }
+input[type='checkbox']:not(.form-field), input[type='radio']:not(.form-field) { width: 19px; height: 19px; flex: none; accent-color: var(--accent); cursor: pointer; }
+input[type='checkbox']:not(.form-field) { appearance: none; border: 1.5px solid var(--faint); border-radius: 5px; background: var(--field); }
+input[type='checkbox']:not(.form-field):checked { border-color: var(--accent); background: var(--accent) var(--tick) center / 16px no-repeat; }
+label.check, label.checkbox, .flatten, .sig-row label { display: inline-flex; gap: 10px; align-items: center; min-height: var(--target); cursor: pointer; line-height: 1.4; }
+input[type='range'] { flex: 1; min-width: 70px; min-height: var(--target); cursor: pointer; accent-color: var(--accent); }
+#qualityValue { min-width: 51px; padding: 4px 8px; border-radius: var(--radius-sm); text-align: center; background: var(--accent-soft); color: var(--accent-text); font-variant-numeric: tabular-nums; font-weight: 600; }
 
-/* Small notes at the top: "new version ready", "Install PDF Glue", and the iPhone tip (js/app.js) */
-.notice {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 8px 8px 14px;
-}
-.notice-text { flex: 1 1 200px; }
-.notice button.dismiss { background: transparent; color: var(--muted); }
+/* Output settings use full-width controls with their labels above them. */
+.settings-panel { display: flex; flex-direction: column; gap: 17px; }
+.settings-panel > h2 { margin-bottom: 5px; }
+.setting, .split-extra { display: flex; align-items: center; flex-wrap: wrap; gap: 7px var(--s2); min-width: 0; }
+.setting > label:not(.check, .checkbox), .split-extra > label, .sig-row > label[for] { flex-basis: 100%; font-size: 14px; font-weight: 600; color: var(--secondary); line-height: 1.4; }
+.setting .hint, .split-extra { flex: 1 0 100%; }
+.hint, .summary-hint { color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.hint:empty, .summary-hint:empty { display: none; }
+.name-field { display: flex; align-items: stretch; min-width: 0; width: 100%; }
+#outputName { flex: 1; border-radius: var(--radius) 0 0 var(--radius); position: relative; }
+#outputExtension { display: flex; align-items: center; justify-content: center; min-width: 59px; padding: 0 13px; background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-left: 0; border-radius: 0 var(--radius) var(--radius) 0; font-size: 14px; font-weight: 500; }
+#splitEvery { max-width: 120px; }
+#lockPasswordBox { flex: 1; }
+#lockShowButton { color: var(--accent-text); }
+.pdf-options { border-block: 1px solid var(--line); margin-top: 2px; }
+.pdf-options summary { display: flex; flex-wrap: wrap; align-items: center; position: relative; min-height: 53px; padding: 12px 27px 12px 0; gap: 5px; color: var(--secondary); font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+.pdf-options summary::-webkit-details-marker { display: none; }
+.pdf-options summary::after { content: ''; width: 20px; height: 20px; position: absolute; right: 1px; top: calc(50% - 10px); background: var(--chevron) center / contain no-repeat; transition: transform var(--speed) var(--ease); }
+.pdf-options[open] summary::after { transform: rotate(180deg); }
+.pdf-options[open] summary, .pdf-options summary:hover { color: var(--accent-text); }
+.summary-hint { font-weight: 400; }
+.pdf-options .setting { margin-bottom: var(--s4); }
+.pdf-options .setting:has(.check) { margin-bottom: var(--s2); gap: 2px; }
+.pdf-options .setting:has(.check) .hint { padding-left: 29px; }
+.setting label.check, .setting label.checkbox { font-size: 14px; color: var(--secondary); letter-spacing: -.012em; }
+.skip-row { margin-block: -9px -3px; }
+.run { min-width: 0; margin-top: auto; }
+#combineButton { width: 100%; min-height: 50px; gap: 11px; font-weight: 650; font-size: 16px; }
+#combineButton:disabled { opacity: 1; background: var(--disabled-bg); color: var(--disabled-text); box-shadow: none; }
+#combineButton::after { width: 18px; height: 18px; flex: none; }
+
+/* Status and error messages are easy to distinguish from the form. */
+#status:not(:empty), .error:not(:empty), .warning:not(:empty), #sigMessage:not(:empty), #scanStatus:not(:empty) { display: block; border-radius: var(--radius); padding: 12px 14px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+#status:not(:empty) { margin-top: var(--s3); background: var(--green-bg); color: var(--green); border: 1px solid var(--green-line); animation: appear var(--speed) var(--ease); }
+.run:has(#combineButton:disabled) #status:not(.error):not(:empty) { color: var(--accent-text); background: var(--accent-soft); border-color: var(--accent-line); }
+#status.error:not(:empty), .error:not(:empty), .warning:not(:empty), #sigMessage:not(:empty) { background: var(--error-bg); color: var(--error); border: 1px solid var(--error-line); }
+#status:empty, #scanStatus:empty, #sigMessage:empty, #editorMessage:empty { margin: 0; padding: 0; }
+
+/* Undo floats above the work, without intercepting clicks when it is empty. */
+.undo-bar { display: flex; align-items: center; gap: var(--s3); position: fixed; z-index: 10; left: 50%; bottom: calc(var(--s6) + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 32px); width: max-content; pointer-events: none; }
+.undo-bar.showing { min-height: 54px; padding: 5px 7px 5px 18px; border-radius: 14px; color: var(--toast-text); background: var(--toast-bg); box-shadow: var(--dialog-shadow); pointer-events: auto; animation: toast-in 200ms var(--ease); }
+#undoMessage { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-right: var(--s2); font-size: 14px; }
+#undoButton { background: transparent; color: var(--toast-accent); box-shadow: none; padding: 8px 12px; }
+#undoButton:focus-visible { outline-color: var(--toast-accent); outline-offset: -2px; }
+
+/* Keep optional installation and update notices separate from the editing tools. */
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: 9px 10px 9px 16px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); color: var(--secondary); font-size: 14px; }
+.notice > .icon { color: var(--accent-text); }
+.notice-text { flex: 1 1 180px; min-width: 0; }
+.notice button.small { color: var(--accent-text); background: var(--accent-soft); box-shadow: none; border: 0; }
+.notice button.dismiss { background: transparent; color: var(--muted); min-width: var(--target); font-size: 16px; }
+#updateNote { margin-bottom: var(--s5); }
+#installNote, #iosInstallNote { margin-top: var(--s5); }
 .share-icon { vertical-align: -3px; color: var(--accent-text); }
+footer { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); flex-wrap: wrap; margin-top: 30px; padding: 21px 0 calc(30px + env(safe-area-inset-bottom)); color: var(--muted); border-top: 1px solid var(--line); font-size: 13px; }
+footer .local { display: inline-flex; align-items: center; gap: 7px; color: var(--secondary); font-weight: 500; }
+footer .icon { width: 16px; height: 16px; }
+footer a { color: inherit; }
+footer a:hover { color: var(--accent-text); }
 
-/* A tick box with its words, like "Download straight away" */
-label.checkbox { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-label.checkbox input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+/* The result has its own toolbar and a scrollable, neutral preview surface. */
+.result { margin-top: var(--s6); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s5); animation: appear 200ms var(--ease); scroll-margin: 16px; }
+.result-head { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
+.result-head > div { min-width: 0; }
+.result-head > .icon { width: 42px; height: 42px; color: var(--green); background: var(--green-bg); border-radius: 13px; padding: 9px; }
+.result-details { display: block; margin-top: 3px; color: var(--muted); font-size: 14px; }
+.result-preview { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: var(--s4); max-height: min(63vh, 620px); min-width: 0; padding: var(--s5); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.result-page, .result-picture { flex: none; display: block; max-width: 100%; height: auto; background: var(--paper); box-shadow: var(--paper-shadow); }
+.result-page { max-width: min(100%, 700px); }
+.result-note { color: var(--muted); font-size: 14px; text-align: center; padding: var(--s3); }
+.result-files { display: grid; gap: var(--s2); width: 100%; max-width: 720px; }
+.result-files li { flex-wrap: nowrap; padding: var(--s3); }
+.result-files .thumb :is(img, canvas) { max-width: 100%; max-height: 100%; object-fit: contain; background: var(--paper); }
 
-/* The result panel: a preview of what was made, with Download, Print and Close (js/results.js) */
-.result {
-  background: var(--card);
-  border-radius: 12px;
-  padding: 14px 16px;
-  margin: 16px 0;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
-}
-.result-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.result h2 { margin: 0; font-size: 1.1em; overflow-wrap: anywhere; }
-.result-details { color: var(--muted); font-size: 0.9em; }
-.result-preview {
-  margin-top: 12px;
-  max-height: min(60vh, 560px);
-  overflow-y: auto;
-  background: var(--bg);
-  border-radius: 8px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-.result-preview:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-.result-page, .result-picture {
-  display: block;
-  max-width: 100%;
-  height: auto;
-  background: #fff;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
-}
-.result-note { margin: 0; color: var(--muted); font-size: 0.9em; text-align: center; }
-.result-files { margin: 0; width: 100%; }
-.result-files li { margin-bottom: 6px; padding: 6px 10px; }
-.result-files .thumb img, .result-files .thumb canvas { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; }
-.result .buttons { margin: 12px 0 0; }
-@media (max-width: 560px) { .result .buttons button { flex: 1; } } /* three equal buttons on phones */
+/* Native dialogs share a soft backdrop, a clear title and a row of actions. */
+dialog { --dialog-pad: 24px; width: min(900px, calc(100vw - 32px)); max-width: none; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: var(--dialog-pad); margin: auto; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-panel); box-shadow: var(--dialog-shadow); overscroll-behavior: contain; }
+dialog[open] { animation: appear 180ms var(--ease); }
+dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(5px); }
+dialog h2 { font-size: 22px; }
+dialog .hint { font-size: 14px; }
+dialog .buttons { justify-content: flex-end; }
+dialog .buttons button { min-width: 82px; }
+dialog .buttons > button:first-child:not(:nth-last-child(2)) { margin-right: auto; }
+#pageView[open], #scanEditor[open], #editor[open] { display: flex; flex-direction: column; }
+#pageView[open], #scanEditor[open] { gap: var(--s3); }
+#pageView > :not(#pageGrid), #scanEditor > * { flex: none; }
+#pageView .buttons, #signaturePad .buttons { border-top: 1px solid var(--line); padding-top: var(--s4); }
+#pageViewSummary { color: var(--secondary); font-size: 14px; font-weight: 500; }
 
-/* Printing a result: the frame for PDFs sits out of sight, and the print area only shows on paper */
+/* Page cards can be reordered. Turned pictures still fit inside their frames. */
+#pageGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: var(--s3); overflow: auto; min-height: 140px; padding: 4px; margin: 1px -4px; }
+#pageGrid li { display: flex; flex-direction: column; align-items: stretch; min-width: 0; gap: 5px; padding: 9px; background: var(--accent-soft); border: 1.5px solid var(--accent); border-radius: 14px; cursor: grab; }
+#pageGrid li.left-out { background: var(--surface); border-color: var(--line); }
+#pageGrid li.left-out .page-picture img, #pageGrid li.left-out .page-blank { opacity: .35; }
+.page-choice { display: flex; flex-direction: column; cursor: pointer; user-select: none; gap: var(--s2); }
+.page-picture { height: 160px; display: flex; align-items: center; justify-content: center; position: relative; container-type: size; }
+.page-picture img { max-width: 100%; max-height: 100%; background: var(--paper); box-shadow: var(--paper-shadow); }
+.page-picture img.sideways { max-width: 100cqh; max-height: 100cqw; }
+.page-blank { width: 70%; max-height: 100%; aspect-ratio: 8.5 / 11; background: var(--paper); border: 1px dashed var(--border); }
+.page-left-out-note, .page-turn-note { position: absolute; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: var(--radius-round); pointer-events: none; }
+.page-left-out-note { display: none; background: var(--toast-bg); color: var(--toast-text); }
+.left-out .page-left-out-note { display: block; }
+.page-turn-note { top: 3px; right: 3px; background: var(--accent); color: var(--on-accent); }
+.page-name { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 14px; font-weight: 550; min-height: 29px; }
+.page-moves { display: flex; justify-content: space-between; gap: 2px; }
+.page-moves button.small { flex: 1; min-width: 0; background: var(--card); }
+
+/* The sign editor keeps its tools visible above and below the scrolling paper. */
+#editor { width: min(1040px, calc(100vw - 32px)); height: calc(100vh - 32px); height: calc(100dvh - 32px); padding: 0; }
+.editor-top, .editor-bottom { flex: none; padding: 16px 22px; }
+.editor-top { border-bottom: 1px solid var(--line); }
+.editor-bottom { border-top: 1px solid var(--line); }
+.editor-top h2 { margin-bottom: var(--s3); }
+.editor-tools, .zoom, .item-text { display: flex; align-items: center; gap: var(--s2); }
+.editor-tools { flex-wrap: wrap; }
+.editor-tools button { font-size: 14px; padding-inline: 13px; }
+.editor-tools .icon { width: 18px; height: 18px; color: var(--accent-text); }
+#addSignature img { height: 24px; max-width: 72px; object-fit: contain; border-radius: 4px; background: var(--paper); }
+#changeSignature { color: var(--accent-text); }
+.zoom { margin-left: auto; gap: 2px; padding: 2px; border-radius: var(--radius); background: var(--surface); }
+.zoom button { min-width: var(--target); padding: 0; font-size: 21px; font-weight: 400; border: 0; background: transparent; box-shadow: none; }
+#zoomLabel { min-width: 49px; font-size: 13px; text-align: center; color: var(--secondary); font-variant-numeric: tabular-nums; }
+.item-text, #editorHint { margin-top: 10px; }
+.item-text input { flex: 1; max-width: 400px; }
+#editorMessage:not(:empty), .flatten { margin-bottom: var(--s2); }
+.flatten { font-size: 14px; }
+.editor-pages { flex: 1; min-height: 100px; overflow: auto; background: var(--surface); padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s4); }
+.edit-page { color-scheme: light; position: relative; flex: none; margin: 0 auto; background: var(--paper); box-shadow: var(--paper-shadow); }
+.edit-page > img { display: block; width: 100%; height: 100%; user-select: none; }
+.edit-page-number { position: absolute; right: 6px; bottom: 4px; font-size: 11px; color: #666473; pointer-events: none; }
+#editor.placing .edit-page { cursor: crosshair; outline: 2px dashed var(--accent-text); outline-offset: 2px; }
+
+/* These handles move and resize signatures, dates and text on the actual page. */
+.placed { position: absolute; border: 1px dashed transparent; cursor: move; touch-action: none; z-index: 2; }
+.placed:hover { border-color: var(--paper-accent); }
+.placed.selected, .placed:focus-visible { border-color: var(--paper-accent); outline: none; background: rgb(104 65 217 / .07); }
+.placed img { position: absolute; left: 50%; top: 50%; pointer-events: none; user-select: none; }
+.placed-remove, .placed-resize { display: none; position: absolute; }
+.placed.selected .placed-remove, .placed.selected .placed-resize, .placed:focus-within .placed-remove { display: flex; }
+.placed-remove { top: -16px; left: -16px; width: 28px; height: 28px; min-height: 0; max-width: none; padding: 0; border-radius: 50%; font-size: 13px; background: var(--paper-accent); color: var(--paper); }
+.placed-resize { right: -10px; bottom: -10px; width: 19px; height: 19px; border: 3px solid var(--paper-accent); border-radius: 50%; background: var(--paper); cursor: nwse-resize; }
+.placed-remove::after, .placed-resize::after { content: ''; position: absolute; width: 44px; height: 44px; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+
+/* PDF fields must use their real size, not the size of the app's normal inputs. */
+#editor .form-field { position: absolute; max-width: none; padding: 0 2px; border: 1px solid #ab92ec; border-radius: 2px; background: var(--paper-field); color: var(--paper-ink); font: calc(var(--k) * var(--letters) * 1px) Helvetica, Arial, sans-serif; z-index: 1; }
+#editor textarea.form-field { resize: none; }
+#editor input.form-field:is([type='checkbox'], [type='radio']) { accent-color: var(--paper-accent); padding: 0; }
+#editor .form-field:focus { outline: 2px solid var(--paper-accent); outline-offset: 0; background: var(--paper); }
+#editor .form-field:disabled { background: rgb(229 231 235 / .7); }
+
+/* The signature pad has a segmented tab bar and a white area to sign on. */
+#signaturePad { width: min(560px, calc(100vw - 24px)); }
+#signaturePad h2 { margin-bottom: var(--s4); }
+.sig-saved, .sig-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.sig-saved { padding: var(--s3); background: var(--accent-soft); border-radius: var(--radius); margin-bottom: var(--s4); }
+.sig-saved img { height: 44px; max-width: 140px; object-fit: contain; background: var(--paper); border-radius: 6px; padding: 4px; }
+.sig-saved button { font-size: 14px; padding-inline: 12px; }
+.sig-ways { display: flex; gap: var(--s1); border-radius: 13px; padding: var(--s1); background: var(--surface); }
+.sig-ways button { flex: 1; background: transparent; border: 1px solid transparent; color: var(--muted); box-shadow: none; font-size: 14px; }
+.sig-ways button[aria-selected='true'] { color: var(--accent-text); border-color: var(--line); background: var(--card); box-shadow: var(--shadow); }
+.sig-ways button:hover:not([aria-selected='true']) { color: var(--text); background: transparent; }
+.sig-panel { padding-top: var(--s4); }
+.sig-row { margin: var(--s2) 0; font-size: 14px; }
+.sig-row .hint { font-size: 13px; flex: 1; }
+.sig-row input[type='text'] { flex: 1; }
+#sigCanvas { display: block; width: 100%; height: 184px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--paper) linear-gradient(#d5d3de, #d5d3de) no-repeat 16px calc(100% - 40px) / calc(100% - 32px) 1px; cursor: crosshair; touch-action: none; }
+.sig-styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: var(--s3); margin: 14px 0; }
+.sig-style { display: block; background: var(--paper); box-shadow: none; border: 2px solid var(--border); padding: 13px; font-size: 26px; font-weight: normal; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sig-styles .sig-style:hover, .sig-style[aria-checked='true'] { border-color: var(--accent); background: var(--paper); }
+.sig-style[aria-checked='true'] { box-shadow: 0 0 0 2px var(--accent-soft); }
+.sig-preview { min-height: 60px; display: flex; justify-content: center; }
+.sig-preview img { max-width: 100%; max-height: 160px; background: repeating-conic-gradient(#e6e4ef 0% 25%, #fff 0% 50%) 0 0 / 16px 16px; border-radius: var(--radius-sm); }
+#sigInkRow { gap: var(--s4); }
+#signaturePad .buttons { margin-top: var(--s3); }
+
+/* Scanning uses a dark stage and blue corner dots to match the instructions. */
+#scanEditor { width: min(660px, calc(100vw - 24px)); }
+.scan-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+#scanClose { width: var(--target); padding: 0; }
+#scanStage { position: relative; height: min(55dvh, 540px); display: flex; align-items: center; justify-content: center; background: #13131c; border-radius: var(--radius); overflow: hidden; }
+#scanFrame { position: relative; flex: none; }
+#scanFrame canvas, #scanFrame svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#scanShade { fill: rgb(0 0 0 / .47); }
+#scanOutline { fill: none; stroke: var(--scan-blue); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.scan-corner { position: absolute; width: 48px; height: 48px; max-width: none; margin: -24px 0 0 -24px; padding: 0; border: 0; border-radius: 50%; background: transparent; box-shadow: none; cursor: grab; touch-action: none; }
+#scanFrame .scan-corner:hover { background: transparent; }
+.scan-corner::after { content: ''; position: absolute; inset: 13px; border-radius: 50%; background: var(--paper); border: 3px solid var(--scan-blue); box-shadow: 0 1px 4px rgb(0 0 0 / .5); }
+.scan-corner.dragging { cursor: grabbing; }
+.scan-corner.dragging::after, .scan-corner:focus-visible::after { background: #acd2ff; inset: 10px; }
+#scanEditor .scan-corner:focus-visible { outline: 3px solid var(--paper); outline-offset: -6px; }
+#scanMagnifier { position: absolute; top: 8px; left: 8px; width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--paper); box-shadow: var(--paper-shadow); pointer-events: none; }
+#scanMagnifier.right { left: auto; right: 8px; }
+#scanPreview { max-width: calc(100% - 16px); max-height: calc(100% - 16px); background: var(--paper); box-shadow: var(--paper-shadow); }
+.scan-looks { min-width: 0; border: 0; padding: 0; margin-bottom: var(--s4); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.scan-looks legend { padding: 0; margin-bottom: var(--s2); font-weight: 600; }
+.scan-looks label { display: flex; align-items: center; justify-content: center; position: relative; min-height: var(--target); text-align: center; font-size: 14px; padding: 8px 2px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; user-select: none; }
+.scan-looks input[type='radio']:not(.form-field) { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.scan-looks label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.scan-looks label:has(input:focus-visible) { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+#scanEditor .buttons button { padding-inline: 13px; }
+
+/* Medium screens keep the same reading order without squeezing the controls. */
+@media (max-width: 1120px) {
+  :root { --gutter: 28px; --panel-pad: 21px; }
+  .tiles { gap: 11px; }
+  .tile { padding-inline: 14px; }
+  .tile-title { font-size: 15px; }
+  .tile-text { font-size: 13.5px; }
+  .workspace { gap: 18px; grid-template-columns: minmax(0, 1fr) 354px; }
+  .extra .choose-pages { margin-left: 0; }
+}
+@media (max-width: 930px) {
+  .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tile { grid-column: span 2; }
+  .tile:nth-child(n+4) { grid-column: span 3; flex-direction: row; align-items: center; padding-right: 40px; }
+  .tile:nth-child(n+4)::after { top: calc(50% - 10px); }
+  .workspace { grid-template-columns: minmax(0, 1.2fr) minmax(310px, 1fr); gap: var(--s4); }
+  .settings-panel { gap: 15px; }
+  .reorder-hint { display: none; }
+  .draggable .row-main { flex-basis: 100%; }
+  .row-actions { margin-left: 0; width: 100%; gap: 5px; }
+  .row-actions button.small { flex: 1; }
+  .extra .small { flex: 1; }
+  .extra .note:nth-child(3) { flex: 1; }
+  .extra input.pages { width: 70px; }
+  .privacy-long { display: none; }
+  .privacy-short { display: inline; }
+  footer { justify-content: center; text-align: center; }
+}
+@media (max-width: 760px) {
+  :root { --gutter: 20px; --panel-pad: 20px; }
+  .header-inner { min-height: 70px; }
+  .header-actions { gap: var(--s3); }
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
+  .files-panel { min-height: 0; }
+  .draggable .row-main { flex-basis: 170px; }
+  .row-actions { width: auto; margin-left: auto; }
+  .row-actions button.small { flex: none; }
+  .result { grid-template-columns: minmax(0, 1fr); gap: var(--s4); }
+  .result .buttons button { flex: 1 1 auto; }
+  .result-preview { padding: var(--s3); }
+  .result-preview, .result .buttons { grid-column: 1; }
+  .settings-panel { gap: var(--s4); }
+  .settings-panel > h2 { margin-bottom: 2px; }
+  .panel-heading { margin-bottom: var(--s5); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile, .tile:nth-child(n+4) { grid-column: span 1; flex-direction: column; align-items: flex-start; padding: 15px; gap: 9px; }
+  .tile:last-child { grid-column: 1 / -1; flex-direction: row; align-items: center; padding-right: 42px; }
+  .tile:nth-child(4)::after { top: 16px; }
+  .tile-title { font-size: 15.5px; }
+  .tile-icon { width: 43px; height: 43px; }
+  .header-actions .help { width: var(--target); height: var(--target); }
+  .header-actions .help span, .header-divider { display: none; }
+  .help .icon { width: 22px; height: 22px; }
+  .scan-row { margin-block: -6px; }
+  #scanButton, .privacy, .list-tools .plain { min-height: var(--target); }
+  :is(input[type='text'], input[type='password'], input[type='number'], select):not(.form-field) { font-size: 16px; }
+}
+
+/* On phones, the tools become compact rows and the action follows the user. */
+@media (max-width: 560px) {
+  :root { --gutter: 16px; --panel-pad: 16px; --radius-panel: 17px; }
+  .wrap { width: auto; margin-left: max(var(--gutter), env(safe-area-inset-left)); margin-right: max(var(--gutter), env(safe-area-inset-right)); }
+  .header-inner { min-height: 66px; gap: var(--s2); }
+  h1 { gap: 7px; font-size: 22px; }
+  .logo { width: 36px; height: 38px; }
+  .header-actions { gap: 3px; }
+  .header-actions .privacy { padding: 6px 9px; font-size: 12.5px; gap: 5px; min-height: 34px; }
+  .privacy::before { inset-block: -6px; }
+  .privacy .icon { width: 16px; height: 16px; }
+  .privacy .caret { display: none; }
+  .header-actions .help { margin-right: -9px; }
+  .info-pop { inset: calc(60px + env(safe-area-inset-top)) 16px auto auto; }
+  main { padding-top: var(--s6); }
+  #tasksHeading { font-size: clamp(22px, 6.3vw, 26px); margin-bottom: 15px; }
+  .rays { width: 22px; height: 22px; margin-left: 3px; vertical-align: 4px; }
+  .tasks { margin-bottom: var(--s5); }
+  .tiles { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .tile, .tile:nth-child(n+4), .tile:last-child { grid-column: 1; flex-direction: row; align-items: center; gap: 12px; padding: 12px 37px 12px 13px; border-radius: 13px; min-height: 70px; }
+  .tile::after, .tile:nth-child(n+4)::after { top: calc(50% - 9px); right: 12px; width: 18px; height: 18px; }
+  .tile-icon { width: 40px; height: 40px; }
+  .tile-title { font-size: 15px; letter-spacing: -.02em; }
+  .tile-text { font-size: 13px; line-height: 1.35; margin-top: 3px; }
+  .panel-heading { margin-bottom: 15px; min-height: 36px; gap: var(--s2); }
+  .panel-title { font-size: 18px; gap: 7px; }
+  .panel-title > .icon { width: 20px; height: 20px; }
+  .file-count { min-width: 22px; height: 21px; padding-inline: 6px; font-size: 12px; }
+  #scanButton { font-size: 13.5px; padding: 8px 10px; gap: 6px; }
+  .dropzone { padding: var(--s5) var(--s3); min-height: 264px; }
+  .drop-illustration { width: 170px; height: 91px; }
+  .drop-title { font-size: 19px; }
+  .formats { font-size: 13px; }
+  .pick-files { min-height: 46px; margin-top: 15px; }
+  .sign-tip { font-size: 13px; margin-top: 13px; line-height: 1.45; }
+  .scan-hint { text-align: center; display: block; }
+  .scan-hint:not(:has(.touch-only)) { display: none; }
+  .files-panel:has(.draggable) .dropzone { padding: var(--s3); gap: var(--s2); min-height: 76px; }
+  .files-panel:has(.draggable) .drop-title { display: none; }
+  .files-panel:has(.draggable) .paste-hint { font-size: 12px; }
+  .draggable { padding: var(--s3); gap: 10px; }
+  .draggable .row-main { flex-basis: 100%; gap: var(--s2); }
+  .row-actions { width: 100%; }
+  .row-actions button.small { flex: 1; }
+  .extra { gap: 7px; font-size: 13px; }
+  .extra input.pages { width: 75px; }
+  .extra .note:nth-child(3) { flex: 1 1 105px; }
+  .extra .small { padding-inline: 8px; font-size: 13px; flex: 1 1 120px; }
+  .extra input[type='password'] { flex-basis: 140px; }
+  .extra .note:first-child:only-of-type { flex-basis: 100%; }
+  .list-tools { margin: 4px 0; }
+  .list-tools .plain { min-height: 44px; }
+  .reorder-hint { display: none; }
+  .settings-panel { gap: 16px; }
+  .setting label.checkbox, .setting label.check { font-size: 14px; }
+  .pdf-options summary { min-height: 51px; }
+  .result { padding: var(--panel-pad); margin-top: var(--s5); }
+  .result .buttons { gap: 6px; }
+  .result .buttons button { padding-inline: 10px; font-size: 14px; }
+  .result .buttons .icon { width: 16px; height: 16px; }
+  .result-preview { padding: var(--s2); }
+  .result-head h2 { font-size: 18px; }
+  .notice { padding: 10px 12px; gap: 6px; font-size: 13px; }
+  .notice > .icon { display: none; }
+  .notice-text { flex: 1 1 145px; }
+  .notice button.small { padding-inline: 9px; }
+  footer { margin-top: var(--s6); font-size: 12.5px; gap: var(--s2); line-height: 1.7; padding-top: var(--s4); }
+  footer a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) { padding-bottom: calc(85px + env(safe-area-inset-bottom)); }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) .run {
+    position: fixed;
+    z-index: 5;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 12px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -5px 22px rgb(25 18 57 / .07);
+  }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) .run #status:not(:empty) { max-height: 25dvh; overflow: auto; margin-top: 8px; }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) .undo-bar { bottom: calc(90px + env(safe-area-inset-bottom)); }
+  html:has(#fileList .draggable) { scroll-padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  dialog { --dialog-pad: 16px; width: calc(100vw - 16px); max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  dialog h2 { font-size: 19px; }
+  dialog .hint { font-size: 13px; }
+  dialog .buttons { gap: 6px; }
+  dialog .buttons button { font-size: 14px; padding-inline: 11px; min-width: 0; }
+  #pageView[open], #scanEditor[open] { gap: 10px; }
+  #pageGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #pageGrid li { padding: 6px; }
+  .page-picture { height: 142px; }
+  .page-moves { gap: 1px; }
+  .page-moves button.small { min-height: 44px; }
+  #editor { width: 100vw; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+  .editor-top { padding: calc(12px + env(safe-area-inset-top)) 12px 10px; }
+  .editor-bottom { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .editor-tools { gap: 6px; }
+  .editor-tools button { padding-inline: 10px; gap: 5px; }
+  .editor-tools .icon { width: 16px; height: 16px; }
+  .editor-top h2 { margin-bottom: 9px; }
+  #editorHint { margin-top: 7px; }
+  #addSignature img { display: none; }
+  .zoom { padding: 0; }
+  .editor-pages { padding: 12px; }
+  .sig-ways button { padding-inline: 8px; }
+  #signaturePad { width: calc(100vw - 16px); }
+  #sigCanvas { height: 162px; }
+  #scanEditor { width: calc(100vw - 16px); }
+  #scanStage { height: min(48dvh, 420px); }
+  .scan-looks { grid-template-columns: 1fr 1.3fr .8fr .8fr; gap: 4px; }
+  .scan-looks label { font-size: 12px; border-radius: var(--radius-sm); }
+  #scanEditor .buttons button { flex: 1 1 auto; padding-inline: 9px; }
+}
+@media (max-width: 375px) {
+  :root { --gutter: 13px; --panel-pad: 14px; }
+  .header-actions .privacy { padding-inline: 8px; }
+  .tile, .tile:nth-child(n+4) { gap: 10px; padding-left: 11px; }
+  .tile-text { font-size: 12.5px; }
+  .tile-icon { width: 37px; height: 37px; }
+  .panel-title { font-size: 17px; }
+  dialog { --dialog-pad: 12px; }
+  #pageGrid { gap: 6px; }
+  #pageGrid li { padding: 5px; }
+  .page-picture { height: 130px; }
+  dialog .buttons button { padding-inline: 9px; }
+}
+@media (pointer: coarse) {
+  #scanButton, .list-tools .plain { min-height: var(--target); }
+  .placed-remove { width: 32px; height: 32px; top: -18px; left: -18px; }
+  .placed-resize { width: 26px; height: 26px; right: -14px; bottom: -14px; }
+}
+@media (max-height: 510px) {
+  #scanStage { height: 42dvh; }
+  .editor-top, .editor-bottom { padding-block: 8px; }
+  .editor-top h2 { margin-bottom: 5px; }
+  .editor-pages { min-height: 130px; }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) .run { position: static; box-shadow: none; padding: 0; border: 0; }
+  body:has(#fileList .draggable):has(#resultPanel[hidden]) { padding-bottom: 0; }
+}
+
+/* Small movements give feedback, but are optional. */
+@keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes pulse { from { opacity: .5; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .tiles .tile:hover, button:active:not(:disabled), .dropzone:hover .drop-illustration, .dropzone.dragging .drop-illustration, .dropzone:active .pick-files { transform: none !important; }
+}
+@media (forced-colors: active) {
+  input[type='checkbox']:not(.form-field), select:not(.form-field) { appearance: auto; }
+  .tile[aria-checked='true'], .dropzone { outline: 2px solid Highlight; }
+  .tile[aria-checked='true']::after { background: Highlight; forced-color-adjust: none; }
+  .row-actions button.small, .page-moves button.small { font-size: 18px; }
+  .row-actions button::before, .page-moves button::before { display: none; }
+}
+
+/* Only the result goes to the printer, never the app around it. */
 .print-frame { position: fixed; right: 0; bottom: 0; width: 1px; height: 1px; border: 0; opacity: 0; pointer-events: none; }
 #printArea { display: none; }
 @media print {
-  body.printing-result { margin: 0; max-width: none; padding: 0; background: #fff; }
+  body.printing-result { margin: 0; padding: 0 !important; background: #fff; min-height: 0; }
   body.printing-result > *:not(#printArea) { display: none !important; }
   body.printing-result #printArea { display: block; }
   #printArea img { display: block; max-width: 100%; max-height: 100vh; margin: 0 auto; break-after: page; }
   #printArea img.tall { max-height: none; width: 100%; }
   #printArea img:last-child { break-after: auto; }
 }
-
-/* Phones and other narrow screens */
-@media (max-width: 560px) {
-  body { margin: 16px auto; }
-  /* The sign / fill in window takes the whole phone screen, with smaller buttons at the top */
-  #editor { width: 100vw; height: 100dvh; border-radius: 0; }
-  #editor h2 { font-size: 1.05em; margin-bottom: 6px; }
-  .editor-tools { gap: 4px; }
-  .editor-tools button.secondary, .editor-tools button.small { padding: 6px 8px; }
-  #addSignature img { display: none; }
-  #editorHint { font-size: 0.85em; margin-top: 6px; }
-  .editor-top { padding: 8px 10px 6px; }
-  .editor-bottom { padding: 6px 10px 8px; }
-  .editor-pages { padding: 8px; }
-  h1 { font-size: 1.6rem; margin-top: 0; }
-  .setting input[type="text"], .setting input[type="password"] { flex: 1; width: auto; min-width: 0; }
-  .pdf-options .setting input[type="text"], .pdf-options .setting input[type="password"] { flex: 1; width: auto; min-width: 0; }
-  .setting select { max-width: 100%; }
-  .buttons #combineButton { order: -1; flex: 1 1 100%; }
-}
-/* Bigger tap targets on touch screens */
-@media (pointer: coarse) {
-  button.small { min-width: 40px; min-height: 40px; }
-  button { min-height: 44px; }
-  /* wider page cards, so each page's three big buttons (← ↻ →) fit side by side */
-  #pageGrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-}
-
-/* ---------- Scanning paper (js/scan.js) ---------- */
-
-/* The "📷 Scan paper" button and its hint, under the drop area */
-.scan-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: -8px 0 16px; }
-.scan-hint { flex: 1 1 220px; color: var(--muted); font-size: 0.85em; }
-/* A button that looks like a link ("choose a saved photo") */
-button.link {
-  background: none;
-  color: var(--accent-text);
-  padding: 0;
-  min-height: 0;
-  font-size: inherit;
-  text-decoration: underline;
-}
-
-/* The scan window. On phones it fills nearly the whole screen. */
-#scanEditor {
-  width: min(620px, calc(100vw - 16px));
-  max-width: none;
-  max-height: calc(100dvh - 16px);
-  padding: 12px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--card);
-  color: var(--text);
-  box-sizing: border-box;
-}
-#scanEditor[open] { display: flex; flex-direction: column; gap: 8px; }
-#scanEditor::backdrop { background: rgb(0 0 0 / 0.6); }
-.scan-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-#scanEditor h2 { margin: 0; font-size: 1.2em; }
-#scanEditor .hint { margin: 0; color: var(--muted); font-size: 0.9em; min-height: 1.2em; }
-#scanEditor .buttons { margin: 0; justify-content: flex-end; }
-#scanStatus { margin: 0; }
-#scanStatus:empty { display: none; }
-#scanStatus.error { color: var(--error); background: var(--error-bg); border-radius: 6px; padding: 6px 10px; }
-
-/* The area showing the photo (or the finished page). Always dark, so the paper stands out. */
-#scanStage {
-  position: relative;
-  height: min(58dvh, 560px);
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #111827;
-  border-radius: 8px;
-  overflow: hidden;
-}
-#scanFrame { position: relative; flex: none; }
-#scanFrame canvas, #scanFrame svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#scanShade { fill: rgb(0 0 0 / 0.45); }
-#scanOutline { fill: none; stroke: #3b82f6; stroke-width: 2; vector-effect: non-scaling-stroke; }
-
-/* The corner dots: a big invisible circle to grab (easy with a finger) with a small dot in the middle */
-.scan-corner {
-  position: absolute;
-  width: 48px;
-  height: 48px;
-  min-height: 0;
-  margin: -24px 0 0 -24px; /* centered on the corner */
-  padding: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: grab;
-  touch-action: none; /* dragging a dot mustn't scroll the page */
-}
-.scan-corner::after {
-  content: "";
-  position: absolute;
-  inset: 13px;
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.85);
-  border: 3px solid #2563eb;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
-}
-.scan-corner.dragging { cursor: grabbing; }
-.scan-corner.dragging::after, .scan-corner:focus-visible::after { background: #93c5fd; inset: 10px; }
-#scanEditor .scan-corner:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
-
-/* The magnifier that shows what's under your finger, in a top corner of the photo */
-#scanMagnifier {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  width: 120px;
-  height: 120px;
-  border-radius: 50%;
-  border: 3px solid #fff;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
-  pointer-events: none;
-}
-#scanMagnifier.right { left: auto; right: 8px; }
-
-/* The finished page */
-#scanPreview {
-  max-width: calc(100% - 16px);
-  max-height: calc(100% - 16px);
-  background: #fff;
-  box-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
-}
-
-/* The 4 looks, side by side like a row of tabs */
-.scan-looks { border: 0; padding: 0; margin: 0 0 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.scan-looks legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
-.scan-looks label {
-  position: relative;
-  text-align: center;
-  padding: 8px 2px;
-  border: 2px solid var(--border);
-  border-radius: 8px;
-  cursor: pointer;
-  user-select: none;
-}
-/* The round radio button itself is hidden; the whole label is the button */
-.scan-looks input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.scan-looks label:has(input:checked) { border-color: var(--accent-text); background: var(--accent-soft); font-weight: 600; }
-.scan-looks label:has(input:focus-visible) { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-
-@media (max-width: 560px) {
-  #scanEditor { padding: 10px; }
-  #scanEditor .buttons button { flex: 1 1 auto; padding: 10px 12px; }
-}
 </style>
 </head>
 <body>
-  <!-- HTML: the structure of the page -->
-  <h1><svg class="logo" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#2563eb"/><rect x="9" y="12" width="26" height="35" rx="4" fill="#bfdbfe" transform="rotate(-9 22 29.5)"/><rect x="29" y="17" width="26" height="35" rx="4" fill="#fff" transform="rotate(7 42 34.5)"/><path d="M32 19c-5 7-7.5 10.5-7.5 14.5a7.5 7.5 0 0 0 15 0c0-4-2.5-7.5-7.5-14.5z" fill="#60a5fa" stroke="#2563eb" stroke-width="2.5"/><path d="M29 33.5a3 3 0 0 0 3 3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>PDF Glue</h1>
-  <p class="privacy">
-    🔒 Your files never leave your computer. Everything happens right here
-    in your browser, and nothing is uploaded anywhere. Passwords you type are only
-    used to open your files. They are never stored or sent.
-  </p>
-  <!-- Small notes about the app (see js/app.js). They stay hidden unless they apply. -->
-  <p class="notice" id="updateNote" hidden role="status">
-    <span class="notice-text">A new version of PDF Glue is ready. Reloading clears your list of files.</span>
-    <button id="updateReload" class="small">Reload</button>
-    <button id="updateLater" class="small dismiss" aria-label="Not now">✕</button>
-  </p>
-  <p class="notice" id="installNote" hidden>
-    <span class="notice-text">Install PDF Glue to open it like an app, even without internet.</span>
-    <button id="installButton" class="small">Install</button>
-    <button id="installDismiss" class="small dismiss" aria-label="Don't show this again">✕</button>
-  </p>
-  <p class="notice" id="iosInstallNote" hidden>
-    <span class="notice-text">Tip: to keep PDF Glue on your Home Screen, tap Share
-      <svg class="share-icon" viewBox="0 0 20 20" width="16" height="16" aria-label="(the square with an arrow)" role="img"><path d="M10 2v11M6 6l4-4 4 4M5 9H3.5v9h13V9H15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      then “Add to Home Screen”.</span>
-    <button id="iosInstallDismiss" class="small dismiss" aria-label="Don't show this again">✕</button>
-  </p>
-  <noscript><p class="privacy">PDF Glue needs JavaScript turned on to work.</p></noscript>
-
-  <!-- "What do you want to do?" tiles. js/tiles.js makes one tile for each choice in the Output
-       list further down, and hides that list. Picking a tile picks that choice. -->
-  <section class="tasks" id="tasks" hidden>
-    <h2 id="tasksHeading">What do you want to do?</h2>
-    <div class="tiles" id="taskTiles" role="radiogroup" aria-labelledby="tasksHeading"></div>
-  </section>
-
-  <!-- The drop area. Clicking it (or pressing Enter on it) opens the normal file picker too. -->
-  <div class="dropzone" id="dropzone" role="button" tabindex="0">
-    <span class="desktop-only">Drag PDFs or images (JPG, PNG, WebP, GIF, BMP) here, or click to choose them
-      <span class="paste-hint">You can also paste a screenshot or copied files with <kbd id="pasteKeys">Ctrl+V</kbd></span></span>
-    <span class="touch-only">Tap to choose PDFs or images (JPG, PNG, WebP, GIF, BMP)</span>
-  </div>
-  <!-- hidden; multiple = allow several files; accept = only show PDFs and the pictures we can read -->
-  <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp" multiple hidden>
-
-  <!-- Scanning paper with the camera: a photo of a page becomes a straight, clean "scan" (see js/scan.js) -->
-  <div class="scan-row">
-    <button id="scanButton" type="button" class="secondary">📷 Scan paper</button>
-    <span class="scan-hint">
-      <span class="desktop-only">Choose a photo of a paper page: it comes out straight and clean, like a scan.</span>
-      <span class="touch-only">Take a photo of a paper page: it comes out straight and clean, like a scan.
-        Or <button id="scanSavedButton" type="button" class="link">choose a saved photo</button>.</span>
-    </span>
-  </div>
-  <!-- capture="environment" asks phones to open the back camera straight away. Computers ignore it
-       and show the normal file picker. The second box is the same without the camera (photo library). -->
-  <input type="file" id="scanInput" accept="image/*" capture="environment" multiple hidden>
-  <input type="file" id="scanSavedInput" accept="image/*" multiple hidden>
-
-  <ul id="fileList"></ul>
-
-  <!-- The "Removed report.pdf · Undo" bar (see js/undo.js). It's always here but empty until needed,
-       so screen readers notice when a message appears in it. -->
-  <div id="undoBar" class="undo-bar">
-    <span id="undoMessage" role="status" aria-live="polite"></span>
-    <button id="undoButton" type="button" hidden>Undo</button>
-  </div>
-
-  <!-- The Output choice. This list is the one true record of what you picked; the tiles above are a
-       friendlier way to set it. Each choice can say how its tile looks (all optional):
-       data-title, data-description, and data-icon (a picture name from js/tiles.js). -->
-  <p class="setting" id="outputFormatRow">
-    <label for="outputFormat">Output:</label>
-    <select id="outputFormat">
-      <option value="pdf" data-icon="combine" data-title="Combine into one PDF" data-description="Glue all your files together, in order.">One PDF (glue everything together)</option>
-      <option value="split" data-icon="split" data-title="Split into separate PDFs" data-description="One PDF per page or picture, in a .zip.">Separate PDFs (one per page or image, in a .zip)</option>
-      <option value="png" data-icon="png" data-title="Make PNG pictures" data-description="Crisp pictures of every page and image.">PNG images (one per picture or PDF page)</option>
-      <option value="jpg" data-icon="jpg" data-title="Make JPG pictures" data-description="Smaller files, great for photos and email.">JPG images (one per picture or PDF page)</option>
-      <option value="long" data-icon="long" data-title="One long picture" data-description="Every page and picture stacked into one image.">One long picture (everything stacked top to bottom)</option>
-    </select>
-  </p>
-
-  <p class="setting">
-    <label for="outputName">Save as:</label>
-    <input type="text" id="outputName" value="combined" maxlength="100"><span id="outputExtension">.pdf</span>
-    <span class="hint" id="outputHint"></span>
-  </p>
-
-  <!-- How "Separate PDFs" splits each PDF (only shown for that output; see splitToPdfs in js/outputs.js) -->
-  <p class="setting" id="splitModeRow" hidden>
-    <label for="splitModeSelect">Split each PDF:</label>
-    <select id="splitModeSelect">
-      <option value="pages">One file per page</option>
-      <option value="every">Every few pages</option>
-      <option value="ranges">By page ranges</option>
-    </select>
-    <span id="splitEveryRow" class="split-extra" hidden>
-      <label for="splitEvery">Pages in each file:</label>
-      <input type="number" id="splitEvery" min="1" step="1" value="2" inputmode="numeric">
-    </span>
-    <span id="splitRangesRow" class="split-extra" hidden>
-      <label for="splitRanges">Ranges:</label>
-      <input type="text" id="splitRanges" placeholder="1-3, 4-10, 11-" autocomplete="off" aria-describedby="splitHint">
-    </span>
-    <span class="hint" id="splitHint"></span>
-  </p>
-
-  <p class="setting" id="pageSizeRow">
-    <label for="pageSizeSelect">Page size for images:</label>
-    <select id="pageSizeSelect">
-      <option value="letter">US Letter</option>
-      <option value="a4">A4</option>
-      <option value="image">Same size as the image</option>
-    </select>
-  </p>
-
-  <!-- Extra choices for PDF results, folded away behind "More options" (see js/pdf-options.js).
-       Only shown for "One PDF" and "Separate PDFs". -->
-  <details class="pdf-options" id="pdfOptions">
-    <summary>More options <span class="summary-hint" id="pdfOptionsSummary"></span></summary>
-
-    <p class="setting">
-      <label for="compressSelect">Make smaller:</label>
-      <select id="compressSelect">
-        <option value="off">Off</option>
-        <option value="gentle">Gentle (keeps text selectable)</option>
-        <option value="strong">Strong (pages become pictures)</option>
-      </select>
-      <span class="hint" id="compressHint"></span>
-    </p>
-
-    <p class="setting">
-      <label for="samePageSizeSelect">Page sizes:</label>
-      <select id="samePageSizeSelect">
-        <option value="keep">Keep each page's size</option>
-        <option value="letter">Make every page US Letter</option>
-        <option value="a4">Make every page A4</option>
-      </select>
-    </p>
-
-    <p class="setting">
-      <label for="pageNumbersSelect">Page numbers:</label>
-      <select id="pageNumbersSelect">
-        <option value="off">Off</option>
-        <option value="center">Bottom center</option>
-        <option value="right">Bottom right</option>
-      </select>
-      <select id="pageNumberStyleSelect" aria-label="How page numbers look" hidden>
-        <option value="plain">1, 2, 3</option>
-        <option value="of">Page 1 of 9</option>
-      </select>
-    </p>
-
-    <p class="setting">
-      <label for="watermarkBox">Watermark:</label>
-      <input type="text" id="watermarkBox" maxlength="40" placeholder="e.g. DRAFT or CONFIDENTIAL" autocomplete="off">
-      <span class="hint" id="watermarkHint">Leave empty for none. Not remembered.</span>
-    </p>
-
-    <p class="setting" id="bookmarksRow">
-      <label class="check"><input type="checkbox" id="bookmarksCheckbox" checked> Add a bookmark for each file</label>
-      <span class="hint">They show in the PDF reader's sidebar, so you can jump to where each file starts.</span>
-    </p>
-
-    <p class="setting">
-      <label class="check"><input type="checkbox" id="lockCheckbox"> Lock with a password</label>
-    </p>
-    <p class="setting" id="lockRow" hidden>
-      <label for="lockPasswordBox">Password:</label>
-      <input type="password" id="lockPasswordBox" autocomplete="new-password" spellcheck="false">
-      <button type="button" class="small" id="lockShowButton" aria-pressed="false">Show</button>
-      <span class="hint">Anyone opening the PDF will need it. It's never stored, so keep it somewhere safe:
-        a forgotten password can't be recovered.</span>
-    </p>
-  </details>
-
-  <p class="setting" id="longFormatRow" hidden>
-    <label for="longFormatSelect">Picture type:</label>
-    <select id="longFormatSelect">
-      <option value="jpg">JPG (smaller file)</option>
-      <option value="png">PNG (sharpest, bigger file)</option>
-    </select>
-  </p>
-
-  <p class="setting" id="sharpnessRow" hidden>
-    <label for="sharpnessSelect">PDF page sharpness:</label>
-    <select id="sharpnessSelect">
-      <option value="150">Normal (for screens and email)</option>
-      <option value="300">High (for printing, bigger files)</option>
-    </select>
-  </p>
-
-  <p class="setting" id="qualityRow" hidden>
-    <label for="qualityRange">JPG quality:</label>
-    <input type="range" id="qualityRange" min="50" max="100" value="92">
-    <span id="qualityValue">92%</span>
-    <span class="hint">Higher looks better but makes bigger files.</span>
-  </p>
-
-  <p class="setting">
-    <label class="checkbox"><input type="checkbox" id="skipPreview"> Download straight away (skip preview)</label>
-  </p>
-
-  <div class="buttons">
-    <button id="sortButton" class="secondary">Sort A–Z</button>
-    <button id="clearButton" class="secondary">Clear all</button>
-    <button id="combineButton">Combine into one PDF</button>
-  </div>
-  <p id="status" role="status" aria-live="polite"></p>
-
-  <!-- The result: a preview of what was made, with Download, Print and Close (see js/results.js).
-       Skipped when "Download straight away" is ticked. -->
-  <section id="resultPanel" class="result" hidden aria-labelledby="resultName">
-    <div class="result-head">
-      <h2 id="resultName"></h2>
-      <span id="resultDetails" class="result-details"></span>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <h1><svg class="logo" viewBox="0 0 48 50" width="43" height="45" aria-hidden="true">
+        <defs><linearGradient id="brandInk" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#9368f1"/><stop offset="1" stop-color="#5c35c9"/></linearGradient></defs>
+        <rect x="5" y="4" width="27" height="37" rx="5" fill="#bca5fa" transform="rotate(-13 18.5 22.5)"/>
+        <path d="M9 12h14M9 17h11" fill="none" stroke="#e8ddff" stroke-width="2.3" stroke-linecap="round" transform="rotate(-13 18.5 22.5)"/>
+        <g transform="rotate(9 29 27)">
+          <path d="M19 8h14l10 10v23a5 5 0 0 1-5 5H19a5 5 0 0 1-5-5V13a5 5 0 0 1 5-5z" fill="url(#brandInk)"/>
+          <path d="M33 8v7a3 3 0 0 0 3 3h7z" fill="#d9c8ff"/>
+          <path d="M28.5 19.5C24.1 25 21.6 28.7 21.6 32a6.9 6.9 0 1 0 13.8 0c0-3.3-2.5-7-6.9-12.5z" fill="#fff"/>
+          <path d="M25 32a3.5 3.5 0 0 0 3.5 3.5" fill="none" stroke="#ab8bf0" stroke-width="1.6" stroke-linecap="round"/>
+        </g>
+      </svg>PDF Glue</h1>
+      <div class="header-actions">
+        <button type="button" class="privacy" popovertarget="privacyInfo" aria-label="Your files never leave your computer. Learn about privacy">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.5 3 7.4 7.5 9.5 4.5-2.1 7.5-5 7.5-9.5V6z"/><path d="m8.7 11.8 2.2 2.2 4.6-4.7"/></svg>
+          <span class="privacy-long">Your files never leave your computer</span><span class="privacy-short">Files stay local</span>
+          <svg class="icon caret" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+        </button>
+        <span class="header-divider" aria-hidden="true"></span>
+        <button type="button" class="plain help" popovertarget="helpInfo" aria-label="How it works">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.8 2.8 0 0 1 5.5.5c0 2-2.8 2.3-2.8 4.2M12 17h.01"/></svg><span>How it works</span>
+        </button>
+      </div>
     </div>
-    <div class="buttons">
-      <button id="resultDownload">Download</button>
-      <button id="resultPrint" class="secondary">Print</button>
-      <button id="resultClose" class="secondary">Close</button>
+    <section class="info-pop" id="privacyInfo" popover aria-labelledby="privacyTitle">
+      <h2 id="privacyTitle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 14v3"/></svg>Private by design</h2>
+      <p><strong>Your files never leave your computer.</strong> Everything happens right here in your browser. Nothing is uploaded anywhere.</p>
+      <p>Passwords are used only to open or lock your PDFs. They are never stored or sent.</p>
+      <p>PDF Glue remembers your settings on this device. It only remembers a signature if you ask it to.</p>
+    </section>
+    <section class="info-pop" id="helpInfo" popover aria-labelledby="helpTitle">
+      <h2 id="helpTitle">How it works</h2>
+      <ol>
+        <li><strong>Choose a tool.</strong> Pick the kind of file you want to make.</li>
+        <li><strong>Add your files.</strong> Choose PDFs or pictures, or scan a paper page. You can change their order, choose pages, sign and fill in PDFs.</li>
+        <li><strong>Check the output settings.</strong> Give your result a name and adjust any options you need.</li>
+        <li><strong>Make your file.</strong> Preview the result, then download or print it.</li>
+      </ol>
+    </section>
+  </header>
+
+  <main class="wrap">
+    <p class="notice" id="updateNote" hidden role="status">
+      <span class="notice-text">A new version of PDF Glue is ready. Reloading clears your list of files.</span>
+      <button id="updateReload" class="small">Reload</button>
+      <button id="updateLater" class="small dismiss" aria-label="Not now">✕</button>
+    </p>
+    <noscript><p class="notice">PDF Glue needs JavaScript turned on to work.</p></noscript>
+
+    <!-- The output select below supplies the titles and choices for these cards. -->
+    <section class="tasks" id="tasks" hidden>
+      <h2 id="tasksHeading">What do you want to do?<svg class="rays" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 19 9 7M12 23 23 12M17 29l12-3" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></h2>
+      <div class="tiles" id="taskTiles" role="radiogroup" aria-labelledby="tasksHeading"></div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel files-panel" aria-labelledby="filesHeading">
+        <div class="panel-heading">
+          <h2 class="panel-title" id="filesHeading">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 10h18"/></svg>
+            Your files <span class="file-count" id="fileCount" aria-label="Number of files">0</span>
+          </h2>
+          <div class="scan-row">
+            <button id="scanButton" type="button" class="secondary" aria-describedby="scanHelp" title="Choose a photo of a paper page to straighten and clean it up">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3m-8 0H5a2 2 0 0 1-2-2v-3M3 12h18"/><path d="M7 9V7h10v2m0 6v2H7v-2"/></svg>Scan paper
+            </button>
+          </div>
+        </div>
+        <span class="sr-only" id="scanHelp">Take or choose a photo of a paper page. It comes out straight and clean, like a scan.</span>
+
+        <!-- The purple file-picker label is part of the drop area's single accessible button. -->
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose files: PDFs or images" aria-describedby="formats">
+          <svg class="drop-border" aria-hidden="true"><rect x="1" y="1" width="99.6%" height="99.3%" rx="15"/></svg>
+          <svg class="drop-illustration" viewBox="0 0 210 114" width="202" height="108" aria-hidden="true">
+            <defs>
+              <linearGradient id="sheetWash" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#f0eaff"/></linearGradient>
+              <linearGradient id="photoSky" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#ccbcff"/><stop offset="1" stop-color="#e6dcff"/></linearGradient>
+              <linearGradient id="photoHill" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#a483ef"/><stop offset="1" stop-color="#7653ce"/></linearGradient>
+              <linearGradient id="plusInk" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#9568f0"/><stop offset="1" stop-color="#6038d0"/></linearGradient>
+              <filter id="sheetShadow" x="-40%" y="-25%" width="190%" height="180%"><feDropShadow dx="0" dy="4" stdDeviation="3.2" flood-color="#39227d" flood-opacity=".15"/></filter>
+              <clipPath id="photoClip"><rect x="105" y="31" width="55" height="49" rx="4"/></clipPath>
+            </defs>
+            <path d="M47 84C7 80 13 48 34 56c14 5 3 16-8 9M165 35c28-25 42 7 22 13-11 3-13-5-5-9" fill="none" stroke="#b7a2eb" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 5"/>
+            <path d="M43 20v12m-6-6h12M175 73v10m-5-5h10" fill="none" stroke="#9c7aea" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M157 5c0 6-2 8-8 9 6 1 8 3 8 9 1-6 3-8 9-9-6-1-8-3-9-9z" fill="#ffbb75"/>
+            <circle cx="34" cy="92" r="2.7" fill="#c0a9f7"/><circle cx="181" cy="18" r="2.5" fill="#ae90f2"/>
+            <g transform="rotate(-13 83 54)" filter="url(#sheetShadow)">
+              <path d="M61 10h35l17 17v61a6 6 0 0 1-6 6H61a6 6 0 0 1-6-6V16a6 6 0 0 1 6-6z" fill="url(#sheetWash)" stroke="#bda8f4" stroke-width="1.5"/>
+              <path d="M96 10v12a5 5 0 0 0 5 5h12z" fill="#d8c8ff" stroke="#bda8f4" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M66 30h17" stroke="#8964df" stroke-width="4" stroke-linecap="round"/>
+              <path d="M66 42h34M66 51h30M66 60h34M66 69h24" stroke="#c7b3f5" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <g transform="rotate(12 132 56)" filter="url(#sheetShadow)">
+              <rect x="98" y="24" width="69" height="64" rx="7" fill="#fff" stroke="#b9a1ed" stroke-width="1.5"/>
+              <g clip-path="url(#photoClip)">
+                <rect x="105" y="31" width="55" height="49" fill="url(#photoSky)"/>
+                <circle cx="143" cy="43" r="6.5" fill="#ffbd71"/>
+                <path d="m102 69 16-17q3-3 6 0l16 17 14-14q3-3 6 0l9 10v20h-67z" fill="#ad8aef"/>
+                <path d="m99 74 17-10q4-3 8 0l8 5 12-9q4-3 8 0l13 9v16H99z" fill="url(#photoHill)"/>
+              </g>
+            </g>
+            <g filter="url(#sheetShadow)">
+              <circle cx="108" cy="87" r="19" fill="url(#plusInk)" stroke="#fff" stroke-width="3.5"/>
+              <path d="M108 79v16m-8-8h16" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/>
+            </g>
+          </svg>
+          <span class="drop-title"><span class="desktop-only">Drop PDFs or images here</span><span class="touch-only">Add PDFs or images</span></span>
+          <span class="formats" id="formats">PDF, JPG, PNG, WebP, GIF, BMP</span>
+          <span class="pick-files"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17V6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v1"/><path d="M5.5 11H21a1.5 1.5 0 0 1 1.4 2l-2.3 6a2 2 0 0 1-1.9 1H5a2 2 0 0 1-2-2l1-5.5A1.5 1.5 0 0 1 5.5 11z"/></svg>Choose files</span>
+          <span class="paste-hint desktop-only">or paste with <kbd id="pasteKeys">Ctrl+V</kbd></span>
+        </div>
+        <input type="file" id="fileInput" accept="application/pdf,image/jpeg,image/png,image/webp,image/gif,image/bmp,.pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp" multiple hidden>
+        <input type="file" id="scanInput" accept="image/*" capture="environment" multiple hidden>
+        <input type="file" id="scanSavedInput" accept="image/*" multiple hidden>
+        <div class="scan-hint"><span class="touch-only">To scan an existing photo, <button id="scanSavedButton" type="button" class="link">choose a saved photo</button>.</span></div>
+        <p class="sign-tip"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM13 20h8"/></svg><span>You can <strong>sign and fill in PDFs</strong> after adding them.</span></p>
+        <div class="list-tools buttons">
+          <span class="reorder-hint desktop-only">Drag to reorder</span>
+          <button id="sortButton" class="secondary plain"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h8M4 18h5M18 5v14m-4-4 4 4 4-4"/></svg>Sort A–Z</button>
+          <button id="clearButton" class="secondary plain"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></svg>Clear all</button>
+        </div>
+        <ul id="fileList" aria-label="Selected files"></ul>
+      </section>
+
+      <!-- These native inputs are also the source of truth for remembered settings. -->
+      <section class="panel settings-panel" aria-labelledby="settingsHeading">
+        <h2 class="panel-title" id="settingsHeading"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h6m4 0h8"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="11" cy="18" r="2"/></svg>Output settings</h2>
+        <p class="setting" id="outputFormatRow">
+          <label for="outputFormat">Output:</label>
+          <select id="outputFormat">
+            <option value="pdf" data-icon="combine" data-title="Combine into one PDF" data-description="Merge files in the order you choose.">One PDF (glue everything together)</option>
+            <option value="split" data-icon="split" data-title="Split into separate PDFs" data-description="Save each page or image as its own PDF.">Separate PDFs (one per page or image, in a .zip)</option>
+            <option value="png" data-icon="png" data-title="Make PNG pictures" data-description="Turn each page into a crisp PNG image.">PNG images (one per picture or PDF page)</option>
+            <option value="jpg" data-icon="jpg" data-title="Make JPG pictures" data-description="Smaller images for photos and email.">JPG images (one per picture or PDF page)</option>
+            <option value="long" data-icon="long" data-title="One long picture" data-description="Stack pages and images from top to bottom.">One long picture (everything stacked top to bottom)</option>
+          </select>
+        </p>
+        <p class="setting">
+          <label for="outputName">Save as</label>
+          <span class="name-field"><input type="text" id="outputName" value="combined" maxlength="100" aria-describedby="outputExtension outputHint"><span id="outputExtension">.pdf</span></span>
+          <span class="hint" id="outputHint"></span>
+        </p>
+        <p class="setting" id="splitModeRow" hidden>
+          <label for="splitModeSelect">Split each PDF</label>
+          <select id="splitModeSelect">
+            <option value="pages">One file per page</option>
+            <option value="every">Every few pages</option>
+            <option value="ranges">By page ranges</option>
+          </select>
+          <span id="splitEveryRow" class="split-extra" hidden>
+            <label for="splitEvery">Pages in each file</label>
+            <input type="number" id="splitEvery" min="1" step="1" value="2" inputmode="numeric">
+          </span>
+          <span id="splitRangesRow" class="split-extra" hidden>
+            <label for="splitRanges">Ranges</label>
+            <input type="text" id="splitRanges" placeholder="1-3, 4-10, 11-" autocomplete="off" aria-describedby="splitHint">
+          </span>
+          <span class="hint" id="splitHint"></span>
+        </p>
+        <p class="setting" id="pageSizeRow">
+          <label for="pageSizeSelect">Page size for images</label>
+          <select id="pageSizeSelect">
+            <option value="letter">US Letter</option>
+            <option value="a4">A4</option>
+            <option value="image">Same size as the image</option>
+          </select>
+        </p>
+        <details class="pdf-options" id="pdfOptions">
+          <summary>More options <span class="summary-hint" id="pdfOptionsSummary"></span></summary>
+          <p class="setting">
+            <label for="compressSelect">Make smaller</label>
+            <select id="compressSelect">
+              <option value="off">Off</option>
+              <option value="gentle">Gentle (keeps text selectable)</option>
+              <option value="strong">Strong (pages become pictures)</option>
+            </select>
+            <span class="hint" id="compressHint"></span>
+          </p>
+          <p class="setting">
+            <label for="samePageSizeSelect">Page sizes</label>
+            <select id="samePageSizeSelect">
+              <option value="keep">Keep each page's size</option>
+              <option value="letter">Make every page US Letter</option>
+              <option value="a4">Make every page A4</option>
+            </select>
+          </p>
+          <p class="setting">
+            <label for="pageNumbersSelect">Page numbers</label>
+            <select id="pageNumbersSelect">
+              <option value="off">Off</option>
+              <option value="center">Bottom center</option>
+              <option value="right">Bottom right</option>
+            </select>
+            <select id="pageNumberStyleSelect" aria-label="How page numbers look" hidden>
+              <option value="plain">1, 2, 3</option>
+              <option value="of">Page 1 of 9</option>
+            </select>
+          </p>
+          <p class="setting">
+            <label for="watermarkBox">Watermark</label>
+            <input type="text" id="watermarkBox" maxlength="40" placeholder="e.g. DRAFT or CONFIDENTIAL" autocomplete="off" aria-describedby="watermarkHint">
+            <span class="hint" id="watermarkHint">Leave empty for none. Not remembered.</span>
+          </p>
+          <p class="setting" id="bookmarksRow">
+            <label class="check"><input type="checkbox" id="bookmarksCheckbox" checked> Add a bookmark for each file</label>
+            <span class="hint">They show in the PDF reader's sidebar, so you can jump to where each file starts.</span>
+          </p>
+          <p class="setting"><label class="check"><input type="checkbox" id="lockCheckbox"> Lock with a password</label></p>
+          <p class="setting" id="lockRow" hidden>
+            <label for="lockPasswordBox">Password</label>
+            <input type="password" id="lockPasswordBox" autocomplete="new-password" spellcheck="false">
+            <button type="button" class="small" id="lockShowButton" aria-pressed="false">Show</button>
+            <span class="hint">Anyone opening the PDF will need it. It's never stored, so keep it somewhere safe: a forgotten password can't be recovered.</span>
+          </p>
+        </details>
+        <p class="setting" id="longFormatRow" hidden>
+          <label for="longFormatSelect">Picture type</label>
+          <select id="longFormatSelect">
+            <option value="jpg">JPG (smaller file)</option>
+            <option value="png">PNG (sharpest, bigger file)</option>
+          </select>
+        </p>
+        <p class="setting" id="sharpnessRow" hidden>
+          <label for="sharpnessSelect">PDF page sharpness</label>
+          <select id="sharpnessSelect">
+            <option value="150">Normal (for screens and email)</option>
+            <option value="300">High (for printing, bigger files)</option>
+          </select>
+        </p>
+        <p class="setting" id="qualityRow" hidden>
+          <label for="qualityRange">JPG quality</label>
+          <input type="range" id="qualityRange" min="50" max="100" value="92" aria-describedby="qualityValue">
+          <span id="qualityValue">92%</span>
+          <span class="hint">Higher looks better but makes bigger files.</span>
+        </p>
+        <p class="setting skip-row"><label class="checkbox"><input type="checkbox" id="skipPreview"> Download straight away (skip preview)</label></p>
+        <div class="run">
+          <div class="buttons"><button id="combineButton" disabled>Combine into one PDF</button></div>
+          <p id="status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
     </div>
-    <div id="resultPreview" class="result-preview" tabindex="0" aria-label="Preview"></div>
-  </section>
-  <!-- What gets printed when you click Print on a picture (only visible on paper) -->
+
+    <!-- Results stay on the page until closed, so you can inspect them before saving. -->
+    <section id="resultPanel" class="result" hidden aria-labelledby="resultName">
+      <div class="result-head">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+        <div><h2 id="resultName"></h2><span id="resultDetails" class="result-details"></span></div>
+      </div>
+      <div class="buttons">
+        <button id="resultDownload"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Download</button>
+        <button id="resultPrint" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6zM18 11h1"/></svg>Print</button>
+        <button id="resultClose" class="secondary">Close</button>
+      </div>
+      <div id="resultPreview" class="result-preview" tabindex="0" aria-label="Preview"></div>
+    </section>
+
+    <p class="notice" id="installNote" hidden>
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M8 21h8M12 18v3M18 2v9m-4-4 4 4 4-4"/></svg>
+      <span class="notice-text">Install PDF Glue to open it like an app, even without internet.</span>
+      <button id="installButton" class="small">Install</button>
+      <button id="installDismiss" class="small dismiss" aria-label="Don't show this again">✕</button>
+    </p>
+    <p class="notice" id="iosInstallNote" hidden>
+      <span class="notice-text">Tip: to keep PDF Glue on your Home Screen, tap Share <svg class="share-icon" viewBox="0 0 20 20" width="16" height="16" aria-label="(the square with an arrow)" role="img"><path d="M10 2v11M6 6l4-4 4 4M5 9H3.5v9h13V9H15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> then “Add to Home Screen”.</span>
+      <button id="iosInstallDismiss" class="small dismiss" aria-label="Don't show this again">✕</button>
+    </p>
+  </main>
+
+  <div id="undoBar" class="undo-bar"><span id="undoMessage" role="status" aria-live="polite"></span><button id="undoButton" type="button" hidden>Undo</button></div>
   <div id="printArea"></div>
 
-  <!-- The page view: a window showing every page of one PDF, opened by "Choose pages…" in its row.
-       You can untick pages to leave them out and change their order (see js/pages.js). -->
+  <!-- Choose pages, rotate them and change their order. -->
   <dialog id="pageView" aria-labelledby="pageViewTitle">
     <h2 id="pageViewTitle">Pages</h2>
     <p class="hint">
-      <span class="desktop-only">Click a page (or untick it) to leave it out, and again to use it. ↻ turns a page.
-        Drag pages, or use ← →, to change the order.</span>
+      <span class="desktop-only">Click a page (or untick it) to leave it out, and again to use it. ↻ turns a page. Drag pages, or use ← →, to change the order.</span>
       <span class="touch-only">Tap a page to leave it out, and again to use it. ↻ turns a page. Use ← → to change the order.</span>
     </p>
     <p class="hint warning" id="pageViewWarning" hidden></p>
@@ -1052,8 +1159,7 @@ button.link {
     </div>
   </dialog>
 
-  <!-- The scan window (js/scan.js): first place the 4 corners of the page on the photo,
-       then pick how the straightened page looks. -->
+  <!-- The scanner first finds the paper, then lets you choose a look. -->
   <dialog id="scanEditor" aria-labelledby="scanTitle" aria-describedby="scanHint">
     <div class="scan-top">
       <h2 id="scanTitle">Scan</h2>
@@ -1063,12 +1169,10 @@ button.link {
     <div id="scanStage">
       <div id="scanFrame" hidden>
         <canvas id="scanPhoto" aria-hidden="true"></canvas>
-        <!-- The outline of the page, and a dark veil over the rest of the photo -->
         <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
           <path id="scanShade" fill-rule="evenodd"/>
           <polygon id="scanOutline"/>
         </svg>
-        <!-- The 4 dots you drag onto the page's corners (or move with the arrow keys) -->
         <button type="button" class="scan-corner" aria-label="Top-left corner" aria-describedby="scanCornerHelp"></button>
         <button type="button" class="scan-corner" aria-label="Top-right corner" aria-describedby="scanCornerHelp"></button>
         <button type="button" class="scan-corner" aria-label="Bottom-right corner" aria-describedby="scanCornerHelp"></button>
@@ -1101,17 +1205,15 @@ button.link {
     <p id="scanStatus" role="status" aria-live="polite"></p>
   </dialog>
 
-  <!-- The sign / fill in window, opened by "Sign / fill in…" in a PDF's row (see js/editor.js).
-       It shows the pages one under another; you put signatures, text and dates on them and type
-       into the PDF's own form fields. -->
+  <!-- Signatures, text, dates and the PDF's own form fields. -->
   <dialog id="editor" aria-labelledby="editorTitle">
     <div class="editor-top">
       <h2 id="editorTitle">Sign / fill in</h2>
       <div class="editor-tools" role="toolbar" aria-label="Add to the pages">
-        <button id="addSignature" class="secondary"><span aria-hidden="true">✍</span> Signature<img alt="" hidden></button>
+        <button id="addSignature" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15zM13 20h8"/></svg>Signature<img alt="" hidden></button>
         <button id="changeSignature" class="small" aria-label="Change signature" title="Make a new signature" hidden>Change…</button>
-        <button id="addText" class="secondary"><span aria-hidden="true">Aa</span> Text</button>
-        <button id="addDate" class="secondary"><span aria-hidden="true">📅</span> Date</button>
+        <button id="addText" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V4h14v3M12 4v16m-4 0h8"/></svg>Text</button>
+        <button id="addDate" class="secondary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2"/></svg>Date</button>
         <span class="zoom">
           <button id="zoomOut" class="small" aria-label="Zoom out" title="Zoom out">−</button>
           <span id="zoomLabel" aria-live="polite">100%</span>
@@ -1126,8 +1228,7 @@ button.link {
     </div>
     <div id="editorPages" class="editor-pages"></div>
     <div class="editor-bottom">
-      <label class="flatten" id="flattenRow" hidden><input type="checkbox" id="flattenBox">
-        Make the form answers permanent (they can't be changed later)</label>
+      <label class="flatten" id="flattenRow" hidden><input type="checkbox" id="flattenBox"> Make the form answers permanent (they can't be changed later)</label>
       <p id="editorMessage" role="status" aria-live="polite"></p>
       <div class="buttons">
         <button id="editorClear" class="secondary">Start over</button>
@@ -1137,7 +1238,7 @@ button.link {
     </div>
   </dialog>
 
-  <!-- The signature window: draw, type or choose a picture of your signature (see js/signature.js) -->
+  <!-- The signature is saved on this device only when the user opts in. -->
   <dialog id="signaturePad" aria-labelledby="signaturePadTitle">
     <h2 id="signaturePadTitle">Your signature</h2>
     <div class="sig-saved" id="sigSaved" hidden>
@@ -1152,12 +1253,10 @@ button.link {
     </div>
     <div id="sigDraw" class="sig-panel" role="tabpanel" aria-labelledby="sigTabDraw">
       <canvas id="sigCanvas" role="img" aria-label="Drawing area for your signature"></canvas>
-      <p class="sig-row"><span class="hint">Sign above with your mouse, finger or pen.</span>
-        <button id="sigClear" class="small">Clear</button></p>
+      <p class="sig-row"><span class="hint">Sign above with your mouse, finger or pen.</span><button id="sigClear" class="small">Clear</button></p>
     </div>
     <div id="sigType" class="sig-panel" role="tabpanel" aria-labelledby="sigTabType" hidden>
-      <p class="sig-row"><label for="sigName">Your name:</label>
-        <input type="text" id="sigName" maxlength="60" autocomplete="name"></p>
+      <p class="sig-row"><label for="sigName">Your name:</label><input type="text" id="sigName" maxlength="60" autocomplete="name"></p>
       <div id="sigStyles" class="sig-styles" role="radiogroup" aria-label="Handwriting style"></div>
     </div>
     <div id="sigPicture" class="sig-panel" role="tabpanel" aria-labelledby="sigTabPicture" hidden>
@@ -1177,12 +1276,28 @@ button.link {
     </div>
   </dialog>
 
-  <footer>
-    Everything runs in your browser. Built with the open-source libraries
-    <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> and
-    <a href="https://github.com/101arrowz/fflate">fflate</a> (MIT license) and
-    <a href="https://mozilla.github.io/pdf.js/">pdf.js</a> by Mozilla (Apache 2.0 license).
+  <footer class="wrap">
+    <span class="local"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M2 20h20M9 10l2 2 4-4"/></svg>Everything runs in your browser.</span>
+    <span>Built with <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> and <a href="https://github.com/101arrowz/fflate">fflate</a> (MIT license) and <a href="https://mozilla.github.io/pdf.js/">pdf.js</a> by Mozilla (Apache 2.0 license).</span>
   </footer>
+
+  <!-- Make the new inline app artwork a PNG for the iPhone Home Screen. -->
+  <script>
+    (() => {
+      const icon = new Image();
+      icon.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 180;
+        const context = canvas.getContext('2d');
+        if (!context) return;
+        context.fillStyle = '#6841d9';
+        context.fillRect(0, 0, 180, 180);
+        context.drawImage(icon, 0, 0, 180, 180);
+        document.querySelector('link[rel="apple-touch-icon"]').href = canvas.toDataURL('image/png');
+      };
+      icon.src = document.querySelector('link[rel="icon"]').href;
+    })();
+  </script>
 
   <!-- The libraries (pdf-lib and fflate) are included below, so this file works on its own. -->
   <script>
@@ -1798,11 +1913,6 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 </script>
-  <!-- pdf.js (Mozilla's PDF reader) draws PDF pages as pictures. It's big, so it's only loaded
-       when first needed: for a PDF's thumbnail, the page view, or turning a PDF into images
-       (see loadPdfJs in js/pdfs.js). -->
-
-  <!-- JavaScript: the behavior of the page, split by topic (see the js folder) -->
   <script>
 /* js/state.js */
 // The shared pieces: the page's elements, the list of files, and small helpers.
@@ -2667,6 +2777,7 @@ function showList() {
   const boxes = [];
 
   fileList.innerHTML = "";
+  document.getElementById("fileCount").textContent = String(selectedFiles.length);
   combineButton.disabled = selectedFiles.length === 0;
   sortButton.disabled = selectedFiles.length < 2; // nothing to sort with 0 or 1 files
   clearButton.disabled = selectedFiles.length === 0;
@@ -2686,6 +2797,7 @@ function showList() {
 
     // Make the whole row draggable so you can reorder by dragging
     item.className = "draggable";
+    item.dataset.state = info.state;
     item.draggable = true;
     item.addEventListener("dragstart", (event) => {
       draggedIndex = index;
@@ -3053,30 +3165,40 @@ const outputFormatRow = document.getElementById("outputFormatRow");
 // class="paper" parts are filled with the card color (see .tile svg in css/style.css).
 const TILE_ICONS = {
   // A stack of pages: several files glued into one
-  combine: '<rect class="paper" x="11" y="3" width="16" height="21" rx="2"/>' +
-    '<path d="M7 8v19a2 2 0 0 0 2 2h14"/><path d="M15 10h8M15 14h8M15 18h5"/>',
+  combine: '<g transform="rotate(-12 12 15)"><rect class="back" x="4" y="3" width="17" height="23" rx="3"/>' +
+    '<path class="ink" d="M8 9h8M8 13h6"/></g>' +
+    '<g transform="rotate(6 19 18)"><path class="paper" d="M13 5h10l6 6v16a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z"/>' +
+    '<path class="back" d="M23 5v4a2 2 0 0 0 2 2h4z"/>' +
+    '<path class="ink" d="M14.5 15h10m-10 4h10m-10 4h6"/></g>',
   // Two pages coming apart, with a dotted cutting line between them
-  split: '<g transform="rotate(-10 8 16)"><rect class="paper" x="3" y="8" width="10" height="16" rx="2"/>' +
-    '<path d="M6 13h4M6 17h4"/></g>' +
-    '<g transform="rotate(10 24 16)"><rect class="paper" x="19" y="8" width="10" height="16" rx="2"/>' +
-    '<path d="M22 13h4M22 17h4"/></g>' +
-    '<path d="M16 4v24" stroke-dasharray="2 3"/>',
+  split: '<g transform="rotate(-10 7 16)"><rect class="paper" x="1" y="6" width="12" height="21" rx="2.5"/>' +
+    '<path class="ink" d="M4.5 12h5M4.5 16h5M4.5 20h3"/></g>' +
+    '<g transform="rotate(10 25 16)"><rect class="back" x="19" y="6" width="12" height="21" rx="2.5"/>' +
+    '<path class="ink" d="M22.5 12h5M22.5 16h5M22.5 20h3"/></g>' +
+    '<path class="cut" d="M16 2v28" stroke-dasharray="2 3"/>',
   // A picture (sun and hills) with a little PNG or JPG label
   png: pictureIcon("PNG"),
   jpg: pictureIcon("JPG"),
   // One tall picture made of pages stacked top to bottom
-  long: '<rect class="paper" x="10" y="2" width="12" height="28" rx="2"/><path d="M10 11h12M10 20h12"/>' +
-    '<circle cx="14" cy="6.5" r="1.3"/><path d="M12 17l3-3 2 2 2-2 3 3"/>',
+  long: '<rect class="paper" x="6" y="1" width="18" height="30" rx="3"/>' +
+    '<rect class="back" x="8" y="3" width="14" height="7" rx="1.3"/>' +
+    '<rect class="back" x="8" y="12" width="14" height="7" rx="1.3"/>' +
+    '<rect class="back" x="8" y="21" width="14" height="8" rx="1.3"/>' +
+    '<circle class="white" cx="12" cy="6" r="1.5"/>' +
+    '<path class="white" d="m8 18 4-4 3 3 3-3 4 4v1H8zm0 10 4-4 2 2 3-3 5 5v1H8z"/>' +
+    '<path class="cut" d="M28.5 5v22m-2.5-3 2.5 3 2.5-3"/>',
   // A plain page, for any choice without its own picture
   page: '<path class="paper" d="M8 3h11l6 6v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M19 3v6h6"/>',
 };
 
 // The picture used for PNG and JPG: a framed picture with the format written on a tag
 function pictureIcon(label) {
-  return '<rect class="paper" x="3" y="5" width="24" height="19" rx="2"/>' +
-    '<circle cx="10" cy="11" r="2"/><path d="M3 21l7-6 5 4 4-3 8 6"/>' +
-    '<rect class="tag" x="13" y="19" width="18" height="11" rx="2.5"/>' +
-    '<text x="22" y="27.2" text-anchor="middle">' + label + '</text>';
+  return '<g transform="rotate(-6 15 15)">' +
+    '<rect class="back" x="2" y="4" width="26" height="23" rx="3.5"/>' +
+    '<circle class="white" cx="10" cy="11" r="2.7"/>' +
+    '<path class="paper" d="m2 21 6-5q2-2 4 0l3 3 6-7q1.5-1.5 3 0l4 4v7.5a3.5 3.5 0 0 1-3.5 3.5h-19A3.5 3.5 0 0 1 2 23.5z"/></g>' +
+    '<rect class="deep tag" x="11" y="18" width="20" height="12" rx="3"/>' +
+    '<text x="21" y="26.5" text-anchor="middle">' + label + '</text>';
 }
 
 // Make one tile for one <option>. A tile is a button that behaves like a radio button

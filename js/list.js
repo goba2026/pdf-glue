@@ -125,6 +125,7 @@ function showList() {
   const boxes = [];
 
   fileList.innerHTML = "";
+  document.getElementById("fileCount").textContent = String(selectedFiles.length);
   combineButton.disabled = selectedFiles.length === 0;
   sortButton.disabled = selectedFiles.length < 2; // nothing to sort with 0 or 1 files
   clearButton.disabled = selectedFiles.length === 0;
@@ -144,6 +145,7 @@ function showList() {
 
     // Make the whole row draggable so you can reorder by dragging
     item.className = "draggable";
+    item.dataset.state = info.state;
     item.draggable = true;
     item.addEventListener("dragstart", (event) => {
       draggedIndex = index;

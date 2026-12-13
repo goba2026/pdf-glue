@@ -167,7 +167,7 @@ if (!window.__extraLoaded_inputsQol) {
   });
 
   test("paste: the drop area mentions pasting", async (h) => {
-    h.ok(document.querySelector(".dropzone .desktop-only").textContent.includes("paste"), "the desktop text should mention pasting");
+    h.ok(document.querySelector(".dropzone .paste-hint").textContent.includes("paste"), "the desktop text should mention pasting");
     h.ok(!document.querySelector(".dropzone .touch-only").textContent.includes("paste"), "the phone text shouldn't");
   });
 
