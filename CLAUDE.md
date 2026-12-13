@@ -13,7 +13,9 @@ The owner is learning to code: keep code simple, and write comments in plain Eng
   - `state.js` elements, the file list (`selectedFiles`, `fileInfo`), small helpers
   - `files.js` checking added files (page counts, passwords, thumbnails), page ranges
   - `images.js` pictures: straightening, turning, putting them on PDF pages
-  - `pdfs.js` PDFs: pdf-lib for copying pages, pdf.js for drawing pages as pictures
+  - `pdfs.js` PDFs: pdf-lib for copying pages, pdf.js for drawing pages as pictures. `pdfBytesFor(file)` gives a
+    PDF's bytes with its signatures and form answers written in: everything that reads a PDF must use it.
+  - `edits.js` signing and filling in: what the edits are (`info.edits`), writing them into a PDF, keeping forms fillable
   - `list.js` the file list UI, Clear all, Sort
   - `undo.js` the "Removed report.pdf · Undo" bar (also Ctrl/Cmd+Z)
   - `adding.js` the file picker, drag-and-drop and pasting (Ctrl/Cmd+V)
@@ -21,7 +23,10 @@ The owner is learning to code: keep code simple, and write comments in plain Eng
   - `pdf-options.js` "More options" for PDF results: make smaller, same page size, page numbers, watermark,
     bookmarks, lock with a password. `finishPdf(doc)` applies them; outputs.js calls it instead of `doc.save()`
   - `pages.js` PDF thumbnails in the list, and the page view (untick, turn and reorder pages; writes the Pages box and `pageTurns`)
-  - `settings.js` remembering settings in localStorage (list of control ids; never files, names or passwords)
+  - `signature.js` the signature window: draw, type or upload a signature (remembered only if you tick the box)
+  - `editor.js` the "Sign / fill in…" window: place signatures, text and dates, type into form fields
+  - `settings.js` remembering settings in localStorage (list of control ids; never files, names or passwords;
+    the one exception is a signature, and only when you tick "Remember my signature on this device")
   - `main.js` the Output choice and the main button
 - `lib/`: third-party libraries, stored locally so the page works offline: `pdf-lib.min.js` (@cantoo/pdf-lib,
   can open password-protected PDFs), `fflate.min.js` (zip), `pdfjs/` (Mozilla pdf.js, loaded only when needed).

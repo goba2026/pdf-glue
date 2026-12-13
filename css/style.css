@@ -368,9 +368,219 @@ footer a { color: inherit; }
 .page-moves { display: flex; justify-content: space-between; gap: 4px; }
 .page-moves button { flex: 1; min-width: 0; padding-left: 0; padding-right: 0; } /* three share the card's width */
 
+/* The note in a row when a PDF has been signed or filled in */
+li .edits-note { display: block; color: var(--accent-text); font-size: 0.85em; }
+
+/* The sign / fill in window (js/editor.js): nearly the whole screen, with the pages scrolling
+   in the middle and the buttons staying at the top and bottom */
+#editor {
+  width: min(1000px, calc(100vw - 24px));
+  height: calc(100dvh - 24px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  box-sizing: border-box;
+}
+#editor[open] { display: flex; flex-direction: column; }
+#editor::backdrop { background: rgb(0 0 0 / 0.5); }
+#editor h2 { margin: 0 0 8px; font-size: 1.2em; overflow-wrap: anywhere; }
+.editor-top { padding: 12px 16px 8px; border-bottom: 1px solid var(--border); }
+.editor-bottom { padding: 8px 16px 12px; border-top: 1px solid var(--border); }
+.editor-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.editor-tools button.secondary { padding: 8px 12px; display: inline-flex; align-items: center; gap: 6px; }
+.editor-tools button span[aria-hidden] { margin-right: 2px; } /* a little space after the ✍ 📅 symbols */
+/* A small picture of your signature inside the Signature button */
+#addSignature img { height: 22px; max-width: 70px; object-fit: contain; background: #fff; border-radius: 4px; }
+.editor-tools .zoom { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+#zoomLabel { min-width: 3.2em; text-align: center; font-size: 0.9em; color: var(--muted); }
+.item-text { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; }
+.item-text input { flex: 1; min-width: 0; max-width: 360px; }
+#editorHint { margin: 8px 0 0; color: var(--muted); font-size: 0.9em; }
+#editorHint.warning { color: var(--text); background: var(--accent-soft); border-radius: 6px; padding: 6px 10px; }
+#editorMessage { margin: 0; }
+#editorMessage.error { color: var(--error); background: var(--error-bg); border-radius: 6px; padding: 6px 10px; margin-bottom: 6px; }
+#editor .buttons { margin: 0; justify-content: flex-end; }
+#editor .buttons button { padding: 10px 14px; }
+.flatten { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 8px; font-size: 0.95em; }
+
+/* The scrolling column of pages. The pages are white paper in both light and dark mode. */
+.editor-pages {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.edit-page {
+  color-scheme: light; /* the page is paper: its boxes and ticks stay light in dark mode too */
+  position: relative;
+  flex: none;
+  margin: 0 auto; /* in the middle, but zoomed-in pages can still scroll to their left edge */
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+.edit-page > img { display: block; width: 100%; height: 100%; user-select: none; }
+.edit-page-number {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 0.75em;
+  color: #6b7280;
+  pointer-events: none;
+}
+#editor.placing .edit-page { cursor: crosshair; outline: 2px dashed var(--accent-text); outline-offset: 2px; }
+
+/* A signature, text box or date on a page. Its handles show when it's selected. */
+.placed {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed transparent;
+  cursor: move;
+  touch-action: none; /* dragging it with a finger moves it instead of scrolling the page */
+  z-index: 2;
+}
+.placed:hover { border-color: #93b4ea; }
+.placed.selected, .placed:focus-visible { border-color: #2563eb; outline: none; background: rgb(37 99 235 / 0.06); }
+.placed img { position: absolute; left: 50%; top: 50%; pointer-events: none; user-select: none; }
+.placed-remove, .placed-resize { display: none; position: absolute; }
+.placed.selected .placed-remove, .placed.selected .placed-resize,
+.placed:focus-within .placed-remove { display: flex; }
+/* ✕ at the top-left corner, the resize handle at the bottom-right, so they never overlap */
+.placed-remove {
+  top: -14px;
+  left: -14px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  background: #2563eb;
+  color: #fff;
+}
+.placed-resize {
+  right: -9px;
+  bottom: -9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #2563eb;
+  box-sizing: border-box;
+  cursor: nwse-resize;
+}
+@media (pointer: coarse) {
+  /* Bigger handles for fingers */
+  .placed-remove { width: 30px; height: 30px; top: -18px; left: -18px; min-width: 0; min-height: 0; }
+  .placed-resize { width: 26px; height: 26px; right: -14px; bottom: -14px; }
+}
+
+/* The PDF's own form fields, as boxes you can type into on the page.
+   --k is screen pixels per page point (set by js/editor.js), so the letters grow with the zoom. */
+#editor .form-field {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 2px;
+  border: 1px solid #93b4ea;
+  border-radius: 2px;
+  background: rgb(224 237 255 / 0.85);
+  color: #111;
+  font: calc(var(--k) * var(--letters) * 1px) Helvetica, Arial, sans-serif;
+  z-index: 1;
+}
+#editor textarea.form-field { resize: none; }
+#editor input.form-field[type="checkbox"], #editor input.form-field[type="radio"] { accent-color: #2563eb; padding: 0; }
+#editor .form-field:focus { outline: 2px solid #2563eb; background: #fff; }
+#editor .form-field:disabled { background: rgb(229 231 235 / 0.7); }
+
+/* The signature window */
+#signaturePad {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  box-sizing: border-box;
+}
+#signaturePad::backdrop { background: rgb(0 0 0 / 0.5); }
+#signaturePad h2 { margin: 0 0 10px; font-size: 1.2em; }
+#signaturePad .buttons { margin: 8px 0 0; justify-content: flex-end; }
+.sig-saved { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px; background: var(--accent-soft); border-radius: 8px; }
+.sig-saved img { height: 44px; max-width: 160px; object-fit: contain; background: #fff; border-radius: 6px; padding: 2px 6px; }
+.sig-ways { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.sig-ways button {
+  background: transparent;
+  color: var(--text);
+  border-radius: 8px 8px 0 0;
+  padding: 8px 14px;
+  border-bottom: 3px solid transparent;
+}
+.sig-ways button[aria-selected="true"] { color: var(--accent-text); border-bottom-color: var(--accent-text); font-weight: 600; }
+.sig-panel { padding: 12px 0 4px; }
+.sig-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+.sig-row .hint { color: var(--muted); font-size: 0.9em; flex: 1; }
+.sig-row label { display: inline-flex; align-items: center; gap: 4px; }
+.sig-row input[type="text"] { flex: 1; min-width: 0; }
+/* The drawing area is white paper in both light and dark mode, with a line to sign on */
+#sigCanvas {
+  display: block;
+  width: 100%;
+  height: 180px;
+  background: #fff linear-gradient(to right, #cbd5e1, #cbd5e1) no-repeat 16px calc(100% - 40px) / calc(100% - 32px) 1px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: crosshair;
+  touch-action: none; /* drawing with a finger draws instead of scrolling */
+}
+.sig-styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+.sig-style {
+  background: #fff;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 1.7em;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sig-style[aria-checked="true"] { border-color: var(--accent-text); box-shadow: 0 0 0 2px var(--accent-text); }
+.sig-preview { min-height: 60px; display: flex; justify-content: center; }
+.sig-preview img {
+  max-width: 100%;
+  max-height: 160px;
+  /* a checkerboard behind the picture shows which parts are see-through */
+  background: repeating-conic-gradient(#e5e7eb 0% 25%, #fff 0% 50%) 0 0 / 16px 16px;
+  border-radius: 6px;
+}
+#sigMessage { margin: 6px 0 0; min-height: 1.2em; color: var(--error); }
+
 /* Phones and other narrow screens */
 @media (max-width: 560px) {
   body { margin: 16px auto; }
+  /* The sign / fill in window takes the whole phone screen, with smaller buttons at the top */
+  #editor { width: 100vw; height: 100dvh; border-radius: 0; }
+  #editor h2 { font-size: 1.05em; margin-bottom: 6px; }
+  .editor-tools { gap: 4px; }
+  .editor-tools button.secondary, .editor-tools button.small { padding: 6px 8px; }
+  #addSignature img { display: none; }
+  #editorHint { font-size: 0.85em; margin-top: 6px; }
+  .editor-top { padding: 8px 10px 6px; }
+  .editor-bottom { padding: 6px 10px 8px; }
+  .editor-pages { padding: 8px; }
   h1 { font-size: 1.6rem; margin-top: 0; }
   .setting input[type="text"], .setting input[type="password"] { flex: 1; width: auto; min-width: 0; }
   .pdf-options .setting input[type="text"], .pdf-options .setting input[type="password"] { flex: 1; width: auto; min-width: 0; }

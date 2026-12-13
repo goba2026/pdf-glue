@@ -3,12 +3,29 @@
 
 // ---------- Working with PDFs ----------
 
+// A PDF's bytes, with your signatures and form answers written in (see js/edits.js).
+// EVERYTHING that reads a PDF gets its bytes from here, so the edits show up in every result.
+// A PDF without edits gives its own bytes. Edited bytes are worked out once and kept
+// (in info.editedBytes) until the edits change. Each call hands out a fresh copy, because
+// pdf.js takes over the bytes it's given.
+async function pdfBytesFor(file) {
+  const info = fileInfo.get(file);
+  if (!hasEdits(info.edits)) return new Uint8Array(await file.arrayBuffer());
+  if (!info.editedBytes || info.editedBytes.edits !== info.edits) {
+    const making = applyEdits(file, info.edits);
+    info.editedBytes = { edits: info.edits, making };
+    // If it failed, forget it, so the next try starts again
+    making.catch(() => { if (info.editedBytes && info.editedBytes.making === making) info.editedBytes = null; });
+  }
+  return (await info.editedBytes.making).slice();
+}
+
 // Open a PDF file with the library, using the password if you've entered one.
 // Many PDFs are "encrypted" only to stop copying or printing and open without any password.
 // Those need the EMPTY password to be tried, so we always pass a password, even if it's empty.
 async function openPdf(file) {
   const password = fileInfo.get(file).password; // "" until you type one
-  return PDFLib.PDFDocument.load(await file.arrayBuffer(), { password });
+  return PDFLib.PDFDocument.load(await pdfBytesFor(file), { password });
 }
 
 // Copy the chosen pages (a list of positions) from a PDF into a new document, turning them if asked.
@@ -21,6 +38,7 @@ async function addPdfPages(doc, pdf, indexes, rotation, pageTurns = {}) {
     if (turn) page.setRotation(PDFLib.degrees((page.getRotation().angle + turn) % 360));
     doc.addPage(page);
   });
+  keepFormFields(doc, pdf, pages); // so filled-in forms stay fillable (js/edits.js)
 }
 
 // Add everything from one file (all its chosen pages, or the picture on a page) to a PDF document
@@ -94,7 +112,7 @@ async function forEachPdfJsPage(file, usePage) {
   const info = fileInfo.get(file);
   const pdfjs = await loadPdfJs();
   const loading = pdfjs.getDocument({
-    data: new Uint8Array(await file.arrayBuffer()),
+    data: await pdfBytesFor(file), // with your signatures and answers (see above)
     password: info.password || undefined, // copy-protected PDFs open by themselves
     BinaryDataFactory: HelperFiles,
     useWorkerFetch: false, // ask HelperFiles for helper files

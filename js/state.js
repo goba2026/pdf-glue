@@ -43,6 +43,8 @@ let selectedFiles = [];
 //   pageTurns   single pages you've turned in the page view (PDFs), on top of `rotation`.
 //               Pages are counted from 0, so { 2: 90 } means "page 3 is turned 90° clockwise".
 //               Pages that aren't turned are simply missing.
+//   edits       your signatures, text boxes and form answers (PDFs; missing when there are none).
+//               See js/edits.js. editedBytes keeps the PDF with them written in (see pdfBytesFor).
 const fileInfo = new Map();
 
 // How far you've turned one page of a PDF (counting pages from 0), clockwise:

@@ -1,7 +1,7 @@
 // Automatic tests for PDF Glue.
 //
 // Run from the project folder:   node tests/run.mjs
-//   --only <text>   run only the tests whose name contains <text>
+//   --only <text>   run only the tests whose name contains <text> (several: "text1|text2")
 //   --show          show the Chrome window instead of running it hidden
 //
 // How it works: this starts a tiny web server for the project folder, starts Google Chrome,
@@ -62,37 +62,75 @@ function findChrome() {
   return found;
 }
 
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), "pdfglue-tests-"));
-const chrome = spawn(findChrome(), [
-  ...(show ? [] : ["--headless=new"]),
-  "--remote-debugging-port=0", `--user-data-dir=${profile}`,
-  "--no-first-run", "--no-default-browser-check", "--disable-gpu", "about:blank",
-], { stdio: "ignore" });
-
-const portFile = path.join(profile, "DevToolsActivePort");
-for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await new Promise((r) => setTimeout(r, 100));
-const [port, browserPath] = fs.readFileSync(portFile, "utf8").trim().split("\n");
-const socket = new WebSocket(`ws://127.0.0.1:${port}${browserPath}`);
-await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
-
+// Chrome gets slow and eventually stops answering after opening and closing a hundred or so heavy
+// test pages in a row, so we start a fresh Chrome every CHROME_RESTART_EVERY tests.
+const CHROME_RESTART_EVERY = 40;
+let chrome = null;    // the running Chrome program
+let profile = null;   // its temporary settings folder
+let socket = null;    // the connection we use to control it
 let nextId = 0;
 const waiting = new Map();   // message id -> function to call with the answer
 const listeners = new Set(); // functions that see every event
-socket.onmessage = (event) => {
-  const message = JSON.parse(event.data);
-  if (message.id && waiting.has(message.id)) {
-    waiting.get(message.id)(message);
-    waiting.delete(message.id);
-  } else {
-    for (const listener of listeners) listener(message);
-  }
-};
+
+async function startChrome() {
+  profile = fs.mkdtempSync(path.join(os.tmpdir(), "pdfglue-tests-"));
+  chrome = spawn(findChrome(), [
+    ...(show ? [] : ["--headless=new"]),
+    "--remote-debugging-port=0", `--user-data-dir=${profile}`,
+    "--no-first-run", "--no-default-browser-check", "--disable-gpu", "about:blank",
+  ], { stdio: "ignore" });
+  const portFile = path.join(profile, "DevToolsActivePort");
+  for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await new Promise((r) => setTimeout(r, 100));
+  const [port, browserPath] = fs.readFileSync(portFile, "utf8").trim().split("\n");
+  socket = new WebSocket(`ws://127.0.0.1:${port}${browserPath}`);
+  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
+  socket.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    if (message.id && waiting.has(message.id)) {
+      waiting.get(message.id)(message);
+      waiting.delete(message.id);
+    } else {
+      for (const listener of listeners) listener(message);
+    }
+  };
+}
+
+async function stopChrome() {
+  socket.close();
+  waiting.clear();
+  listeners.clear();
+  const closed = new Promise((resolve) => chrome.once("exit", resolve));
+  chrome.kill();
+  await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5000))]);
+  try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome's temporary folder; harmless if left */ }
+}
+
+// Send one command to Chrome and wait (at most 60 seconds) for its answer
 function send(method, params = {}, sessionId) {
   return new Promise((resolve, reject) => {
     const id = ++nextId;
-    waiting.set(id, (message) => (message.error ? reject(new Error(method + ": " + message.error.message)) : resolve(message.result)));
+    const timer = setTimeout(() => {
+      waiting.delete(id);
+      reject(new Error(method + ": Chrome didn't answer within 60s"));
+    }, 60000);
+    waiting.set(id, (message) => {
+      clearTimeout(timer);
+      if (message.error) reject(new Error(method + ": " + message.error.message));
+      else resolve(message.result);
+    });
     socket.send(JSON.stringify({ id, method, params, sessionId }));
   });
+}
+
+await startChrome();
+
+// Give up on a step that takes longer than `ms`, so one stuck page can't stop the whole run
+function withTimeout(promise, ms, what) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(what + " took too long (over " + ms / 1000 + "s)")), ms); }),
+  ]).finally(() => clearTimeout(timer));
 }
 
 // Open a fresh tab at `url` and return a way to run code in it
@@ -102,6 +140,11 @@ async function openTab(url) {
   const problems = [];
   const listener = (message) => {
     if (message.sessionId !== sessionId) return;
+    if (message.method === "Page.javascriptDialogOpening") {
+      // An alert/confirm/prompt box would freeze the page forever in a hidden browser: report it and close it
+      problems.push(`The page opened a ${message.params.type} box: "${message.params.message}"`);
+      send("Page.handleJavaScriptDialog", { accept: false }, sessionId).catch(() => {});
+    }
     if (message.method === "Runtime.exceptionThrown") {
       const details = message.params.exceptionDetails;
       problems.push("Uncaught error in the page: " + (details.exception?.description || details.text));
@@ -153,29 +196,32 @@ const pages = {
 const lister = await openTab(pages.index);
 const allTests = await lister.run(testCode + "\n;__T.list()");
 await lister.close();
-const tests = allTests.filter((test) => !only || test.name.toLowerCase().includes(only));
+// --only "a|b" runs tests whose name contains a OR b
+const tests = allTests.filter((test) => !only || only.split("|").some((part) => test.name.toLowerCase().includes(part)));
 
 console.log(`Running ${tests.length} test${tests.length === 1 ? "" : "s"} in Chrome...\n`);
 let failed = 0;
 const started = Date.now();
-for (const test of tests) {
+for (const [number, test] of tests.entries()) {
+  if (number > 0 && number % CHROME_RESTART_EVERY === 0) {
+    await stopChrome();
+    await startChrome();
+  }
   const t0 = Date.now();
   let error = null;
   let tab = null;
   try {
-    tab = await openTab(pages[test.page] + "?test=" + encodeURIComponent(test.name));
-    const result = await Promise.race([
-      tab.run(testCode + `\n;__T.run(${JSON.stringify(test.name)}, ${JSON.stringify(base)})`),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("Took too long (over " + TEST_TIMEOUT_MS / 1000 + "s)")), TEST_TIMEOUT_MS)),
-    ]);
+    tab = await withTimeout(openTab(pages[test.page] + "?test=" + encodeURIComponent(test.name)), 30000, "Opening the page");
+    const result = await withTimeout(
+      tab.run(testCode + `\n;__T.run(${JSON.stringify(test.name)}, ${JSON.stringify(base)})`), TEST_TIMEOUT_MS, "The test");
     if (!result.ok) error = result.error;
     else if (tab.problems.length) error = tab.problems.join("\n");
   } catch (e) {
     error = e.message;
   } finally {
     // Forget remembered settings (js/settings.js), so the next test starts with the normal ones
-    if (tab) await tab.run("try { localStorage.clear(); } catch (e) {}").catch(() => {});
-    if (tab) await tab.close().catch(() => {});
+    if (tab) await withTimeout(tab.run("try { localStorage.clear(); } catch (e) {}"), 5000, "Clearing").catch(() => {});
+    if (tab) await withTimeout(tab.close(), 5000, "Closing the tab").catch(() => {});
   }
   const seconds = ((Date.now() - t0) / 1000).toFixed(1);
   if (error) {
@@ -187,10 +233,6 @@ for (const test of tests) {
 }
 
 console.log(`\n${tests.length - failed} passed, ${failed} failed  (${((Date.now() - started) / 1000).toFixed(0)}s)`);
-socket.close();
-const chromeClosed = new Promise((resolve) => chrome.once("exit", resolve));
-chrome.kill();
-await Promise.race([chromeClosed, new Promise((resolve) => setTimeout(resolve, 5000))]);
+await stopChrome();
 server.close();
-try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome's temporary folder; harmless if left */ }
 process.exit(failed ? 1 : 0);
