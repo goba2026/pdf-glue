@@ -3,7 +3,7 @@
 A web page that combines, splits and converts PDFs and pictures entirely in the browser. Nothing is uploaded.
 Live at https://pdf-glue.netlify.app (Netlify deploys every push to `main` automatically).
 
-The owner is learning to code: keep code simple, and write comments in plain English that a beginner can follow.
+Keep code simple, and write comments in plain English.
 
 ## Files
 
