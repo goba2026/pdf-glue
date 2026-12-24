@@ -3,6 +3,7 @@
 // Run from the project folder:   node tests/run.mjs
 //   --only <text>   run only the tests whose name contains <text> (several: "text1|text2")
 //   --show          show the Chrome window instead of running it hidden
+//   --jobs <n>      how many copies of Chrome share the work (normally up to 4; 1 = one test at a time)
 //
 // How it works: this starts a tiny web server for the project folder, starts Google Chrome,
 // and for each test opens a fresh copy of the app and runs the test from tests/browser-tests.js
@@ -13,6 +14,7 @@ import http from "node:http";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import readline from "node:readline";
 import { spawn } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -21,6 +23,49 @@ const args = process.argv.slice(2);
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1].toLowerCase() : null;
 const show = args.includes("--show");
 const TEST_TIMEOUT_MS = 120000;
+
+// ---------- 0. Share the tests between several copies of Chrome ----------
+
+// The tests don't depend on each other, so this script starts itself a few times and each copy
+// ("part") runs its own share: part 1 of 4 runs tests 1, 5, 9..., part 2 runs tests 2, 6, 10...
+// Every part has its own web server and its own Chrome, so they can't disturb each other.
+const part = args.includes("--part") ? args[args.indexOf("--part") + 1].split("/").map(Number) : null; // [2, 4] = part 2 of 4
+const jobs = args.includes("--jobs") ? Math.max(1, Number(args[args.indexOf("--jobs") + 1]) || 1)
+  : show ? 1 : Math.max(1, Math.min(4, Math.floor(os.cpus().length / 2)));
+
+if (!part && jobs > 1) {
+  const started = Date.now();
+  const totals = await Promise.all(Array.from({ length: jobs }, (_, i) => runPart(i + 1)));
+  const passed = totals.reduce((sum, t) => sum + t.passed, 0);
+  let failed = totals.reduce((sum, t) => sum + t.failed, 0);
+  // Every test must be accounted for: a part that crashed must never look like a pass
+  const expected = Math.max(...totals.map((t) => t.total));
+  const missing = expected - passed - failed;
+  if (missing > 0) console.log(`\n  ✗ ${missing} test${missing === 1 ? "" : "s"} never finished`);
+  const stopped = totals.some((t) => t.code !== 0 && t.failed === 0);
+  console.log(`\n${passed} passed, ${failed} failed  (${((Date.now() - started) / 1000).toFixed(0)}s)`);
+  process.exit(failed || missing || stopped ? 1 : 0);
+}
+
+// Run one part, showing its results as they arrive, and return its totals
+function runPart(number) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args, "--part", `${number}/${jobs}`],
+      { stdio: ["ignore", "pipe", "inherit"] });
+    const result = { passed: 0, failed: 0, total: 0, code: null };
+    readline.createInterface({ input: child.stdout }).on("line", (line) => {
+      const start = line.match(/^Running \d+ of (\d+) tests? in Chrome/);
+      const end = line.match(/^(\d+) passed, (\d+) failed/);
+      if (start) result.total = Number(start[1]);
+      else if (end) [result.passed, result.failed] = [Number(end[1]), Number(end[2])];
+      else if (line) console.log(line);
+    });
+    child.on("close", (code) => {
+      if (code !== 0 && result.failed === 0) console.log(`  ✗ part ${number} of ${jobs} stopped early`);
+      resolve({ ...result, code });
+    });
+  });
+}
 
 // ---------- 1. A tiny web server for the project folder ----------
 
@@ -217,9 +262,10 @@ const lister = await openTab(pages.index);
 const allTests = await lister.run(testCode + "\n;__T.list()");
 await lister.close();
 // --only "a|b" runs tests whose name contains a OR b
-const tests = allTests.filter((test) => !only || only.split("|").some((part) => test.name.toLowerCase().includes(part)));
+const chosen = allTests.filter((test) => !only || only.split("|").some((text) => test.name.toLowerCase().includes(text)));
+const tests = part ? chosen.filter((_, i) => i % part[1] === part[0] - 1) : chosen;
 
-console.log(`Running ${tests.length} test${tests.length === 1 ? "" : "s"} in Chrome...\n`);
+console.log(`Running ${tests.length} of ${chosen.length} test${chosen.length === 1 ? "" : "s"} in Chrome...\n`);
 let failed = 0;
 const started = Date.now();
 for (const [number, test] of tests.entries()) {
