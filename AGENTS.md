@@ -46,7 +46,7 @@ Keep code simple, and write comments in plain English.
 
 ```bash
 python3 build.py        # rebuild the single-file version (the tests use it too)
-node tests/run.mjs      # run every test in Chrome (about 5 seconds); --only <text> runs some
+node tests/run.mjs      # run every test in Chrome, four at a time (about 20 seconds); --only <text> runs some
 ```
 
 Add tests for every new feature or fix, in a new `tests/<feature>.test.js` file (copy `tests/example.test.js`;
