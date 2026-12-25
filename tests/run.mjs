@@ -51,7 +51,7 @@ if (!part && jobs > 1) {
 function runPart(number) {
   return new Promise((resolve) => {
     const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args, "--part", `${number}/${jobs}`],
-      { stdio: ["ignore", "pipe", "inherit"] });
+      { stdio: ["ignore", "pipe", "inherit", "ipc"] }); // "ipc": lets a part notice when this script is gone
     const result = { passed: 0, failed: 0, total: 0, code: null };
     readline.createInterface({ input: child.stdout }).on("line", (line) => {
       const start = line.match(/^Running \d+ of (\d+) tests? in Chrome/);
@@ -131,6 +131,7 @@ function findChrome() {
 // test pages in a row, so we start a fresh Chrome every CHROME_RESTART_EVERY tests.
 const CHROME_RESTART_EVERY = 40;
 let chrome = null;    // the running Chrome program
+let chromeGone = false; // true when Chrome closed by itself (a crash, or something else closed it)
 let profile = null;   // its temporary settings folder
 let socket = null;    // the connection we use to control it
 let nextId = 0;
@@ -138,12 +139,21 @@ const waiting = new Map();   // message id -> function to call with the answer
 const listeners = new Set(); // functions that see every event
 
 async function startChrome() {
+  chromeGone = false;
   profile = fs.mkdtempSync(path.join(os.tmpdir(), "pdfglue-tests-"));
   chrome = spawn(findChrome(), [
     ...(show ? [] : ["--headless=new"]),
     "--remote-debugging-port=0", `--user-data-dir=${profile}`,
     "--no-first-run", "--no-default-browser-check", "--disable-gpu", "about:blank",
   ], { stdio: "ignore" });
+  // If Chrome closes in the middle of a test, fail that test now instead of waiting a minute for an answer
+  const thisChrome = chrome;
+  chrome.once("exit", () => {
+    if (chrome !== thisChrome) return; // an older Chrome that took long to close
+    chromeGone = true;
+    for (const answer of waiting.values()) answer({ error: { message: "Chrome closed unexpectedly" } });
+    waiting.clear();
+  });
   const portFile = path.join(profile, "DevToolsActivePort");
   for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await new Promise((r) => setTimeout(r, 100));
   const [port, browserPath] = fs.readFileSync(portFile, "utf8").trim().split("\n");
@@ -164,7 +174,7 @@ async function stopChrome() {
   socket.close();
   waiting.clear();
   listeners.clear();
-  const closed = new Promise((resolve) => chrome.once("exit", resolve));
+  const closed = chromeGone ? null : new Promise((resolve) => chrome.once("exit", resolve));
   chrome.kill();
   await Promise.race([closed, new Promise((resolve) => setTimeout(resolve, 5000))]);
   try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome's temporary folder; harmless if left */ }
@@ -173,6 +183,7 @@ async function stopChrome() {
 // Send one command to Chrome and wait (at most 60 seconds) for its answer
 function send(method, params = {}, sessionId) {
   return new Promise((resolve, reject) => {
+    if (chromeGone) return reject(new Error(method + ": Chrome closed unexpectedly"));
     const id = ++nextId;
     const timer = setTimeout(() => {
       waiting.delete(id);
@@ -186,6 +197,14 @@ function send(method, params = {}, sessionId) {
     socket.send(JSON.stringify({ id, method, params, sessionId }));
   });
 }
+
+// If this script is stopped early (Ctrl+C, or the main script is gone), close Chrome too instead of leaving it running
+function closeAndExit() {
+  chrome?.kill();
+  process.exit(1);
+}
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, closeAndExit);
+if (part) process.on("disconnect", closeAndExit);
 
 await startChrome();
 
@@ -269,7 +288,7 @@ console.log(`Running ${tests.length} of ${chosen.length} test${chosen.length ===
 let failed = 0;
 const started = Date.now();
 for (const [number, test] of tests.entries()) {
-  if (number > 0 && number % CHROME_RESTART_EVERY === 0) {
+  if (chromeGone || (number > 0 && number % CHROME_RESTART_EVERY === 0)) {
     await stopChrome();
     await startChrome();
   }
