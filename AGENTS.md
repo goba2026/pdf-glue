@@ -23,7 +23,8 @@ Keep code simple, and write comments in plain English.
   - `outputs.js` combining, splitting, converting, downloading
   - `pdf-options.js` "More options" for PDF results: make smaller, same page size, page numbers, watermark,
     bookmarks, lock with a password. `finishPdf(doc)` applies them; outputs.js calls it instead of `doc.save()`
-  - `pages.js` PDF thumbnails in the list, and the page view (untick, turn and reorder pages; writes the Pages box and `pageTurns`)
+  - `pages.js` PDF thumbnails in the list, and the page view (untick, turn and reorder pages; writes the Pages box and `pageTurns`;
+    draws only the pages on screen or nearly, and keeps the PDF open until the view closes)
   - `signature.js` the signature window: draw, type or upload a signature (remembered only if you tick the box)
   - `editor.js` the "Sign / fill in…" window: place signatures, text and dates, type into form fields
   - `settings.js` remembering settings in localStorage (list of control ids; never files, names or passwords;

@@ -79,6 +79,8 @@ let viewCards = [];          // viewCards[page] is that page's card on screen
 let viewDragged = null;      // the page being dragged right now (null when none)
 let viewPictureUrls = [];    // the page pictures, to throw away when the view closes
 let viewRun = 0;             // goes up whenever the view opens or closes, so old drawing work knows to stop
+let viewObserver = null;     // notices which cards are on screen, or nearly (null when none)
+let closeViewPdf = null;     // call this to close the PDF the pictures are drawn from (null when none is open)
 
 // Work out where to start from what's in the Pages box.
 // The pages you chose come first, in your order; each unchosen page goes back in right after
@@ -299,7 +301,7 @@ function setViewSummary(text, isError) {
   pageViewSummary.className = isError ? "error" : "";
 }
 
-// Draw the picture of every page, one at a time, filling in the cards as they're ready.
+// Draw the pictures of the pages, filling in the cards as they're ready.
 // `run` says which opening of the view this is for: if the view closes, the drawing stops.
 async function drawPagePictures(file, run) {
   const info = fileInfo.get(file);
@@ -313,36 +315,78 @@ async function drawPagePictures(file, run) {
     return;
   }
   try {
-    await withPdfInSharedWorker(await pdfBytesFor(file), info.password, async (pdf) => {
-      for (let page = 0; page < pdf.numPages && run === viewRun; page++) {
-        const pdfPage = await pdf.getPage(page + 1); // pdf.js counts pages from 1
-        // Small pictures (240 pixels on the longest side) save memory; your ↻ turn is included
-        const canvas = await drawPageSmall(pdfPage, 240, (pdfPage.rotate + info.rotation) % 360);
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-        canvas.width = canvas.height = 0; // free the memory straight away
-        if (run !== viewRun || !blob) continue; // the view closed meanwhile (or this picture failed)
-        const url = URL.createObjectURL(blob);
-        viewPictureUrls.push(url);
-        const image = viewCards[page].querySelector("img");
-        image.src = url;
-        image.hidden = false;
-        viewCards[page].querySelector(".page-blank").hidden = true;
-      }
-    });
+    await withPdfInSharedWorker(await pdfBytesFor(file), info.password, (pdf) => drawNearbyPages(pdf, info, run));
   } catch (error) {
-    if (run === viewRun) showViewWarning("Some page pictures couldn't be drawn, but you can still choose and order the pages.");
+    if (run === viewRun) showViewWarning(PICTURES_MISSING);
   }
 }
 
-// Add a sentence to the note at the top of the page view
+const PICTURES_MISSING = "Some page pictures couldn't be drawn, but you can still choose and order the pages.";
+
+// Draw a page when its card is on screen or nearly, one at a time, so a long PDF doesn't draw hundreds of
+// pages nobody looks at. This only finishes when the view closes, which keeps the PDF open until then.
+function drawNearbyPages(pdf, info, run) {
+  if (run !== viewRun) return; // the view closed while the PDF was opening
+  const waiting = new Set(); // the nearby pages that have no picture yet
+  let drawing = false;
+  async function drawWaiting() {
+    if (drawing) return; // the loop below is already busy, and will get to the new ones
+    drawing = true;
+    while (waiting.size > 0 && run === viewRun) {
+      const [page] = waiting; // the one that has waited longest
+      waiting.delete(page);
+      viewObserver.unobserve(viewCards[page]);
+      try {
+        await drawPagePicture(pdf, page, info, run);
+      } catch (error) {
+        if (run === viewRun) showViewWarning(PICTURES_MISSING);
+      }
+    }
+    drawing = false;
+  }
+  viewObserver = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const page = viewCards.indexOf(target);
+      if (isIntersecting) waiting.add(page);
+      else waiting.delete(page); // scrolled past before its turn came
+    }
+    drawWaiting();
+  }, { root: pageGrid, rootMargin: "400px 0px" });
+  for (const card of viewCards) viewObserver.observe(card);
+  return new Promise((resolve) => { closeViewPdf = resolve; });
+}
+
+// Draw one page's picture and put it on its card
+async function drawPagePicture(pdf, page, info, run) {
+  const pdfPage = await pdf.getPage(page + 1); // pdf.js counts pages from 1
+  // Small pictures (240 pixels on the longest side) save memory; your ↻ turn is included
+  const canvas = await drawPageSmall(pdfPage, 240, (pdfPage.rotate + info.rotation) % 360);
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  canvas.width = canvas.height = 0; // free the memory straight away
+  if (run !== viewRun) return; // the view closed meanwhile
+  if (!blob) throw new Error("The browser could not save this page as a picture.");
+  const url = URL.createObjectURL(blob);
+  viewPictureUrls.push(url);
+  const image = viewCards[page].querySelector("img");
+  image.src = url;
+  image.hidden = false;
+  viewCards[page].querySelector(".page-blank").hidden = true;
+}
+
+// Add a sentence to the note at the top of the page view (once, even if it's true for several pages)
 function showViewWarning(text) {
+  if (pageViewWarning.textContent.includes(text)) return;
   pageViewWarning.textContent = (pageViewWarning.textContent + " " + text).trim();
   pageViewWarning.hidden = false;
 }
 
-// Forget everything the page view was showing, and stop any drawing still going on
+// Forget everything the page view was showing, stop any drawing still going on, and close the PDF
 function clearPageView() {
   viewRun++;
+  if (viewObserver) viewObserver.disconnect();
+  viewObserver = null;
+  if (closeViewPdf) closeViewPdf();
+  closeViewPdf = null;
   for (const url of viewPictureUrls) URL.revokeObjectURL(url); // let the browser free the pictures
   viewPictureUrls = [];
   viewCards = [];
