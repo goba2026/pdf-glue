@@ -15,6 +15,7 @@ Keep code simple, and write comments in plain English.
   - `images.js` pictures: straightening, turning, putting them on PDF pages
   - `pdfs.js` PDFs: pdf-lib for copying pages, pdf.js for drawing pages as pictures. `pdfBytesFor(file)` gives a
     PDF's bytes with its signatures and form answers written in: everything that reads a PDF must use it.
+    Small pictures of pages share one background worker: open their PDFs with `withPdfInSharedWorker()`.
   - `edits.js` signing and filling in: what the edits are (`info.edits`), writing them into a PDF, keeping forms fillable
   - `list.js` the file list UI, Clear all, Sort
   - `undo.js` the "Removed report.pdf · Undo" bar (also Ctrl/Cmd+Z)

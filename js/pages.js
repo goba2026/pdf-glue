@@ -4,20 +4,7 @@
 // rows keep the plain "PDF" box and the page view shows page numbers instead of pictures.
 // (All the js/ files share one set of names; index.html loads them in order.)
 
-// ---------- Shared helpers ----------
-
-// Open a file with pdf.js (using its password, if it has one). Returns pdf.js's "loading task":
-// wait for loading.promise to get the document, and call loading.destroy() when finished with it.
-async function openWithPdfJs(file) {
-  const pdfjs = await loadPdfJs();
-  return pdfjs.getDocument({
-    data: await pdfBytesFor(file), // with your signatures and answers (js/pdfs.js)
-    password: fileInfo.get(file).password || undefined, // copy-protected PDFs open by themselves
-    BinaryDataFactory: HelperFiles,
-    useWorkerFetch: false, // ask HelperFiles for helper files
-    verbosity: 0,          // only report real errors
-  });
-}
+// ---------- Shared helper ----------
 
 // Draw one pdf.js page on a new canvas, small: its longest side is `longestSide` pixels.
 // rotation is how far to turn it (the page's own turn, plus yours if you want that too).
@@ -49,24 +36,23 @@ async function drawPdfThumbnail(file) {
   // Skip it if the file was removed, isn't open yet, or pdf.js can't work here
   if (!info || info.state !== "ok" || thumbnailsUnavailable) return;
 
-  let loading;
   try {
-    loading = await openWithPdfJs(file);
+    await loadPdfJs();
   } catch (error) {
     thumbnailsUnavailable = true; // pdf.js didn't load: quietly keep the "PDF" boxes
     return;
   }
   try {
-    const pdf = await loading.promise;
-    const page = await pdf.getPage(1);
-    // 88 pixels is twice the 44-pixel box, so it looks sharp on sharp screens.
-    // Only the page's own turn is drawn here; your ↻ turns are shown by the list (like for pictures).
-    const canvas = await drawPageSmall(page, 88, page.rotate);
-    info.thumb = canvas.toDataURL("image/png");
+    // pdfBytesFor gives the PDF with your signatures and answers (js/pdfs.js)
+    await withPdfInSharedWorker(await pdfBytesFor(file), info.password, async (pdf) => {
+      const page = await pdf.getPage(1);
+      // 88 pixels is twice the 44-pixel box, so it looks sharp on sharp screens.
+      // Only the page's own turn is drawn here; your ↻ turns are shown by the list (like for pictures).
+      const canvas = await drawPageSmall(page, 88, page.rotate);
+      info.thumb = canvas.toDataURL("image/png");
+    });
   } catch (error) {
-    // Couldn't draw it (an unusual PDF): the row just keeps its "PDF" box
-  } finally {
-    await loading.destroy(); // close the PDF and stop its background worker
+    // Couldn't draw it (an unusual PDF, or the worker crashed): the row just keeps its "PDF" box
   }
   // Show it, unless the file was removed meanwhile or a row is being dragged
   // (redrawing mid-drag would drop it; the list redraws by itself when the drag ends)
@@ -317,9 +303,8 @@ function setViewSummary(text, isError) {
 // `run` says which opening of the view this is for: if the view closes, the drawing stops.
 async function drawPagePictures(file, run) {
   const info = fileInfo.get(file);
-  let loading;
   try {
-    loading = await openWithPdfJs(file);
+    await loadPdfJs();
   } catch (error) {
     if (run === viewRun) {
       showViewWarning("Page pictures can't be shown when index.html is opened straight from a folder " +
@@ -328,25 +313,24 @@ async function drawPagePictures(file, run) {
     return;
   }
   try {
-    const pdf = await loading.promise;
-    for (let page = 0; page < pdf.numPages && run === viewRun; page++) {
-      const pdfPage = await pdf.getPage(page + 1); // pdf.js counts pages from 1
-      // Small pictures (240 pixels on the longest side) save memory; your ↻ turn is included
-      const canvas = await drawPageSmall(pdfPage, 240, (pdfPage.rotate + info.rotation) % 360);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-      canvas.width = canvas.height = 0; // free the memory straight away
-      if (run !== viewRun || !blob) continue; // the view closed meanwhile (or this picture failed)
-      const url = URL.createObjectURL(blob);
-      viewPictureUrls.push(url);
-      const image = viewCards[page].querySelector("img");
-      image.src = url;
-      image.hidden = false;
-      viewCards[page].querySelector(".page-blank").hidden = true;
-    }
+    await withPdfInSharedWorker(await pdfBytesFor(file), info.password, async (pdf) => {
+      for (let page = 0; page < pdf.numPages && run === viewRun; page++) {
+        const pdfPage = await pdf.getPage(page + 1); // pdf.js counts pages from 1
+        // Small pictures (240 pixels on the longest side) save memory; your ↻ turn is included
+        const canvas = await drawPageSmall(pdfPage, 240, (pdfPage.rotate + info.rotation) % 360);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+        canvas.width = canvas.height = 0; // free the memory straight away
+        if (run !== viewRun || !blob) continue; // the view closed meanwhile (or this picture failed)
+        const url = URL.createObjectURL(blob);
+        viewPictureUrls.push(url);
+        const image = viewCards[page].querySelector("img");
+        image.src = url;
+        image.hidden = false;
+        viewCards[page].querySelector(".page-blank").hidden = true;
+      }
+    });
   } catch (error) {
     if (run === viewRun) showViewWarning("Some page pictures couldn't be drawn, but you can still choose and order the pages.");
-  } finally {
-    await loading.destroy(); // close the PDF and stop its background worker
   }
 }
 
