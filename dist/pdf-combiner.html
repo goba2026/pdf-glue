@@ -2874,6 +2874,72 @@ class HelperFiles {
   }
 }
 
+// ---------- One background worker for all the small pictures ----------
+
+// Normally pdf.js starts a new worker for every PDF and stops it afterwards. Starting one is more work than
+// drawing a small picture, so the thumbnails, the page view and the .zip preview share one.
+// It is never stopped while a PDF is open in it. When it hasn't been needed for a while it is stopped,
+// because even a waiting worker takes memory. If it crashes, the next PDF gets a new one.
+const WORKER_IDLE_SECONDS = 30;   // how long the worker waits for more PDFs before it's stopped
+const WORKER_SILENT_SECONDS = 30; // it has crashed if it gives no sign of life for this long
+let sharedWorker = null; // the worker in use now (null when there isn't one), see startSharedWorker
+
+function startSharedWorker(pdfjs) {
+  const shared = { worker: new pdfjs.PDFWorker({ verbosity: 0 }), openPdfs: 0, idleSeconds: 0, silentSeconds: 0 };
+  // This promise fails when the worker is stopped, so nothing keeps waiting for a worker that's gone
+  shared.stopped = new Promise((resolve, reject) => { shared.reportStopped = reject; });
+  shared.stopped.catch(() => {}); // being stopped isn't a problem if nothing was waiting
+  shared.worker.promise.catch(() => stopSharedWorker(shared)); // it couldn't start: the next PDF tries again
+  shared.clock = setInterval(() => checkSharedWorker(shared), 1000);
+  return shared;
+}
+
+// Runs once a second: is the worker still needed, and is it still alive? A crashed worker doesn't tell us,
+// so we keep asking it something. (Counting seconds this way is safe when the computer goes to sleep.)
+function checkSharedWorker(shared) {
+  if (shared.openPdfs === 0) shared.idleSeconds++;
+  if (shared.idleSeconds >= WORKER_IDLE_SECONDS || shared.silentSeconds >= WORKER_SILENT_SECONDS) {
+    stopSharedWorker(shared);
+    return;
+  }
+  const messages = shared.worker.messageHandler;
+  if (!messages) return; // it's still starting (it may be downloading on a slow connection)
+  shared.silentSeconds++;
+  // "configure" is a message that pdf.js's worker answers and that changes nothing here
+  messages.sendWithPromise("configure", { verbosity: 0 }).then(() => { shared.silentSeconds = 0; }, () => {});
+}
+
+function stopSharedWorker(shared) {
+  clearInterval(shared.clock);
+  if (sharedWorker === shared) sharedWorker = null; // the next PDF starts a new one
+  shared.worker.destroy();
+  shared.reportStopped(new Error("The PDF reader's background worker stopped."));
+}
+
+// Open a PDF in the shared worker, run usePdf(pdf) with it, and close the PDF again, however that went.
+// data is the PDF's bytes (pdf.js takes them over).
+async function withPdfInSharedWorker(data, password, usePdf) {
+  const pdfjs = await loadPdfJs();
+  if (!sharedWorker) sharedWorker = startSharedWorker(pdfjs);
+  const shared = sharedWorker;
+  const loading = pdfjs.getDocument({
+    worker: shared.worker,
+    data,
+    password: password || undefined, // copy-protected PDFs open by themselves
+    BinaryDataFactory: HelperFiles,
+    useWorkerFetch: false, // ask HelperFiles for helper files
+    verbosity: 0,          // only report real errors
+  });
+  shared.openPdfs++;
+  try {
+    await Promise.race([loading.promise.then(usePdf), shared.stopped]);
+  } finally {
+    await Promise.race([loading.destroy(), shared.stopped]).catch(() => {}); // close the PDF; the worker keeps running
+    shared.openPdfs--;
+    shared.idleSeconds = 0;
+  }
+}
+
 // Browsers can't make enormous pictures (phones especially), so giant pages get shrunk to fit these
 const MAX_PIXELS = 16000000;
 const MAX_SIDE = 16000;
@@ -5319,19 +5385,16 @@ async function showZipPreview(files, run) {
 
   // Small pictures of each PDF's first page. If pdf.js can't load, the "PDF" boxes stay.
   for (const { thumb, blob } of pdfThumbs) {
-    let loading;
     try {
-      const pdfjs = await loadPdfJs();
+      await loadPdfJs();
       if (run !== previewRun) return;
-      loading = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), BinaryDataFactory: HelperFiles, useWorkerFetch: false, verbosity: 0 });
-      const page = await (await loading.promise).getPage(1);
-      const canvas = await drawPageSmall(page, 88, page.rotate);
-      if (run !== previewRun) return;
-      thumb.replaceChildren(canvas);
+      await withPdfInSharedWorker(new Uint8Array(await blob.arrayBuffer()), "", async (pdf) => { // see js/pdfs.js
+        const page = await pdf.getPage(1);
+        const canvas = await drawPageSmall(page, 88, page.rotate);
+        if (run === previewRun) thumb.replaceChildren(canvas);
+      });
     } catch (error) {
       return; // no pdf.js here: keep the plain boxes
-    } finally {
-      if (loading) loading.destroy();
     }
   }
 }
@@ -5466,20 +5529,7 @@ window.addEventListener("afterprint", () => document.body.classList.remove("prin
 // rows keep the plain "PDF" box and the page view shows page numbers instead of pictures.
 // (All the js/ files share one set of names; index.html loads them in order.)
 
-// ---------- Shared helpers ----------
-
-// Open a file with pdf.js (using its password, if it has one). Returns pdf.js's "loading task":
-// wait for loading.promise to get the document, and call loading.destroy() when finished with it.
-async function openWithPdfJs(file) {
-  const pdfjs = await loadPdfJs();
-  return pdfjs.getDocument({
-    data: await pdfBytesFor(file), // with your signatures and answers (js/pdfs.js)
-    password: fileInfo.get(file).password || undefined, // copy-protected PDFs open by themselves
-    BinaryDataFactory: HelperFiles,
-    useWorkerFetch: false, // ask HelperFiles for helper files
-    verbosity: 0,          // only report real errors
-  });
-}
+// ---------- Shared helper ----------
 
 // Draw one pdf.js page on a new canvas, small: its longest side is `longestSide` pixels.
 // rotation is how far to turn it (the page's own turn, plus yours if you want that too).
@@ -5511,24 +5561,23 @@ async function drawPdfThumbnail(file) {
   // Skip it if the file was removed, isn't open yet, or pdf.js can't work here
   if (!info || info.state !== "ok" || thumbnailsUnavailable) return;
 
-  let loading;
   try {
-    loading = await openWithPdfJs(file);
+    await loadPdfJs();
   } catch (error) {
     thumbnailsUnavailable = true; // pdf.js didn't load: quietly keep the "PDF" boxes
     return;
   }
   try {
-    const pdf = await loading.promise;
-    const page = await pdf.getPage(1);
-    // 88 pixels is twice the 44-pixel box, so it looks sharp on sharp screens.
-    // Only the page's own turn is drawn here; your ↻ turns are shown by the list (like for pictures).
-    const canvas = await drawPageSmall(page, 88, page.rotate);
-    info.thumb = canvas.toDataURL("image/png");
+    // pdfBytesFor gives the PDF with your signatures and answers (js/pdfs.js)
+    await withPdfInSharedWorker(await pdfBytesFor(file), info.password, async (pdf) => {
+      const page = await pdf.getPage(1);
+      // 88 pixels is twice the 44-pixel box, so it looks sharp on sharp screens.
+      // Only the page's own turn is drawn here; your ↻ turns are shown by the list (like for pictures).
+      const canvas = await drawPageSmall(page, 88, page.rotate);
+      info.thumb = canvas.toDataURL("image/png");
+    });
   } catch (error) {
-    // Couldn't draw it (an unusual PDF): the row just keeps its "PDF" box
-  } finally {
-    await loading.destroy(); // close the PDF and stop its background worker
+    // Couldn't draw it (an unusual PDF, or the worker crashed): the row just keeps its "PDF" box
   }
   // Show it, unless the file was removed meanwhile or a row is being dragged
   // (redrawing mid-drag would drop it; the list redraws by itself when the drag ends)
@@ -5779,9 +5828,8 @@ function setViewSummary(text, isError) {
 // `run` says which opening of the view this is for: if the view closes, the drawing stops.
 async function drawPagePictures(file, run) {
   const info = fileInfo.get(file);
-  let loading;
   try {
-    loading = await openWithPdfJs(file);
+    await loadPdfJs();
   } catch (error) {
     if (run === viewRun) {
       showViewWarning("Page pictures can't be shown when index.html is opened straight from a folder " +
@@ -5790,25 +5838,24 @@ async function drawPagePictures(file, run) {
     return;
   }
   try {
-    const pdf = await loading.promise;
-    for (let page = 0; page < pdf.numPages && run === viewRun; page++) {
-      const pdfPage = await pdf.getPage(page + 1); // pdf.js counts pages from 1
-      // Small pictures (240 pixels on the longest side) save memory; your ↻ turn is included
-      const canvas = await drawPageSmall(pdfPage, 240, (pdfPage.rotate + info.rotation) % 360);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-      canvas.width = canvas.height = 0; // free the memory straight away
-      if (run !== viewRun || !blob) continue; // the view closed meanwhile (or this picture failed)
-      const url = URL.createObjectURL(blob);
-      viewPictureUrls.push(url);
-      const image = viewCards[page].querySelector("img");
-      image.src = url;
-      image.hidden = false;
-      viewCards[page].querySelector(".page-blank").hidden = true;
-    }
+    await withPdfInSharedWorker(await pdfBytesFor(file), info.password, async (pdf) => {
+      for (let page = 0; page < pdf.numPages && run === viewRun; page++) {
+        const pdfPage = await pdf.getPage(page + 1); // pdf.js counts pages from 1
+        // Small pictures (240 pixels on the longest side) save memory; your ↻ turn is included
+        const canvas = await drawPageSmall(pdfPage, 240, (pdfPage.rotate + info.rotation) % 360);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+        canvas.width = canvas.height = 0; // free the memory straight away
+        if (run !== viewRun || !blob) continue; // the view closed meanwhile (or this picture failed)
+        const url = URL.createObjectURL(blob);
+        viewPictureUrls.push(url);
+        const image = viewCards[page].querySelector("img");
+        image.src = url;
+        image.hidden = false;
+        viewCards[page].querySelector(".page-blank").hidden = true;
+      }
+    });
   } catch (error) {
     if (run === viewRun) showViewWarning("Some page pictures couldn't be drawn, but you can still choose and order the pages.");
-  } finally {
-    await loading.destroy(); // close the PDF and stop its background worker
   }
 }
 

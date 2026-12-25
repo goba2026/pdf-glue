@@ -101,6 +101,72 @@ class HelperFiles {
   }
 }
 
+// ---------- One background worker for all the small pictures ----------
+
+// Normally pdf.js starts a new worker for every PDF and stops it afterwards. Starting one is more work than
+// drawing a small picture, so the thumbnails, the page view and the .zip preview share one.
+// It is never stopped while a PDF is open in it. When it hasn't been needed for a while it is stopped,
+// because even a waiting worker takes memory. If it crashes, the next PDF gets a new one.
+const WORKER_IDLE_SECONDS = 30;   // how long the worker waits for more PDFs before it's stopped
+const WORKER_SILENT_SECONDS = 30; // it has crashed if it gives no sign of life for this long
+let sharedWorker = null; // the worker in use now (null when there isn't one), see startSharedWorker
+
+function startSharedWorker(pdfjs) {
+  const shared = { worker: new pdfjs.PDFWorker({ verbosity: 0 }), openPdfs: 0, idleSeconds: 0, silentSeconds: 0 };
+  // This promise fails when the worker is stopped, so nothing keeps waiting for a worker that's gone
+  shared.stopped = new Promise((resolve, reject) => { shared.reportStopped = reject; });
+  shared.stopped.catch(() => {}); // being stopped isn't a problem if nothing was waiting
+  shared.worker.promise.catch(() => stopSharedWorker(shared)); // it couldn't start: the next PDF tries again
+  shared.clock = setInterval(() => checkSharedWorker(shared), 1000);
+  return shared;
+}
+
+// Runs once a second: is the worker still needed, and is it still alive? A crashed worker doesn't tell us,
+// so we keep asking it something. (Counting seconds this way is safe when the computer goes to sleep.)
+function checkSharedWorker(shared) {
+  if (shared.openPdfs === 0) shared.idleSeconds++;
+  if (shared.idleSeconds >= WORKER_IDLE_SECONDS || shared.silentSeconds >= WORKER_SILENT_SECONDS) {
+    stopSharedWorker(shared);
+    return;
+  }
+  const messages = shared.worker.messageHandler;
+  if (!messages) return; // it's still starting (it may be downloading on a slow connection)
+  shared.silentSeconds++;
+  // "configure" is a message that pdf.js's worker answers and that changes nothing here
+  messages.sendWithPromise("configure", { verbosity: 0 }).then(() => { shared.silentSeconds = 0; }, () => {});
+}
+
+function stopSharedWorker(shared) {
+  clearInterval(shared.clock);
+  if (sharedWorker === shared) sharedWorker = null; // the next PDF starts a new one
+  shared.worker.destroy();
+  shared.reportStopped(new Error("The PDF reader's background worker stopped."));
+}
+
+// Open a PDF in the shared worker, run usePdf(pdf) with it, and close the PDF again, however that went.
+// data is the PDF's bytes (pdf.js takes them over).
+async function withPdfInSharedWorker(data, password, usePdf) {
+  const pdfjs = await loadPdfJs();
+  if (!sharedWorker) sharedWorker = startSharedWorker(pdfjs);
+  const shared = sharedWorker;
+  const loading = pdfjs.getDocument({
+    worker: shared.worker,
+    data,
+    password: password || undefined, // copy-protected PDFs open by themselves
+    BinaryDataFactory: HelperFiles,
+    useWorkerFetch: false, // ask HelperFiles for helper files
+    verbosity: 0,          // only report real errors
+  });
+  shared.openPdfs++;
+  try {
+    await Promise.race([loading.promise.then(usePdf), shared.stopped]);
+  } finally {
+    await Promise.race([loading.destroy(), shared.stopped]).catch(() => {}); // close the PDF; the worker keeps running
+    shared.openPdfs--;
+    shared.idleSeconds = 0;
+  }
+}
+
 // Browsers can't make enormous pictures (phones especially), so giant pages get shrunk to fit these
 const MAX_PIXELS = 16000000;
 const MAX_SIDE = 16000;

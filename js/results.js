@@ -226,19 +226,16 @@ async function showZipPreview(files, run) {
 
   // Small pictures of each PDF's first page. If pdf.js can't load, the "PDF" boxes stay.
   for (const { thumb, blob } of pdfThumbs) {
-    let loading;
     try {
-      const pdfjs = await loadPdfJs();
+      await loadPdfJs();
       if (run !== previewRun) return;
-      loading = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), BinaryDataFactory: HelperFiles, useWorkerFetch: false, verbosity: 0 });
-      const page = await (await loading.promise).getPage(1);
-      const canvas = await drawPageSmall(page, 88, page.rotate);
-      if (run !== previewRun) return;
-      thumb.replaceChildren(canvas);
+      await withPdfInSharedWorker(new Uint8Array(await blob.arrayBuffer()), "", async (pdf) => { // see js/pdfs.js
+        const page = await pdf.getPage(1);
+        const canvas = await drawPageSmall(page, 88, page.rotate);
+        if (run === previewRun) thumb.replaceChildren(canvas);
+      });
     } catch (error) {
       return; // no pdf.js here: keep the plain boxes
-    } finally {
-      if (loading) loading.destroy();
     }
   }
 }
