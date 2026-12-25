@@ -3927,12 +3927,18 @@ function cleanFileName(text, extension) {
   return name + extension;
 }
 
-// Save a blob of data to the computer as a downloaded file
+// Save a blob of data to the computer as a downloaded file.
+// The browser keeps the whole file in memory for as long as it has a temporary address, so the address is
+// taken back afterwards. Not straight away: an iPhone first asks if you want the download, and needs the
+// address until you've answered.
+const DOWNLOAD_ADDRESS_MS = 10 * 60 * 1000; // 10 minutes
 function download(blob, fileName) {
   const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(blob);
+  link.href = url;
   link.download = fileName;
   link.click();
+  setTimeout(() => URL.revokeObjectURL(url), DOWNLOAD_ADDRESS_MS);
 }
 
 // "photo.jpg" -> "photo"
@@ -3976,14 +3982,52 @@ async function deliverResults(results, problems, doneWord) {
     const ending = results[0].name.slice(results[0].name.lastIndexOf("."));
     handOver(results[0].blob, cleanFileName(outputName.value, ending));
   } else {
-    // fflate wants { "file name": bytes }. level: 0 means "just store them"; the files are already compressed.
-    const entries = {};
-    for (const result of results) {
-      entries[result.name] = new Uint8Array(await result.blob.arrayBuffer());
+    // A .zip only has room to write down sizes up to 4 GB and up to 65,535 files. Past that it would be broken.
+    const totalSize = results.reduce((sum, result) => sum + result.blob.size, 0);
+    if (totalSize > 4e9 || results.length > 65535) {
+      setStatus("Nothing was " + doneWord + ". The results are too big for one .zip. Try again with fewer files or pages at a time.", true);
+      return;
     }
-    const zipBytes = fflate.zipSync(entries, { level: 0 });
-    handOver(new Blob([zipBytes], { type: "application/zip" }), cleanFileName(outputName.value, ".zip"), { files: results });
+    let zip;
+    try {
+      zip = await zipResults(results);
+    } catch (error) {
+      setStatus("Nothing was " + doneWord + ". The .zip couldn't be made, because the browser couldn't read back one of " +
+        "the results. Please try again. If it keeps happening, do fewer files or pages at a time.", true);
+      return;
+    }
+    handOver(zip, cleanFileName(outputName.value, ".zip"), { files: results });
   }
+}
+
+// Put the results in one .zip without copying them all into memory: the .zip is a list of pieces, and its
+// big pieces ARE the results. In a .zip, each file is a short header followed by its contents. After the
+// last file come a table of contents (one line per file, saying where it starts) and a short ending.
+// fflate makes those small pieces for us, by zipping one file at a time.
+async function zipResults(results) {
+  const pieces = [];
+  const table = [];
+  let position = 0; // where the next file starts, in bytes from the beginning of the .zip
+  let ending;
+  for (const { name, blob } of results) {
+    const bytes = new Uint8Array(await blob.arrayBuffer()); // if this fails, there's no .zip at all
+    // level: 0 means "just store it"; the files are already compressed
+    const single = fflate.zipSync({ [name]: bytes }, { level: 0 });
+    ending = single.slice(-22); // always 22 bytes long; the number at 16 says where the table starts
+    const tableStart = new DataView(ending.buffer).getUint32(16, true); // true: how a .zip writes its numbers
+    const line = single.slice(tableStart, -22);
+    new DataView(line.buffer).setUint32(42, position, true); // where this file starts in the big .zip
+    table.push(line);
+    pieces.push(single.slice(0, tableStart - bytes.length), blob); // the header, then the result itself
+    position += tableStart;
+  }
+  // The last ending becomes the ending of the big .zip: how many files (written twice), and the table's size and place
+  const numbers = new DataView(ending.buffer);
+  numbers.setUint16(8, results.length, true);
+  numbers.setUint16(10, results.length, true);
+  numbers.setUint32(12, table.reduce((sum, line) => sum + line.length, 0), true);
+  numbers.setUint32(16, position, true);
+  return new Blob([...pieces, ...table, ending], { type: "application/zip" });
 }
 
 // PDFs are drawn as pictures by pdf.js, so load it first (only if there is a PDF in the list).
